@@ -1,8 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, UserRound, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  Armchair,
+  ChevronRight,
+  LayoutGrid,
+  List,
+  Mail,
+  Phone,
+  Plus,
+  UserRound,
+  Users,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,24 +27,84 @@ import {
   RefreshButton,
   SearchField,
   StatCard,
-  StatGrid,
   StatusBadge,
 } from "@/components/widgets/layouts/page-kit";
 import { Can } from "../auth/access-control";
 import { useShopUsers } from "@/hooks/useShopUsers";
 import { formatDate } from "@/lib/utils/helper-functions";
+import { cn } from "@/lib/utils";
+
+type ViewMode = "grid" | "list";
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
+
+function Avatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-primary/5 text-sm font-semibold text-primary ring-1 ring-primary/15",
+        className,
+      )}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+function LegendDot({
+  className,
+  label,
+  value,
+  loading,
+}: {
+  className: string;
+  label: string;
+  value: number;
+  loading: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className={cn("size-2.5 shrink-0 rounded-full", className)} />
+      <div className="leading-tight">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        {loading ? (
+          <span className="mt-0.5 block h-4 w-8 animate-pulse rounded bg-muted" />
+        ) : (
+          <p className="text-sm font-semibold tabular-nums">{value}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function StaffDirectory() {
   const router = useRouter();
 
-  const { users, total, page, totalPages, isLoading, error, setPage, refresh } =
-    useShopUsers();
+  const {
+    users,
+    total,
+    page,
+    totalPages,
+    isLoading,
+    error,
+    setPage,
+    refresh,
+    seatSummary,
+  } = useShopUsers();
 
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [view, setView] = useState<ViewMode>("grid");
   const query = search.trim().toLowerCase();
 
   // Filters the currently loaded page only.
-  const filteredUsers = useMemo(() => {
+  const searchedUsers = useMemo(() => {
     if (!query) return users;
 
     return users.filter(
@@ -43,10 +115,38 @@ export default function StaffDirectory() {
     );
   }, [users, query]);
 
+  const statusCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const user of searchedUsers) {
+      const key = String(user.status);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [searchedUsers]);
+
+  const filteredUsers = useMemo(
+    () =>
+      statusFilter === "all"
+        ? searchedUsers
+        : searchedUsers.filter((user) => String(user.status) === statusFilter),
+    [searchedUsers, statusFilter],
+  );
+
+  // Seat maths
+  const totalSeats = seatSummary?.totalPurchasedSeats ?? 0;
+  const assignedSeats = seatSummary?.assignedSeats ?? 0;
+  const revokedSeats = seatSummary?.revokedSeats ?? 0;
+  const availableSeats = seatSummary?.availableSeats ?? 0;
+  const pct = (n: number) =>
+    totalSeats > 0 ? Math.min(100, (n / totalSeats) * 100) : 0;
+
   // SHOP_ADMIN passes automatically; other roles need the "staff.create" key.
   const addButton = (
     <Can permissions="staff.create">
-      <Button onClick={() => router.push("/staff/new")}>
+      <Button
+        onClick={() => router.push("/staff/new")}
+        className="shadow-md shadow-primary/25"
+      >
         <Plus />
         Add Staff
       </Button>
@@ -62,22 +162,132 @@ export default function StaffDirectory() {
         actions={addButton}
       />
 
-      <StatGrid>
-        <StatCard
-          label="Total Shop Users"
-          value={total}
-          icon={Users}
-          loading={isLoading}
-        />
-        <StatCard
-          label="Displaying"
-          value={filteredUsers.length}
-          icon={UserRound}
-          loading={isLoading}
-          tone="muted"
-        />
-      </StatGrid>
+      {/* Bento: seats + totals */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 lg:col-span-2">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 text-primary/20 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom_left,black,transparent_60%)]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-primary/15 blur-3xl"
+          />
 
+          <div className="relative space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-primary/15">
+                  <Armchair className="size-5" />
+                </span>
+                <div className="leading-tight">
+                  <h2 className="text-base font-semibold">
+                    Additional user seats
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Purchased seats and how they&apos;re allocated.
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-right leading-none">
+                {isLoading ? (
+                  <span className="block h-8 w-16 animate-pulse rounded bg-muted" />
+                ) : (
+                  <p className="text-3xl font-semibold tabular-nums tracking-tight">
+                    {assignedSeats}
+                    <span className="text-lg font-normal text-muted-foreground">
+                      {" "}
+                      / {totalSeats}
+                    </span>
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-muted-foreground">in use</p>
+              </div>
+            </div>
+
+            {/* Segmented usage bar */}
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={totalSeats}
+              aria-valuenow={assignedSeats}
+              aria-label="Seat usage"
+              className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
+            >
+              {isLoading ? (
+                <div className="h-full w-1/3 animate-pulse bg-muted-foreground/20" />
+              ) : (
+                <>
+                  <div
+                    className="h-full bg-gradient-to-r from-primary to-primary/70 transition-all duration-500"
+                    style={{ width: `${pct(assignedSeats)}%` }}
+                  />
+                  <div
+                    className="h-full bg-muted-foreground/40 transition-all duration-500"
+                    style={{ width: `${pct(revokedSeats)}%` }}
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <LegendDot
+                className="bg-primary"
+                label="Assigned"
+                value={assignedSeats}
+                loading={isLoading}
+              />
+              <LegendDot
+                className="bg-emerald-500"
+                label="Available"
+                value={availableSeats}
+                loading={isLoading}
+              />
+              <LegendDot
+                className="bg-muted-foreground/40"
+                label="Revoked"
+                value={revokedSeats}
+                loading={isLoading}
+              />
+              <LegendDot
+                className="border border-foreground/30 bg-background"
+                label="Total purchased"
+                value={totalSeats}
+                loading={isLoading}
+              />
+            </div>
+
+            {!isLoading && availableSeats <= 0 && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <p>
+                  You have no available additional seats. Purchase more seats
+                  to create additional Shop Users.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <StatCard
+            label="Total Shop Users"
+            value={total}
+            icon={Users}
+            loading={isLoading}
+          />
+          <StatCard
+            label="Displaying"
+            value={filteredUsers.length}
+            icon={UserRound}
+            loading={isLoading}
+            tone="muted"
+          />
+        </div>
+      </div>
+
+      {/* Directory */}
       <Panel
         title="Shop Users"
         description="View and manage staff accounts."
@@ -89,6 +299,37 @@ export default function StaffDirectory() {
               placeholder="Search this page..."
               ariaLabel="Search current staff page"
             />
+
+            {/* View toggle */}
+            <div
+              role="group"
+              aria-label="View mode"
+              className="flex items-center rounded-lg border bg-muted/40 p-0.5"
+            >
+              {(
+                [
+                  { mode: "grid", icon: LayoutGrid, label: "Grid view" },
+                  { mode: "list", icon: List, label: "List view" },
+                ] as const
+              ).map(({ mode, icon: Icon, label }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setView(mode)}
+                  aria-label={label}
+                  aria-pressed={view === mode}
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    view === mode
+                      ? "bg-background text-foreground shadow-sm"
+                      : "hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" />
+                </button>
+              ))}
+            </div>
+
             <RefreshButton
               onClick={refresh}
               loading={isLoading}
@@ -110,6 +351,41 @@ export default function StaffDirectory() {
           ) : undefined
         }
       >
+        {/* Status filter chips */}
+        {!isLoading && !error && statusCounts.size > 1 && (
+          <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-1">
+            {[
+              ["all", searchedUsers.length] as const,
+              ...Array.from(statusCounts.entries()),
+            ].map(([key, count]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                aria-pressed={statusFilter === key}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  statusFilter === key
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                    : "bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                {key === "all" ? "All" : key.toLowerCase()}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 text-[10px] tabular-nums",
+                    statusFilter === key
+                      ? "bg-primary-foreground/20"
+                      : "bg-muted",
+                  )}
+                >
+                  {count}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <DataState
           isLoading={isLoading}
           error={error}
@@ -118,34 +394,82 @@ export default function StaffDirectory() {
           loadingLabel="Loading staff members..."
           empty={{
             icon: Users,
-            title: query ? "No matching staff members" : "No Shop Users yet",
-            description: query
-              ? "Try another search term."
-              : "Create your first Shop User to get started.",
-            action: !query ? (
-              <Can permissions="staff.create">
-                <Button size="sm" onClick={() => router.push("/staff/new")}>
-                  <Plus />
-                  Add Staff
-                </Button>
-              </Can>
-            ) : undefined,
+            title:
+              query || statusFilter !== "all"
+                ? "No matching staff members"
+                : "No Shop Users yet",
+            description:
+              query || statusFilter !== "all"
+                ? "Try another search term or filter."
+                : "Create your first Shop User to get started.",
+            action:
+              !query && statusFilter === "all" ? (
+                <Can permissions="staff.create">
+                  <Button size="sm" onClick={() => router.push("/staff/new")}>
+                    <Plus />
+                    Add Staff
+                  </Button>
+                </Can>
+              ) : undefined,
           }}
         >
-          <div className="divide-y">
-            {filteredUsers.map((user) => (
-              <ListItemLink
-                key={user.membershipId}
-                href={`/staff/${user.membershipId}`}
-                icon={UserRound}
-                title={user.displayName}
-                subtitle={user.email}
-                caption={user.phone ?? undefined}
-                badge={<StatusBadge status={user.status} />}
-                meta={`Joined ${formatDate(user.createdAt)}`}
-              />
-            ))}
-          </div>
+          {view === "grid" ? (
+            <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredUsers.map((user) => (
+                <Link
+                  key={user.membershipId}
+                  href={`/staff/${user.membershipId}`}
+                  className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 top-0 h-0.5 scale-x-0 bg-gradient-to-r from-primary to-primary/0 transition-transform duration-300 group-hover:scale-x-100"
+                  />
+
+                  <div className="flex items-start justify-between gap-3">
+                    <Avatar name={user.displayName} />
+                    <StatusBadge status={user.status} />
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="truncate font-semibold leading-tight">
+                      {user.displayName}
+                    </p>
+                    <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                      <Mail className="size-3.5 shrink-0" />
+                      <span className="truncate">{user.email}</span>
+                    </p>
+                    {user.phone && (
+                      <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                        <Phone className="size-3.5 shrink-0" />
+                        <span className="truncate">{user.phone}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-auto flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+                    <span>Joined {formatDate(user.createdAt)}</span>
+                    <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="divide-y">
+              {filteredUsers.map((user) => (
+                <ListItemLink
+                  key={user.membershipId}
+                  href={`/staff/${user.membershipId}`}
+                  icon={UserRound}
+                  title={user.displayName}
+                  subtitle={user.email}
+                  caption={user.phone ?? undefined}
+                  badge={<StatusBadge status={user.status} />}
+                  meta={`Joined ${formatDate(user.createdAt)}`}
+                />
+              ))}
+            </div>
+          )}
         </DataState>
       </Panel>
     </PageContainer>

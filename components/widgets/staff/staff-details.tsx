@@ -123,17 +123,20 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button
+          {/* <Button
             variant="outline"
             onClick={() => router.push(`/staff/${membershipId}/edit`)}
           >
             <Pencil />
             Edit Profile
-          </Button>
-          <Button variant="outline" onClick={() => setResetOpen(true)}>
-            <KeyRound />
-            Reset Password
-          </Button>
+          </Button> */}
+
+          <Can permissions="staff.password.reset">
+            <Button variant="outline" onClick={() => setResetOpen(true)}>
+              <KeyRound />
+              Reset Password
+            </Button>
+          </Can>
         </div>
       </div>
 
@@ -172,7 +175,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
               </DetailGrid>
             </Panel>
 
-            <Panel
+            {/* <Panel
               title="Seat Information"
               description="Additional Shop User seat on this account."
               padded
@@ -191,7 +194,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
                   }
                 />
               </div>
-            </Panel>
+            </Panel> */}
 
             <Can permissions="staff.permissions.view">
               <Panel

@@ -397,3 +397,11 @@ export const ACCESS_RESTRICTED_CODES = [
   "NO_SUBSCRIPTION",
   "SUBSCRIPTION_CHECK_FAILED",
 ];
+
+export const STRENGTH_LEVELS = [
+  { label: "Too weak", bar: "bg-destructive", pill: "bg-destructive/10 text-destructive" },
+  { label: "Weak", bar: "bg-destructive", pill: "bg-destructive/10 text-destructive" },
+  { label: "Fair", bar: "bg-amber-500", pill: "bg-amber-500/10 text-amber-600" },
+  { label: "Good", bar: "bg-lime-500", pill: "bg-lime-500/10 text-lime-600" },
+  { label: "Strong", bar: "bg-emerald-500", pill: "bg-emerald-500/10 text-emerald-600" },
+] as const;

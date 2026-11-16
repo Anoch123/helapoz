@@ -13,12 +13,20 @@ export type ShopUser = {
   createdAt: string;
 };
 
+export type ShopSeatSummary = {
+  availableSeats: number;
+  assignedSeats: number;
+  revokedSeats: number;
+  totalPurchasedSeats: number;
+};
+
 type ShopUserListResult = {
   users: ShopUser[];
   total: number;
   page: number;
   pageSize: number;
   totalPages: number;
+  seatSummary: ShopSeatSummary;
 };
 
 type ApiResponse = {
@@ -27,11 +35,22 @@ type ApiResponse = {
   data?: ShopUserListResult;
 };
 
+const EMPTY_SEAT_SUMMARY: ShopSeatSummary = {
+  availableSeats: 0,
+  assignedSeats: 0,
+  revokedSeats: 0,
+  totalPurchasedSeats: 0,
+};
+
 export function useShopUsers(initialPage = 1, pageSize = 10) {
   const [users, setUsers] = useState<ShopUser[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(initialPage);
+
+  const [seatSummary, setSeatSummary] =
+    useState<ShopSeatSummary>(EMPTY_SEAT_SUMMARY);
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -62,6 +81,10 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
         setUsers(result.data.users);
         setTotal(result.data.total);
         setTotalPages(result.data.totalPages);
+
+        setSeatSummary(
+          result.data.seatSummary ?? EMPTY_SEAT_SUMMARY,
+        );
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return;
@@ -99,6 +122,7 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
     page,
     pageSize,
     totalPages,
+    seatSummary,
     isLoading,
     error,
     setPage,
