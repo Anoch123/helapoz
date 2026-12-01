@@ -55,3 +55,28 @@ export function generatePassword(length = 16) {
   crypto.getRandomValues(values);
   return Array.from(values, (v) => charset[v % charset.length]).join("");
 }
+
+export function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
+
+export function isValidUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
+export function userRoleToLabel(role: string) {
+  switch (role) {
+    case "SHOP_ADMIN":
+      return "Shop Admin";
+    case "SHOP_USER":
+      return "Shop User";
+    default:
+      return role;
+  }
+}

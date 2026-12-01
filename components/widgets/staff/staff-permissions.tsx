@@ -156,7 +156,7 @@ export default function StaffPermissions({
   return (
     <PageContainer>
       <PageHeader
-        backHref={`/staff/${membershipId}`}
+        backHref={`/manage-staff/${membershipId}`}
         backLabel="Back to Staff"
         icon={ShieldCheck}
         title="Permission Management"

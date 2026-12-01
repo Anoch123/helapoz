@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Ban,
+  Calendar1Icon,
   CalendarDays,
   KeyRound,
   Loader2,
@@ -35,6 +36,7 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 import { useShopUser } from "@/hooks/useShopUser";
 import { Can } from "../auth/access-control";
+import { userRoleToLabel } from "@/lib/utils/helper-functions";
 
 type StaffDetailsProps = {
   membershipId: string;
@@ -61,7 +63,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
     const result = await removeUser();
 
     if (result) {
-      router.push("/staff");
+      router.push("/manage-staff");
       router.refresh();
     }
   }
@@ -93,7 +95,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
             title="Staff member not found"
             description={error ?? "This staff member may have been removed."}
             action={
-              <Button variant="outline" onClick={() => router.push("/staff")}>
+              <Button variant="outline" onClick={() => router.push("/manage-staff")}>
                 Back to Staff
               </Button>
             }
@@ -114,11 +116,11 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <PageHeader
-            backHref="/staff"
+            backHref="/manage-staff"
             backLabel="Back to Staff"
             icon={UserRound}
             title={user.displayName}
-            description="Shop User"
+            description={userRoleToLabel(user.role)}
           />
         </div>
 
@@ -167,9 +169,9 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
                   value={createdDate}
                 />
                 <DetailItem
-                  icon={Users}
-                  label="Membership ID"
-                  value={user.membershipId}
+                  icon={Calendar1Icon}
+                  label="Profile Last Updated"
+                  value={user.status === "ACTIVE" ? new Intl.DateTimeFormat("en-LK", { dateStyle: "long" }).format(new Date(user.updatedAt)) : "N/A"}
                   breakAll
                 />
               </DetailGrid>
@@ -205,7 +207,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
                 <Button
                   className="w-full sm:w-auto"
                   onClick={() =>
-                    router.push(`/staff/${membershipId}/permissions`)
+                    router.push(`/manage-staff/${membershipId}/permissions`)
                   }
                 >
                   <ShieldCheck />

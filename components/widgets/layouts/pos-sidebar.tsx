@@ -26,8 +26,8 @@ const NEW_SALE_HREF = "/pos";
 // Map existing navigation routes to database permission keys.
 const navigationPermissions: Record<string, string> = {
   "/dashboard": "dashboard.view",
-  "/staff": "staff.view",
-  "/sales": "sales.view"
+  "/manage-staff": "staff.view",
+  "/manage-products": "products.view",
 };
 
 export default function PosSidebar() {

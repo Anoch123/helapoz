@@ -29,16 +29,6 @@ export type AccessMessage = {
   icon: typeof AlertCircle;
 };
 
-export type StaffPermissions = {
-  "staff.view": boolean;
-  "staff.create": boolean;
-  "staff.update": boolean;
-  "staff.status.manage": boolean;
-  "staff.permissions.view": boolean;
-  "staff.permissions.manage": boolean;
-  "staff.remove": boolean;
-};
-
 export type PasswordResetFormProps = {
   /** Called with the validated new password. Return a truthy value on success. */
   onSubmit: (password: string) => Promise<unknown> | unknown;
@@ -60,7 +50,9 @@ export type ShopUserRecord = {
   email: string;
   phone: string | null;
   status: string;
+  role: string;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type ShopUserListResult = {
@@ -97,4 +89,12 @@ export type RemoveShopUserResult = {
   seatId: string | null;
   seatAmount: number | null;
   seatReleased: boolean;
+};
+
+export type ViewMode = "grid" | "list";
+
+export type ApiResponse<T> = {
+  success: boolean;
+  message?: string;
+  data?: T;
 };

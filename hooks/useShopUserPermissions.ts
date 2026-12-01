@@ -44,7 +44,7 @@ export function useShopUserPermissions(membershipId: string) {
             }),
 
             fetch(
-              `/api/shop/users/${membershipId}/permissions`,
+              `/api/shop/users/${membershipId}/shop-user-permissions`,
               {
                 method: "GET",
                 cache: "no-store",
@@ -152,7 +152,7 @@ export function useShopUserPermissions(membershipId: string) {
 
     try {
       const response = await fetch(
-        `/api/shop/users/${membershipId}/permissions`,
+        `/api/shop/users/${membershipId}/shop-user-permissions`,
         {
           method: "PUT",
           headers: {

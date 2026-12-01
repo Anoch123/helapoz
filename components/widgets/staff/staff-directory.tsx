@@ -33,55 +33,9 @@ import { Can } from "../auth/access-control";
 import { useShopUsers } from "@/hooks/useShopUsers";
 import { formatDate } from "@/lib/utils/helper-functions";
 import { cn } from "@/lib/utils";
-
-type ViewMode = "grid" | "list";
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const first = parts[0][0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
-  return (first + last).toUpperCase();
-}
-
-function Avatar({ name, className }: { name: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-primary/5 text-sm font-semibold text-primary ring-1 ring-primary/15",
-        className,
-      )}
-    >
-      {initials(name)}
-    </span>
-  );
-}
-
-function LegendDot({
-  className,
-  label,
-  value,
-  loading,
-}: {
-  className: string;
-  label: string;
-  value: number;
-  loading: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className={cn("size-2.5 shrink-0 rounded-full", className)} />
-      <div className="leading-tight">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        {loading ? (
-          <span className="mt-0.5 block h-4 w-8 animate-pulse rounded bg-muted" />
-        ) : (
-          <p className="text-sm font-semibold tabular-nums">{value}</p>
-        )}
-      </div>
-    </div>
-  );
-}
+import { ViewMode } from "@/lib/types/helper.type";
+import { Avatar, LegendDot } from "@/components/ui/icons";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export default function StaffDirectory() {
   const router = useRouter();
@@ -141,17 +95,18 @@ export default function StaffDirectory() {
     totalSeats > 0 ? Math.min(100, (n / totalSeats) * 100) : 0;
 
   // SHOP_ADMIN passes automatically; other roles need the "staff.create" key.
-  const addButton = (
-    <Can permissions="staff.create">
-      <Button
-        onClick={() => router.push("/staff/new")}
-        className="shadow-md shadow-primary/25"
-      >
-        <Plus />
-        Add Staff
-      </Button>
-    </Can>
-  );
+  const addButton =
+    availableSeats > 0 ? (
+      <Can permissions="staff.create">
+        <Button
+          onClick={() => router.push("/manage-staff/new")}
+          className="shadow-md shadow-primary/25"
+        >
+          <Plus />
+          Add Staff
+        </Button>
+      </Can>
+    ) : undefined;
 
   return (
     <PageContainer>
@@ -161,6 +116,14 @@ export default function StaffDirectory() {
         description="Manage your shop staff and their accounts."
         actions={addButton}
       />
+
+      {!isLoading && availableSeats === 0 && (
+        <div>
+          <p className="text-sm text-red-700 dark:text-red-400">
+            You can't add more staff members, because you've reached your limit. To add more, please contact {BASICSYSTEMDATA.appNameCapitalize}
+          </p>
+        </div>
+      )}
 
       {/* Bento: seats + totals */}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -262,8 +225,8 @@ export default function StaffDirectory() {
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 <p>
-                  You have no available additional seats. Purchase more seats
-                  to create additional Shop Users.
+                  You have no available additional seats. Purchase more seats to
+                  create additional Shop Users.
                 </p>
               </div>
             )}
@@ -405,7 +368,7 @@ export default function StaffDirectory() {
             action:
               !query && statusFilter === "all" ? (
                 <Can permissions="staff.create">
-                  <Button size="sm" onClick={() => router.push("/staff/new")}>
+                  <Button size="sm" onClick={() => router.push("/manage-staff/new")}>
                     <Plus />
                     Add Staff
                   </Button>
@@ -418,7 +381,7 @@ export default function StaffDirectory() {
               {filteredUsers.map((user) => (
                 <Link
                   key={user.membershipId}
-                  href={`/staff/${user.membershipId}`}
+                  href={`/manage-staff/${user.membershipId}`}
                   className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span
@@ -459,7 +422,7 @@ export default function StaffDirectory() {
               {filteredUsers.map((user) => (
                 <ListItemLink
                   key={user.membershipId}
-                  href={`/staff/${user.membershipId}`}
+                  href={`/manage-staff/${user.membershipId}`}
                   icon={UserRound}
                   title={user.displayName}
                   subtitle={user.email}

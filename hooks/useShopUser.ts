@@ -1,34 +1,8 @@
 
 "use client";
 
+import { ApiResponse, RemoveShopUserResult, ShopUserDetails } from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
-
-export type ShopUserDetails = {
-  membershipId: string;
-  userId: string;
-  displayName: string;
-  email: string;
-  phone: string | null;
-  status: string;
-  createdAt: string;
-  seatId: string | null;
-  seatAmount: number | null;
-};
-
-export type RemoveShopUserResult = {
-  membershipId: string;
-  userId: string;
-  displayName: string;
-  seatId: string | null;
-  seatAmount: number | null;
-  seatReleased: boolean;
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  data?: T;
-};
 
 export function useShopUser(membershipId: string) {
   const [user, setUser] = useState<ShopUserDetails | null>(null);
@@ -93,7 +67,7 @@ export function useShopUser(membershipId: string) {
 
     try {
       const response = await fetch(
-        `/api/shop/users/${membershipId}`,
+        `/api/shop/users/${membershipId}/shop-user-delete`,
         {
           method: "DELETE",
           credentials: "same-origin",
@@ -130,7 +104,7 @@ export function useShopUser(membershipId: string) {
 
       try {
         const response = await fetch(
-          `/api/shop/users/${membershipId}`,
+          `/api/shop/users/${membershipId}/shop-user-status`,
           {
             method: "PATCH",
             credentials: "same-origin",
@@ -177,7 +151,7 @@ export function useShopUser(membershipId: string) {
 
       try {
         const response = await fetch(
-          `/api/shop/users/${membershipId}/password`,
+          `/api/shop/users/${membershipId}/shop-user-password-reset`,
           {
             method: "POST",
             credentials: "same-origin",

@@ -52,7 +52,7 @@ export async function getShopUsers(
     admin
       .from("shop_memberships")
       .select(
-        "id, user_id, display_name, phone, status, created_at",
+        "id, user_id, display_name, phone, status, role, created_at, updated_at",
         { count: "exact" },
       )
       .eq("shop_id", shopId)
@@ -134,7 +134,9 @@ export async function getShopUsers(
         email: authData.user.email ?? "",
         phone: membership.phone,
         status: membership.status,
+        role: membership.role,  
         createdAt: membership.created_at,
+        updatedAt: membership.updated_at,
       };
     }),
   );
@@ -283,7 +285,7 @@ export async function getShopUserByMembershipId(
 
   const { data: membership, error } = await admin
     .from("shop_memberships")
-    .select("id, user_id, display_name, phone, status, created_at")
+    .select("id, user_id, display_name, phone, status, role, created_at, updated_at")
     .eq("id", membershipId)
     .eq("shop_id", shopId)
     .eq("role", "SHOP_USER")
@@ -346,7 +348,9 @@ export async function getShopUserByMembershipId(
     email: authData.user.email ?? "",
     phone: membership.phone,
     status: membership.status,
+    role: membership.role,
     createdAt: membership.created_at,
+    updatedAt: membership.updated_at,
     seatId: seat?.id ?? null,
     seatAmount: seat ? Number(seat.amount) : null,
   };

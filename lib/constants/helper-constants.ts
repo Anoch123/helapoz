@@ -22,8 +22,13 @@ export const navigationItems = [
   },
   {
     title: "Staff Management",
-    href: "/staff",
+    href: "/manage-staff",
     icon: Users,
+  },
+  {
+    title: "Manage Products",
+    href: "/manage-products",
+    icon: BarChart3,
   },
   {
     title: "Sales",
