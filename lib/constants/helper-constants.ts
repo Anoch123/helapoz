@@ -1,6 +1,7 @@
-import { AlertCircle, ArrowLeftRight, BarChart3, Building2, CalendarX, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, Mail, MessageCircle, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet } from "lucide-react";
-import { CategoryForm, CategoryStatusFilter, MenuAction } from "../types/helper.type";
+import { AlertCircle, ArrowLeftRight, BarChart3, Building2, CalendarX, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, Mail, MessageCircle, Package, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, ShoppingCart, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet } from "lucide-react";
+import { CategoryForm, CategoryStatusFilter, MenuAction, NavigationGroup } from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
+import { Tags } from "lucide-react";
 
 export const BASICSYSTEMDATA = {
     'appTitle': 'Helapoz - Pos System',
@@ -31,9 +32,72 @@ export const navigationItems = [
     icon: FolderTreeIcon,
   },
   {
+    title: "Manage Brands",
+    href: "/catalogue/manage-brands",
+    icon: Tags,
+  },
+  {
     title: "Sales",
     href: "/sales",
     icon: Users,
+  },
+];
+
+export const navigationGroups: NavigationGroup[] = [
+  {
+    title: "Overview",
+    key: "overview",
+    collapsible: false,
+    items: [
+      {
+        title: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    title: "Business Management",
+    key: "business",
+    collapsible: false,
+    items: [
+      {
+        title: "Staff Management",
+        href: "/manage-staff",
+        icon: Users,
+      },
+    ],
+  },
+  {
+    title: "Catalogue",
+    key: "catalogue",
+    collapsible: true,
+    icon: Package,
+    items: [
+      {
+        title: "Categories",
+        href: "/catalogue/manage-categories",
+        icon: FolderTreeIcon,
+      },
+      {
+        title: "Brands",
+        href: "/catalogue/manage-brands",
+        icon: Tags,
+      },
+    ],
+  },
+  {
+    title: "Sales & Transactions",
+    key: "sales",
+    collapsible: true,
+    icon: ShoppingCart,
+    items: [
+      {
+        title: "Sales",
+        href: "/sales",
+        icon: ShoppingCart,
+      },
+    ],
   },
 ];
 

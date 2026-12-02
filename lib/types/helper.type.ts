@@ -339,3 +339,91 @@ export type CategoryStatusMutations = {
     input: UpdateCatalogueCategoryStatusInput
   ) => Promise<CatalogueCategory>;
 };
+
+
+// Catalogue Brands
+
+export type CatalogueBrandStatus = "ACTIVE" | "ARCHIVED";
+
+export interface CatalogueBrand {
+  id: string;
+  shop_id: string;
+  name: string;
+  description: string | null;
+  status: CatalogueBrandStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateCatalogueBrandInput {
+  name: string;
+  description?: string | null;
+}
+
+export interface UpdateCatalogueBrandInput {
+  name?: string;
+  description?: string | null;
+}
+
+export interface CatalogueBrandListParams {
+  search?: string;
+  status?: CatalogueBrandStatus | "ALL";
+}
+
+export interface UpdateCatalogueBrandStatusInput {
+  status: CatalogueBrandStatus;
+}
+
+export interface CatalogueBrandListResponse {
+  brands: CatalogueBrand[];
+  total: number;
+}
+
+export interface BrandRowHandlers {
+  processingId: string | null;
+  onEdit: (brand: CatalogueBrand) => void;
+  onToggleStatus: (brand: CatalogueBrand) => void;
+}
+
+export interface BrandViewProps extends BrandRowHandlers {
+  brands: CatalogueBrand[];
+}
+
+export type BrandStatusFilter = CatalogueBrandStatus | "ALL";
+
+export type BrandForm = {
+  name: string;
+  description: string;
+};
+
+export type BrandFormMutations = {
+  createBrand: (
+    input: CreateCatalogueBrandInput
+  ) => Promise<CatalogueBrand>;
+
+  updateBrand: (
+    id: string,
+    input: UpdateCatalogueBrandInput
+  ) => Promise<CatalogueBrand>;
+};
+
+export type BrandStatusMutations = {
+  updateBrandStatus: (
+    id: string,
+    input: UpdateCatalogueBrandStatusInput
+  ) => Promise<CatalogueBrand>;
+};
+
+export type NavigationItem = {
+  title: string;
+  href: string;
+  icon: LucideIcon;
+};
+
+export type NavigationGroup = {
+  title: string;
+  key: string;
+  collapsible: boolean;
+  icon?: LucideIcon;
+  items: NavigationItem[];
+};

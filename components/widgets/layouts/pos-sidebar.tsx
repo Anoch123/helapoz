@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
 import {
   Store,
   Menu,
@@ -11,6 +12,8 @@ import {
   LogOut,
   Loader2,
   Plus,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 
 import { useShopLogout } from "@/hooks/useShopLogout";
@@ -18,16 +21,17 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 
 import {
   BASICSYSTEMDATA,
-  navigationItems,
+  navigationGroups,
 } from "@/lib/constants/helper-constants";
 
 const NEW_SALE_HREF = "/pos";
 
-// Map existing navigation routes to database permission keys.
+// Map navigation routes to their database permission keys.
 const navigationPermissions: Record<string, string> = {
   "/dashboard": "dashboard.view",
   "/manage-staff": "staff.view",
   "/catalogue/manage-categories": "products.categories.view",
+  "/catalogue/manage-brands": "products.brands.view",
 };
 
 export default function PosSidebar() {
@@ -37,33 +41,43 @@ export default function PosSidebar() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
+  const [expandedGroups, setExpandedGroups] = useState<
+    Record<string, boolean>
+  >({
+    catalogue: true,
+  });
+
   const { logout, isPending } = useShopLogout();
 
   // Shop Admin has full access.
-  // Shop Users must have the required permission.
+  // Shop Users need an active permission grant.
   function hasPermission(permissionKey: string) {
     if (user.isShopAdmin) return true;
 
     return user.permissions.includes(permissionKey);
   }
 
-  // Only show navigation items the current user can access.
-  const visibleNavigationItems = navigationItems.filter((item) => {
-    const requiredPermission = navigationPermissions[item.href];
+  // Filter navigation items based on user permissions.
+  const visibleNavigationGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const requiredPermission = navigationPermissions[item.href];
 
-    // Unknown routes should not automatically become accessible.
-    if (!requiredPermission) return false;
+        // Unknown routes must not automatically become accessible.
+        if (!requiredPermission) return false;
 
-    return hasPermission(requiredPermission);
-  });
+        return hasPermission(requiredPermission);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
 
   // New Sale requires sales.create.
   const canCreateSale = hasPermission("sales.create");
 
-  // The brand link should never send a user to a page
-  // they are not authorized to access.
+  // Find the first available destination.
   const homeHref =
-    visibleNavigationItems[0]?.href ??
+    visibleNavigationGroups[0]?.items[0]?.href ??
     (canCreateSale ? NEW_SALE_HREF : null);
 
   function isActive(href: string) {
@@ -71,6 +85,33 @@ export default function PosSidebar() {
 
     return pathname === href || pathname.startsWith(`${href}/`);
   }
+
+  function isGroupActive(
+    group: (typeof navigationGroups)[number]
+  ) {
+    return group.items.some((item) => isActive(item.href));
+  }
+
+  function toggleGroup(key: string) {
+    setExpandedGroups((current) => ({
+      ...current,
+      [key]: !current[key],
+    }));
+  }
+
+  // Automatically expand the group containing the current page.
+  useEffect(() => {
+    const activeGroup = navigationGroups.find((group) =>
+      group.items.some((item) => isActive(item.href))
+    );
+
+    if (activeGroup?.collapsible) {
+      setExpandedGroups((current) => ({
+        ...current,
+        [activeGroup.key]: true,
+      }));
+    }
+  }, [pathname]);
 
   async function handleLogout() {
     setLogoutError(null);
@@ -128,7 +169,7 @@ export default function PosSidebar() {
         </button>
       </header>
 
-      {/* Backdrop */}
+      {/* Mobile backdrop */}
       {isMobileOpen && (
         <button
           type="button"
@@ -211,45 +252,91 @@ export default function PosSidebar() {
           </div>
         )}
 
-        {/* Navigation */}
-        <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Menu
-          </p>
+        {/* Grouped navigation */}
+        <nav className="relative flex-1 space-y-3 overflow-y-auto px-3 py-4">
+          {visibleNavigationGroups.length > 0 ? (
+            visibleNavigationGroups.map((group) => {
+              const GroupIcon = group.icon;
+              const groupActive = isGroupActive(group);
 
-          {visibleNavigationItems.length > 0 ? (
-            visibleNavigationItems.map((item) => {
-              const active = isActive(item.href);
-              const Icon = item.icon;
+              const isExpanded = group.collapsible
+                ? Boolean(expandedGroups[group.key])
+                : true;
 
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMobileSidebar}
-                  aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  {active && (
-                    <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-600" />
+                <div key={group.key} className="space-y-1">
+                  {/* Group heading */}
+                  {group.collapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.key)}
+                      aria-expanded={isExpanded}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition ${
+                        groupActive
+                          ? "text-indigo-700"
+                          : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {GroupIcon && (
+                          <GroupIcon className="size-4" />
+                        )}
+
+                        {group.title}
+                      </span>
+
+                      {isExpanded ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </button>
+                  ) : (
+                    <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      {group.title}
+                    </p>
                   )}
 
-                  <span
-                    className={`flex size-8 items-center justify-center rounded-lg transition-colors ${
-                      active
-                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                        : "bg-slate-100 text-slate-500 group-hover:bg-indigo-100 group-hover:text-indigo-600"
-                    }`}
-                  >
-                    <Icon className="size-[17px]" />
-                  </span>
+                  {/* Group navigation items */}
+                  {isExpanded && (
+                    <div className="space-y-1">
+                      {group.items.map((item) => {
+                        const active = isActive(item.href);
+                        const Icon = item.icon;
 
-                  {item.title}
-                </Link>
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={closeMobileSidebar}
+                            aria-current={active ? "page" : undefined}
+                            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                              active
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                            }`}
+                          >
+                            {active && (
+                              <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-600" />
+                            )}
+
+                            <span
+                              className={`flex size-8 items-center justify-center rounded-lg transition-colors ${
+                                active
+                                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
+                                  : "bg-slate-100 text-slate-500 group-hover:bg-indigo-100 group-hover:text-indigo-600"
+                              }`}
+                            >
+                              <Icon className="size-[17px]" />
+                            </span>
+
+                            {item.title}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })
           ) : (
