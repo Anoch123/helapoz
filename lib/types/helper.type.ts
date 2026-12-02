@@ -54,6 +54,9 @@ export type ShopUserRecord = {
   role: string;
   createdAt: string;
   updatedAt: string;
+  isPaidUser: boolean;
+  seatId: string | null;
+  seatAmount: number | null;
 };
 
 export type ShopUserListResult = {
