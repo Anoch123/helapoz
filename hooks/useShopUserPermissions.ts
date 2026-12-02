@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export type ShopPermission = {
   permission_key: string;
@@ -25,14 +26,10 @@ export function useShopUserPermissions(membershipId: string) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] =
-    useState<string | null>(null);
 
   const loadPermissions = useCallback(
     async (signal: AbortSignal) => {
       setIsLoading(true);
-      setError(null);
 
       try {
         const [catalogueResponse, assignedResponse] =
@@ -90,7 +87,7 @@ export function useShopUserPermissions(membershipId: string) {
           return;
         }
 
-        setError(
+        toast.error(
           error instanceof Error
             ? error.message
             : "Unable to load permissions.",
@@ -118,8 +115,6 @@ export function useShopUserPermissions(membershipId: string) {
         ? current.filter((key) => key !== permissionKey)
         : [...current, permissionKey],
     );
-
-    setSuccessMessage(null);
   }, []);
 
   const toggleCategory = useCallback(
@@ -139,16 +134,12 @@ export function useShopUserPermissions(membershipId: string) {
           new Set([...current, ...permissionKeys]),
         );
       });
-
-      setSuccessMessage(null);
     },
     [],
   );
 
   const savePermissions = useCallback(async () => {
     setIsSaving(true);
-    setError(null);
-    setSuccessMessage(null);
 
     try {
       const response = await fetch(
@@ -174,9 +165,9 @@ export function useShopUserPermissions(membershipId: string) {
         );
       }
 
-      setSuccessMessage("Permissions updated successfully.");
+      toast.success("Permissions updated successfully.");
     } catch (error) {
-      setError(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Unable to save permissions.",
@@ -191,8 +182,6 @@ export function useShopUserPermissions(membershipId: string) {
     selectedPermissions,
     isLoading,
     isSaving,
-    error,
-    successMessage,
     togglePermission,
     toggleCategory,
     savePermissions,

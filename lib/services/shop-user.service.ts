@@ -4,6 +4,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CreateShopUserInput } from "@/lib/validations/shop-user.validation";
 import { CreateShopUserResult, RemoveShopUserResult, ShopSeatSummary, ShopUserDetails, ShopUserListResult } from "../types/helper.type";
+import { toast } from "sonner";
 
 export class ShopUserServiceError extends Error {
   constructor(
@@ -27,6 +28,7 @@ const MAX_PAGE_SIZE = 50;
 // GET SHOP USERS
 // --------------------------------------------------
 
+
 export async function getShopUsers(
   shopId: string,
   page = 1,
@@ -44,7 +46,7 @@ export async function getShopUsers(
   const from = (safePage - 1) * safePageSize;
   const to = from + safePageSize - 1;
 
-  // Fetch staff memberships and purchased seat records together.
+  // Retrieve memberships and seat information together.
   const [
     { data, error, count },
     { data: seatData, error: seatError },
@@ -62,7 +64,7 @@ export async function getShopUsers(
 
     admin
       .from("shop_user_seats")
-      .select("status")
+      .select("id, membership_id, amount, status")
       .eq("shop_id", shopId),
   ]);
 
@@ -88,9 +90,9 @@ export async function getShopUsers(
     );
   }
 
-  // Build seat summary.
   const seats = seatData ?? [];
 
+  // Build seat summary.
   const seatSummary: ShopSeatSummary = {
     availableSeats: seats.filter(
       (seat) => seat.status === "AVAILABLE",
@@ -106,6 +108,23 @@ export async function getShopUsers(
 
     totalPurchasedSeats: seats.length,
   };
+
+  // Map assigned purchased seats to their memberships.
+  const assignedSeatsByMembership = new Map(
+    seats
+      .filter(
+        (seat) =>
+          seat.status === "ASSIGNED" &&
+          seat.membership_id !== null,
+      )
+      .map((seat) => [
+        seat.membership_id,
+        {
+          seatId: seat.id,
+          seatAmount: Number(seat.amount),
+        },
+      ]),
+  );
 
   // Retrieve Auth account details.
   const memberships = data ?? [];
@@ -127,6 +146,10 @@ export async function getShopUsers(
         );
       }
 
+      const assignedSeat = assignedSeatsByMembership.get(
+        membership.id,
+      );
+
       return {
         membershipId: membership.id,
         userId: membership.user_id,
@@ -134,9 +157,14 @@ export async function getShopUsers(
         email: authData.user.email ?? "",
         phone: membership.phone,
         status: membership.status,
-        role: membership.role,  
+        role: membership.role,
         createdAt: membership.created_at,
         updatedAt: membership.updated_at,
+
+        // Purchased seat information.
+        isPaidUser: Boolean(assignedSeat),
+        seatId: assignedSeat?.seatId ?? null,
+        seatAmount: assignedSeat?.seatAmount ?? null,
       };
     }),
   );
@@ -326,9 +354,10 @@ export async function getShopUserByMembershipId(
 
   const { data: seat, error: seatError } = await admin
     .from("shop_user_seats")
-    .select("id, amount")
+    .select("id, amount, status")
     .eq("membership_id", membershipId)
     .eq("shop_id", shopId)
+    .eq("status", "ASSIGNED")
     .maybeSingle();
 
   if (seatError) {
@@ -353,6 +382,7 @@ export async function getShopUserByMembershipId(
     updatedAt: membership.updated_at,
     seatId: seat?.id ?? null,
     seatAmount: seat ? Number(seat.amount) : null,
+    isPaidUser: Boolean(seat),
   };
 }
 
@@ -366,6 +396,7 @@ export async function removeShopUser(
 ): Promise<RemoveShopUserResult> {
   const admin = createAdminClient();
 
+  // 1. Remove membership and release purchased seat.
   const { data, error } = await admin.rpc(
     "remove_shop_user_and_release_seat",
     {
@@ -375,7 +406,10 @@ export async function removeShopUser(
   );
 
   if (error) {
-    console.error("Shop user removal failed.");
+    console.error("Shop user removal failed.", {
+      code: error.code,
+      message: error.message,
+    });
 
     const message = error.message.toLowerCase();
 
@@ -406,7 +440,49 @@ export async function removeShopUser(
   }
 
   const result = data[0];
+  const userId = result.user_id;
 
+  // 2. Check whether the user belongs to another shop.
+  const { data: remainingMembership, error: lookupError } =
+    await admin
+      .from("shop_memberships")
+      .select("id")
+      .eq("user_id", userId)
+      .limit(1)
+      .maybeSingle();
+
+  if (lookupError) {
+    console.error("Remaining membership lookup failed.", {
+      code: lookupError.code,
+    });
+
+    throw new ShopUserServiceError(
+      "Staff membership was removed, but the authentication account could not be checked.",
+      500,
+      "AUTH_ACCOUNT_CHECK_FAILED",
+    );
+  }
+
+  // 3. Delete Auth account if no other shop memberships exist.
+  if (!remainingMembership) {
+    const { error: authDeleteError } =
+      await admin.auth.admin.deleteUser(userId);
+
+    if (authDeleteError) {
+      console.error("Supabase Auth user deletion failed.", {
+        userId,
+        message: authDeleteError.message,
+      });
+
+      throw new ShopUserServiceError(
+        "Staff membership was removed, but the authentication account could not be deleted.",
+        500,
+        "AUTH_USER_DELETION_FAILED",
+      );
+    }
+  }
+
+  // 4. Return removal result.
   return {
     membershipId: result.membership_id,
     userId: result.user_id,

@@ -1,3 +1,5 @@
+import { CatalogueCategory, CategoryForm } from "../types/helper.type";
+
 export function nameInitialLetters(text:any) {
     return text.split(" ").map((w:string) => w[0]).join("");
 }
@@ -79,4 +81,42 @@ export function userRoleToLabel(role: string) {
     default:
       return role;
   }
+}
+
+export function toCategoryForm(category: CatalogueCategory): CategoryForm {
+  return {
+    name: category.name,
+    description: category.description ?? "",
+    parent_id: category.parent_id,
+  };
+}
+
+export function toCategoryPayload(form: CategoryForm) {
+  return {
+    name: form.name.trim(),
+    description: form.description.trim() || null,
+    parent_id: form.parent_id,
+  };
+}
+
+export function getSelectableParents(
+  categories: CatalogueCategory[],
+  editingId?: string
+) {
+  return categories.filter(
+    (category) => category.status === "ACTIVE" && category.id !== editingId
+  );
+}
+
+export function createParentLabelResolver(categories: CatalogueCategory[]) {
+  const byId = new Map(categories.map((category) => [category.id, category]));
+
+  return (category: CatalogueCategory) => {
+    if (!category.parent_id) return "Root category";
+    return byId.get(category.parent_id)?.name ?? "Parent unavailable";
+  };
+}
+
+export function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }

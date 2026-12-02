@@ -19,18 +19,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Tone } from "@/lib/types/helper.type";
+import { STATUS_TONES, TONE_DOTS, TONE_STYLES, WIDTHS } from "@/lib/constants/helper-constants";
 
 /* -------------------------------------------------------------------------- */
 /*  PageContainer: outer shell every signed-in page sits in                    */
 /* -------------------------------------------------------------------------- */
-
-const WIDTHS = {
-  md: "max-w-3xl",
-  lg: "max-w-5xl",
-  xl: "max-w-6xl",
-  "2xl": "max-w-7xl",
-  full: "max-w-none",
-} as const;
 
 export function PageContainer({
   children,
@@ -528,42 +522,6 @@ export function ListItemLink({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  StatusBadge                                                                */
-/* -------------------------------------------------------------------------- */
-
-type Tone = "success" | "neutral" | "warning" | "danger" | "info";
-
-const TONE_STYLES: Record<Tone, string> = {
-  success: "bg-green-500/10 text-green-700 dark:text-green-400",
-  neutral: "bg-muted text-muted-foreground",
-  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  danger: "bg-destructive/10 text-destructive",
-  info: "bg-primary/10 text-primary",
-};
-
-const TONE_DOTS: Record<Tone, string> = {
-  success: "bg-green-500",
-  neutral: "bg-muted-foreground/60",
-  warning: "bg-amber-500",
-  danger: "bg-destructive",
-  info: "bg-primary",
-};
-
-// Extend with your own status values.
-const STATUS_TONES: Record<string, Tone> = {
-  ACTIVE: "success",
-  PAID: "success",
-  COMPLETED: "success",
-  PENDING: "warning",
-  TRIAL: "info",
-  INACTIVE: "neutral",
-  DISABLED: "neutral",
-  SUSPENDED: "danger",
-  CANCELLED: "danger",
-  EXPIRED: "danger",
-  FAILED: "danger",
-};
 
 export function StatusBadge({
   status,

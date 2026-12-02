@@ -1,3 +1,4 @@
+import { useCatalogueCategories } from "@/hooks/use-catalogue-categories";
 import { AlertCircle, LucideIcon } from "lucide-react";
 
 export type Tone = "success" | "info" | "warning" | "danger" | "neutral";
@@ -80,6 +81,20 @@ export type ShopSeatSummary = {
 export type ShopUserDetails = ShopUserRecord & {
   seatId: string | null;
   seatAmount: number | null;
+  isPaidUser: boolean;
+};
+
+export type ShopUser = {
+  membershipId: string;
+  userId: string;
+  displayName: string;
+  email: string;
+  phone: string | null;
+  status: string;
+  isPaidUser: boolean;
+  seatId: string | null;
+  seatAmount: number | null;
+  createdAt: string;
 };
 
 export type RemoveShopUserResult = {
@@ -97,4 +112,227 @@ export type ApiResponse<T> = {
   success: boolean;
   message?: string;
   data?: T;
+};
+
+// Calatlogue types
+export type CatalogueStatus = "ACTIVE" | "ARCHIVED";
+
+export type CatalogueCategory = {
+  id: string;
+  shop_id: string;
+  parent_id: string | null;
+  name: string;
+  description: string | null;
+  image_path: string | null;
+  status: CatalogueStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CatalogueCategoryInput = {
+  name: string;
+  description?: string | null;
+  parentId?: string | null;
+  imagePath?: string | null;
+};
+
+export type CatalogueCategoryUpdateInput = Partial<CatalogueCategoryInput>;
+
+export type CatalogueCategoryFilters = {
+  search?: string;
+  status?: CatalogueStatus | "ALL";
+  parentId?: string | null;
+};
+
+
+export type CatalogueCategoryStatus = "ACTIVE" | "ARCHIVED";
+
+export interface CatalogueCategoryWithChildren
+  extends CatalogueCategory {
+  children: CatalogueCategoryWithChildren[];
+}
+
+export interface CreateCatalogueCategoryInput {
+  name: string;
+  description?: string | null;
+  parent_id?: string | null;
+  image_path?: string | null;
+}
+
+export interface UpdateCatalogueCategoryInput {
+  name?: string;
+  description?: string | null;
+  parent_id?: string | null;
+  image_path?: string | null;
+}
+
+export interface CatalogueCategoryListParams {
+  search?: string;
+  status?: CatalogueCategoryStatus | "ALL";
+  parent_id?: string | null;
+}
+
+export type UpdateCatalogueCategoryStatusInput = {
+  status: CatalogueCategoryStatus;
+};
+
+export interface CatalogueCategoryListResponse {
+  categories: CatalogueCategory[];
+  total: number;
+}
+
+export interface CatalogueCategoryResponse {
+  category: CatalogueCategory;
+}
+
+// current user
+export type ShopRole = "SHOP_ADMIN" | "SHOP_USER";
+
+export type ShopMembershipStatus = "ACTIVE" | "SUSPENDED";
+
+export type ShopStatus =
+  | "PROVISIONING"
+  | "ACTIVE"
+  | "PAST_DUE"
+  | "SUSPENDED"
+  | "PENDING_PAYMENT"
+  | "CANCELLED"
+  | "ARCHIVED";
+
+export type ShopBusinessType =
+  | "RETAIL"
+  | "RESTAURANT"
+  | "HARDWARE"
+  | "CLOTHING"
+  | "PHARMACY"
+  | "ELECTRONICS"
+  | "OTHER";
+
+export type SubscriptionStatus =
+  | "PENDING_PAYMENT"
+  | "ACTIVE"
+  | "PAST_DUE"
+  | "SUSPENDED"
+  | "CANCELLED";
+
+export type SubscriptionAccessType = "ACTIVE" | "GRACE_PERIOD";
+
+export type ShopPermissionDetails = {
+  permissionKey: string;
+  name: string;
+  description: string | null;
+  category: string;
+};
+
+export type CurrentUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  phone: string | null;
+
+  role: ShopRole;
+  membershipId: string;
+  membershipStatus: ShopMembershipStatus;
+  membershipCreatedAt: string;
+  membershipUpdatedAt: string;
+
+  isShopAdmin: boolean;
+  isShopUser: boolean;
+
+  shop: {
+    id: string;
+    shopCode: string;
+    name: string;
+    legalName: string | null;
+    businessRegistrationNo: string | null;
+    contactEmail: string | null;
+    contactPhone: string | null;
+    addressLine1: string | null;
+    addressLine2: string | null;
+    city: string | null;
+    district: string | null;
+    province: string | null;
+    postalCode: string | null;
+    country: string;
+    status: ShopStatus;
+    businessType: ShopBusinessType;
+    createdAt: string;
+    updatedAt: string;
+  };
+
+  permissions: string[];
+  permissionDetails: ShopPermissionDetails[];
+
+  subscription: {
+    id: string;
+    status: SubscriptionStatus;
+    accessType: SubscriptionAccessType;
+
+    currentPeriodStart: string | null;
+    currentPeriodEnd: string | null;
+    nextBillingDate: string | null;
+    gracePeriodDays: number;
+
+    cancelledAt: string | null;
+    suspendedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+
+    plan: {
+      id: string;
+      code: string;
+      name: string;
+      description: string | null;
+      monthlyPrice: number;
+      additionalUserPrice: number;
+      includedAdminUsers: number;
+      includedShopUsers: number;
+      currency: string;
+    };
+  };
+};
+
+export type MenuAction = {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  onSelect?: () => void;
+};
+
+
+export type CategoryStatusFilter = CatalogueCategoryStatus | "ALL";
+
+export type CategoryForm = {
+  name: string;
+  description: string;
+  parent_id: string | null;
+};
+
+export type CategoryRowHandlers = {
+  processingId: string | null;
+  onEdit: (category: CatalogueCategory) => void;
+  onToggleStatus: (category: CatalogueCategory) => void;
+};
+
+export type CategoryViewProps = CategoryRowHandlers & {
+  categories: CatalogueCategory[];
+  getParentLabel: (category: CatalogueCategory) => string;
+};
+
+export type CategoryFormMutations = {
+  createCategory: (
+    input: CreateCatalogueCategoryInput
+  ) => Promise<CatalogueCategory>;
+
+  updateCategory: (
+    id: string,
+    input: UpdateCatalogueCategoryInput
+  ) => Promise<CatalogueCategory>;
+};
+
+export type CategoryStatusMutations = {
+  updateCategoryStatus: (
+    id: string,
+    input: UpdateCatalogueCategoryStatusInput
+  ) => Promise<CatalogueCategory>;
 };

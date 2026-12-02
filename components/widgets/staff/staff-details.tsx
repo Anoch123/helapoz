@@ -37,6 +37,7 @@ import {
 import { useShopUser } from "@/hooks/useShopUser";
 import { Can } from "../auth/access-control";
 import { userRoleToLabel } from "@/lib/utils/helper-functions";
+import { Badge } from "@/components/ui/badge";
 
 type StaffDetailsProps = {
   membershipId: string;
@@ -49,7 +50,6 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
     user,
     isLoading,
     isRemoving,
-    error,
     removeUser,
     updateStatus,
     isUpdatingStatus,
@@ -93,9 +93,12 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
           <EmptyState
             icon={UserRound}
             title="Staff member not found"
-            description={error ?? "This staff member may have been removed."}
+            description={"This staff member may have been removed."}
             action={
-              <Button variant="outline" onClick={() => router.push("/manage-staff")}>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/manage-staff")}
+              >
                 Back to Staff
               </Button>
             }
@@ -171,8 +174,30 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
                 <DetailItem
                   icon={Calendar1Icon}
                   label="Profile Last Updated"
-                  value={user.status === "ACTIVE" ? new Intl.DateTimeFormat("en-LK", { dateStyle: "long" }).format(new Date(user.updatedAt)) : "N/A"}
+                  value={
+                    user.status === "ACTIVE"
+                      ? new Intl.DateTimeFormat("en-LK", {
+                          dateStyle: "long",
+                        }).format(new Date(user.updatedAt))
+                      : "N/A"
+                  }
                   breakAll
+                />
+                <DetailItem
+                  icon={Calendar1Icon}
+                  label="Purchased Seat"
+                  value={
+                    <Badge
+                      variant="outline"
+                      className={
+                        user.isPaidUser
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+                          : "border-blue-500/30 bg-blue-500/10 text-blue-600"
+                      }
+                    >
+                      {user.isPaidUser ? "Paid Seat" : "Unpaid Seat"}
+                    </Badge>
+                  }
                 />
               </DetailGrid>
             </Panel>
@@ -252,21 +277,28 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
               )}
             </Can>
 
-            {error && <InlineAlert>{error}</InlineAlert>}
-
             <Can permissions="staff.remove">
-              <ConfirmDanger
-                title="Remove Staff Member"
-                description="Removing this account revokes its shop membership and releases its assigned additional seat, if applicable."
-                triggerLabel="Remove Staff"
-                question={`Are you sure you want to remove ${user.displayName}?`}
-                note="This removes their access to this shop. Their authentication account will not be deleted."
-                confirmLabel="Confirm Removal"
-                pendingLabel="Removing..."
-                loading={isRemoving}
-                onConfirm={handleRemove}
-                icon={Trash2}
-              />
+              {user.isPaidUser ? (
+                <ConfirmDanger
+                  title="Remove Staff Member"
+                  description="Removing this account revokes its shop membership and releases its assigned additional seat, if applicable."
+                  triggerLabel="Remove Staff"
+                  question={`Are you sure you want to remove ${user.displayName}?`}
+                  note="This removes their access to this shop. Their authentication account will not be deleted."
+                  confirmLabel="Confirm Removal"
+                  pendingLabel="Removing..."
+                  loading={isRemoving}
+                  onConfirm={handleRemove}
+                  icon={Trash2}
+                />
+              ) : (
+                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-4 text-sm text-blue-600">
+                  <p className="mb-2">
+                    This staff member does not have a paid seat assigned. You
+                    cannot remove a staff member without a paid seat.
+                  </p>
+                </div>
+              )}
             </Can>
           </>
         }

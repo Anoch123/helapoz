@@ -94,13 +94,13 @@ export async function DELETE(
 
     const context = await requireShopContext();
 
-    if (context.membership.role !== "SHOP_ADMIN") {
-      return errorResponse(
-        "Only Shop Admins can remove staff members.",
-        "SHOP_ADMIN_REQUIRED",
-        403,
-      );
-    }
+    // if (context.membership.role !== "SHOP_ADMIN") {
+    //   return errorResponse(
+    //     "Only Shop Admins can remove staff members.",
+    //     "SHOP_ADMIN_REQUIRED",
+    //     403,
+    //   );
+    // }
 
     const { membershipId } = await params;
 

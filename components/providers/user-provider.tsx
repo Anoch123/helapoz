@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { CurrentUser } from "@/lib/types/current-user";
+import type { CurrentUser } from "@/lib/types/helper.type";
 
 type UserContextType = {
   user: CurrentUser;

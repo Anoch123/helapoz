@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export function useShopLogout() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function useShopLogout() {
       router.replace("/");
       router.refresh();
     } catch (error) {
+      toast.error("Logout failed. Please try again.");
       console.error("Logout failed:", error);
       throw error;
     } finally {

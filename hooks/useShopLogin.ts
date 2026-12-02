@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { ShopLoginInput } from "@/lib/validations/auth.validation";
-
+import { toast } from "sonner";
 
 interface LoginResponse {
   success: boolean;
@@ -57,6 +57,7 @@ export function useShopLogin() {
 
       return result;
     } catch {
+      toast.error("Something went wrong. Please try again.");
       return {
         success: false,
         message: "Something went wrong. Please try again.",

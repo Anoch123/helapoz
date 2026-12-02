@@ -3,18 +3,17 @@
 
 import { ApiResponse, RemoveShopUserResult, ShopUserDetails } from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export function useShopUser(membershipId: string) {
   const [user, setUser] = useState<ShopUserDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRemoving, setIsRemoving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   const loadUser = useCallback(async (signal: AbortSignal) => {
     setIsLoading(true);
-    setError(null);
 
     try {
       const response = await fetch(
@@ -41,7 +40,7 @@ export function useShopUser(membershipId: string) {
         return;
       }
 
-      setError(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Unable to load staff details.",
@@ -63,7 +62,6 @@ export function useShopUser(membershipId: string) {
 
   const removeUser = useCallback(async () => {
     setIsRemoving(true);
-    setError(null);
 
     try {
       const response = await fetch(
@@ -83,9 +81,11 @@ export function useShopUser(membershipId: string) {
         );
       }
 
+      toast.success("Staff member removed successfully.");
+
       return result.data ?? null;
     } catch (error) {
-      setError(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Unable to remove staff member.",
@@ -100,7 +100,6 @@ export function useShopUser(membershipId: string) {
   const updateStatus = useCallback(
     async (status: "ACTIVE" | "SUSPENDED") => {
       setIsUpdatingStatus(true);
-      setError(null);
 
       try {
         const response = await fetch(
@@ -119,6 +118,9 @@ export function useShopUser(membershipId: string) {
           (await response.json()) as ApiResponse<ShopUserDetails>;
 
         if (!response.ok || !result.success) {
+          toast.error(
+            result.message ?? "Unable to update staff status.",
+          );
           throw new Error(
             result.message ?? "Unable to update staff status.",
           );
@@ -128,9 +130,11 @@ export function useShopUser(membershipId: string) {
           setUser(result.data);
         }
 
+        toast.success("Staff status updated successfully to " + status + ".");
+
         return true;
       } catch (error) {
-        setError(
+        toast.error(
           error instanceof Error
             ? error.message
             : "Unable to update staff status.",
@@ -147,7 +151,6 @@ export function useShopUser(membershipId: string) {
   const resetPassword = useCallback(
     async (password: string) => {
       setIsResettingPassword(true);
-      setError(null);
 
       try {
         const response = await fetch(
@@ -166,9 +169,11 @@ export function useShopUser(membershipId: string) {
           throw new Error(result.message ?? "Unable to reset password.");
         }
 
+        toast.success("Password reset successfully.");
+
         return true;
       } catch (error) {
-        setError(
+        toast.error(
           error instanceof Error ? error.message : "Unable to reset password.",
         );
         return false;
@@ -185,7 +190,6 @@ export function useShopUser(membershipId: string) {
     isRemoving,
     isUpdatingStatus,
     isResettingPassword,
-    error,
     removeUser,
     updateStatus,
     resetPassword,

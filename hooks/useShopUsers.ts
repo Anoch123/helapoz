@@ -1,38 +1,22 @@
 
 "use client";
 
+import {
+  ShopSeatSummary,
+  ShopUser,
+  ShopUserListResult,
+} from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
-export type ShopUser = {
-  membershipId: string;
-  userId: string;
-  displayName: string;
-  email: string;
-  phone: string | null;
-  status: string;
-  createdAt: string;
-};
-
-export type ShopSeatSummary = {
-  availableSeats: number;
-  assignedSeats: number;
-  revokedSeats: number;
-  totalPurchasedSeats: number;
-};
-
-type ShopUserListResult = {
-  users: ShopUser[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-  seatSummary: ShopSeatSummary;
-};
-
-type ApiResponse = {
+type ApiResponse<T = unknown> = {
   success: boolean;
   message?: string;
-  data?: ShopUserListResult;
+  data?: T;
+};
+
+type CreateStaffInput = {
+  [key: string]: unknown;
 };
 
 const EMPTY_SEAT_SUMMARY: ShopSeatSummary = {
@@ -52,13 +36,12 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
     useState<ShopSeatSummary>(EMPTY_SEAT_SUMMARY);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadUsers = useCallback(
     async (signal: AbortSignal) => {
       setIsLoading(true);
-      setError(null);
 
       try {
         const response = await fetch(
@@ -70,7 +53,8 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
           },
         );
 
-        const result = (await response.json()) as ApiResponse;
+        const result =
+          (await response.json()) as ApiResponse<ShopUserListResult>;
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
@@ -81,16 +65,13 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
         setUsers(result.data.users);
         setTotal(result.data.total);
         setTotalPages(result.data.totalPages);
-
-        setSeatSummary(
-          result.data.seatSummary ?? EMPTY_SEAT_SUMMARY,
-        );
+        setSeatSummary(result.data.seatSummary ?? EMPTY_SEAT_SUMMARY);
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return;
         }
 
-        setError(
+        toast.error(
           error instanceof Error
             ? error.message
             : "Something went wrong while loading staff.",
@@ -116,6 +97,50 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
     setRefreshKey((current) => current + 1);
   }, []);
 
+  const createStaff = useCallback(
+    async (input: CreateStaffInput) => {
+      setIsCreating(true);
+
+      try {
+        const response = await fetch("/api/shop/users", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "same-origin",
+          body: JSON.stringify(input),
+        });
+
+        const result = (await response.json()) as ApiResponse;
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message ?? "Unable to create staff account.",
+          );
+        }
+
+        toast.success(
+          result.message ?? "Staff account created successfully.",
+        );
+
+        refresh();
+
+        return result.data;
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to create staff account.";
+
+        toast.error(message);
+        throw error;
+      } finally {
+        setIsCreating(false);
+      }
+    },
+    [refresh],
+  );
+
   return {
     users,
     total,
@@ -124,8 +149,9 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
     totalPages,
     seatSummary,
     isLoading,
-    error,
+    isCreating,
     setPage,
     refresh,
+    createStaff,
   };
 }

@@ -28,10 +28,20 @@ import {
 } from "lucide-react";
 
 import { useShopLogout } from "@/hooks/useShopLogout";
-import { accountActions, iconBtn, navigationItems, notifications, shiftActions } from "@/lib/constants/helper-constants";
-import { MenuAction } from "@/lib/types/menu.action.type";
+import {
+  accountActions,
+  iconBtn,
+  navigationItems,
+  notifications,
+  shiftActions,
+} from "@/lib/constants/helper-constants";
+import { MenuAction } from "@/lib/types/helper.type";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { formatDate, nameInitialLetters, replaceUnderscoresWithSpaces } from "@/lib/utils/helper-functions";
+import {
+  formatDate,
+  nameInitialLetters,
+  replaceUnderscoresWithSpaces,
+} from "@/lib/utils/helper-functions";
 
 type Panel = "notifications" | "subscription" | "user" | null;
 
@@ -103,7 +113,13 @@ function getSubscriptionState(sub: Subscription, now: Date | null): SubState {
   }
 
   const status = (sub.status ?? "").toLowerCase();
-  const inactive = ["canceled", "cancelled", "expired", "suspended", "inactive"].includes(status);
+  const inactive = [
+    "canceled",
+    "cancelled",
+    "expired",
+    "suspended",
+    "inactive",
+  ].includes(status);
 
   if (inactive) {
     return {
@@ -132,7 +148,10 @@ function getSubscriptionState(sub: Subscription, now: Date | null): SubState {
   const diffDays = Math.ceil((end.getTime() - now.getTime()) / DAY_MS);
   const progress = Math.min(
     100,
-    Math.max(0, ((BILLING_CYCLE_DAYS - Math.max(diffDays, 0)) / BILLING_CYCLE_DAYS) * 100),
+    Math.max(
+      0,
+      ((BILLING_CYCLE_DAYS - Math.max(diffDays, 0)) / BILLING_CYCLE_DAYS) * 100,
+    ),
   );
 
   // Overdue / past due -> grace period logic
@@ -306,7 +325,12 @@ export default function PosTopbar() {
 
     if (a.href) {
       return (
-        <Link key={a.label} href={a.href} onClick={() => setPanel(null)} className={cls}>
+        <Link
+          key={a.label}
+          href={a.href}
+          onClick={() => setPanel(null)}
+          className={cls}
+        >
           {body}
         </Link>
       );
@@ -332,7 +356,10 @@ export default function PosTopbar() {
     ? [
         {
           id: "subscription-alert",
-          title: sub.tone === "danger" ? "Subscription needs attention" : "Subscription renewing soon",
+          title:
+            sub.tone === "danger"
+              ? "Subscription needs attention"
+              : "Subscription renewing soon",
           meta: sub.message,
           tone: subStyle.dot,
         },
@@ -351,21 +378,15 @@ export default function PosTopbar() {
           {current?.title ?? "Dashboard"}
         </h1>
         <p className="flex items-center gap-2 truncate text-xs text-muted-foreground">
-          {now && (
-            <span>
-              {now.toLocaleDateString(undefined, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
-              {" · "}
-              {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-            </span>
-          )}
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-emerald-700">
+            {user.shop?.businessType}
+          </span>
+          <span className="size-1 rounded-full bg-border" />
           {user.shop?.name && (
             <>
-              <span className="size-1 rounded-full bg-border" />
-              <span className="truncate">{user.shop.name}</span>
+              <span className="truncate font-semibold">
+                {user.shop.name.toLocaleUpperCase()}
+              </span>
             </>
           )}
         </p>
@@ -385,11 +406,17 @@ export default function PosTopbar() {
           >
             <span className="relative flex size-2">
               {sub.tone === "danger" && (
-                <span className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 ${subStyle.dot}`} />
+                <span
+                  className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 ${subStyle.dot}`}
+                />
               )}
-              <span className={`relative inline-flex size-2 rounded-full ${subStyle.dot}`} />
+              <span
+                className={`relative inline-flex size-2 rounded-full ${subStyle.dot}`}
+              />
             </span>
-            <span className="max-w-[110px] truncate">{plan?.name ?? "No plan"}</span>
+            <span className="max-w-[110px] truncate">
+              {plan?.name ?? "No plan"}
+            </span>
             <span className="h-3.5 w-px bg-current opacity-20" />
             <span>{sub.label}</span>
           </button>
@@ -425,7 +452,9 @@ export default function PosTopbar() {
 
               {/* Status banner + progress */}
               <div className="space-y-3 p-4">
-                <div className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs font-medium ${subStyle.banner}`}>
+                <div
+                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs font-medium ${subStyle.banner}`}
+                >
                   <SubIcon className="mt-0.5 size-4 shrink-0" />
                   <p>{sub.message}</p>
                 </div>
@@ -435,7 +464,8 @@ export default function PosTopbar() {
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
                       <span>Billing cycle</span>
                       <span>
-                        {sub.daysLeft} {sub.daysLeft === 1 ? "day" : "days"} left
+                        {sub.daysLeft} {sub.daysLeft === 1 ? "day" : "days"}{" "}
+                        left
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -454,27 +484,45 @@ export default function PosTopbar() {
                   <SubRow
                     icon={CreditCard}
                     label="Access type"
-                    value={replaceUnderscoresWithSpaces(subscription.accessType ?? "—")}
+                    value={replaceUnderscoresWithSpaces(
+                      subscription.accessType ?? "—",
+                    )}
                   />
                   <SubRow
                     icon={CalendarClock}
                     label="Period ends"
-                    value={subscription.currentPeriodEnd ? formatDate(subscription.currentPeriodEnd) : "—"}
+                    value={
+                      subscription.currentPeriodEnd
+                        ? formatDate(subscription.currentPeriodEnd)
+                        : "—"
+                    }
                   />
                   <SubRow
                     icon={Receipt}
                     label="Next billing"
-                    value={subscription.nextBillingDate ? formatDate(subscription.nextBillingDate) : "—"}
+                    value={
+                      subscription.nextBillingDate
+                        ? formatDate(subscription.nextBillingDate)
+                        : "—"
+                    }
                   />
                   <SubRow
                     icon={Users}
                     label="Included users"
-                    value={plan?.includedShopUsers != null ? `${plan.includedShopUsers} users` : "—"}
+                    value={
+                      plan?.includedShopUsers != null
+                        ? `${plan.includedShopUsers} users`
+                        : "—"
+                    }
                   />
                   <SubRow
                     icon={Users}
                     label="Extra user"
-                    value={plan?.additionalUserPrice != null ? `${formatMoney(plan.additionalUserPrice)} / One-time` : "—"}
+                    value={
+                      plan?.additionalUserPrice != null
+                        ? `${formatMoney(plan.additionalUserPrice)} / One-time`
+                        : "—"
+                    }
                   />
                   <SubRow
                     icon={Timer}
@@ -495,7 +543,11 @@ export default function PosTopbar() {
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
-          {online ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+          {online ? (
+            <Wifi className="size-4" />
+          ) : (
+            <WifiOff className="size-4" />
+          )}
           {online ? "Online" : "Offline"}
         </div>
 
@@ -536,14 +588,22 @@ export default function PosTopbar() {
             <div className="absolute right-0 top-full mt-3 w-80 overflow-hidden rounded-2xl border bg-white shadow-xl shadow-slate-900/10">
               <div className="flex items-center justify-between border-b px-4 py-3">
                 <p className="text-sm font-semibold">Notifications</p>
-                <button type="button" className="text-xs font-medium text-indigo-600 hover:text-indigo-500">
+                <button
+                  type="button"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-500"
+                >
                   Mark all read
                 </button>
               </div>
               <ul className="divide-y">
                 {allNotifications.map((n) => (
-                  <li key={n.id} className="flex gap-3 px-4 py-3 transition hover:bg-slate-50">
-                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.tone}`} />
+                  <li
+                    key={n.id}
+                    className="flex gap-3 px-4 py-3 transition hover:bg-slate-50"
+                  >
+                    <span
+                      className={`mt-1.5 size-2 shrink-0 rounded-full ${n.tone}`}
+                    />
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{n.title}</p>
                       <p className="text-xs text-muted-foreground">{n.meta}</p>
@@ -571,7 +631,9 @@ export default function PosTopbar() {
             </span>
             <div className="text-left leading-tight">
               <p className="text-xs font-semibold">{user.displayName}</p>
-              <p className="text-[11px] text-muted-foreground">{replaceUnderscoresWithSpaces(user.role)}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {replaceUnderscoresWithSpaces(user.role)}
+              </p>
             </div>
             <ChevronDown
               className={`size-4 text-muted-foreground transition-transform ${
@@ -592,12 +654,19 @@ export default function PosTopbar() {
                     {nameInitialLetters(user.displayName)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{user.displayName}</p>
-                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    <p className="truncate text-sm font-semibold">
+                      {user.displayName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
                   </div>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
+                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-emerald-700">
+                    {user.shop?.businessType}
+                  </span>
                   <span className="rounded-full bg-indigo-600/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-indigo-700">
                     {replaceUnderscoresWithSpaces(user.role)}
                   </span>

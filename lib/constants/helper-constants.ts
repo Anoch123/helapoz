@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowLeftRight, BarChart3, Building2, CalendarX, Clock, CreditCard, KeyRound, LayoutDashboard, LockKeyhole, LogIn, Mail, MessageCircle, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet } from "lucide-react";
-import { MenuAction } from "../types/menu.action.type";
+import { AlertCircle, ArrowLeftRight, BarChart3, Building2, CalendarX, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, Mail, MessageCircle, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet } from "lucide-react";
+import { CategoryForm, CategoryStatusFilter, MenuAction } from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
 
 export const BASICSYSTEMDATA = {
@@ -26,9 +26,9 @@ export const navigationItems = [
     icon: Users,
   },
   {
-    title: "Manage Products",
-    href: "/manage-products",
-    icon: BarChart3,
+    title: "Manage Categories",
+    href: "/catalogue/manage-categories",
+    icon: FolderTreeIcon,
   },
   {
     title: "Sales",
@@ -410,3 +410,64 @@ export const STRENGTH_LEVELS = [
   { label: "Good", bar: "bg-lime-500", pill: "bg-lime-500/10 text-lime-600" },
   { label: "Strong", bar: "bg-emerald-500", pill: "bg-emerald-500/10 text-emerald-600" },
 ] as const;
+
+export const EMPTY_CATEGORY_FORM: CategoryForm = {
+  name: "",
+  description: "",
+  parent_id: null,
+};
+
+export const CATEGORY_NAME_MAX_LENGTH = 100;
+export const CATEGORY_DESCRIPTION_MAX_LENGTH = 500;
+
+/** Select items can't use an empty value, so this stands in for "no parent". */
+export const NO_PARENT_VALUE = "none";
+
+export const CATEGORY_STATUS_FILTERS: {
+  value: CategoryStatusFilter;
+  label: string;
+}[] = [
+  { value: "ALL", label: "All categories" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "ARCHIVED", label: "Archived" },
+];
+
+export const TONE_STYLES: Record<Tone, string> = {
+  success: "bg-green-500/10 text-green-700 dark:text-green-400",
+  neutral: "bg-muted text-muted-foreground",
+  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  danger: "bg-destructive/10 text-destructive",
+  info: "bg-primary/10 text-primary",
+};
+
+export const TONE_DOTS: Record<Tone, string> = {
+  success: "bg-green-500",
+  neutral: "bg-muted-foreground/60",
+  warning: "bg-amber-500",
+  danger: "bg-destructive",
+  info: "bg-primary",
+};
+
+// Extend with your own status values.
+export const STATUS_TONES: Record<string, Tone> = {
+  ACTIVE: "success",
+  PAID: "success",
+  COMPLETED: "success",
+  PENDING: "warning",
+  TRIAL: "info",
+  INACTIVE: "neutral",
+  DISABLED: "neutral",
+  SUSPENDED: "danger",
+  CANCELLED: "danger",
+  EXPIRED: "danger",
+  FAILED: "danger",
+  ARCHIVED: "danger",
+};
+
+export const WIDTHS = {
+  md: "max-w-3xl",
+  lg: "max-w-5xl",
+  xl: "max-w-6xl",
+  "2xl": "max-w-7xl",
+  full: "max-w-none",
+} as const;

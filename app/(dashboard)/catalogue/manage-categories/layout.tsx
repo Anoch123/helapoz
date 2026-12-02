@@ -13,16 +13,16 @@ import { connection } from "next/server";
 
 export const instant = false;
 
-type ManageProductsLayoutProps = {
+type ManageCategoriesLayoutProps = {
   children: ReactNode;
 };
 
-export default async function ManageProductsLayout({
+export default async function ManageCategoriesLayout({
   children,
-}: ManageProductsLayoutProps) {
+}: ManageCategoriesLayoutProps) {
   try {
     await connection();
-    await requireShopPermission("products.view");
+    await requireShopPermission("products.categories.view");
   } catch (error) {
     if (error instanceof ShopPermissionError) {
       return (

@@ -7,7 +7,7 @@ import type {
   CurrentUser,
   ShopPermissionDetails,
   ShopRole,
-} from "@/lib/types/current-user";
+} from "@/lib/types/helper.type";
 
 export async function getCurrentUser(): Promise<CurrentUser> {
   // 1. Get the trusted authenticated shop context.

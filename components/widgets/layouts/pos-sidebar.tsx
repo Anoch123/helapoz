@@ -27,7 +27,7 @@ const NEW_SALE_HREF = "/pos";
 const navigationPermissions: Record<string, string> = {
   "/dashboard": "dashboard.view",
   "/manage-staff": "staff.view",
-  "/manage-products": "products.view",
+  "/catalogue/manage-categories": "products.categories.view",
 };
 
 export default function PosSidebar() {

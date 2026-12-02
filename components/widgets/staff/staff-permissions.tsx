@@ -49,8 +49,6 @@ export default function StaffPermissions({
     selectedPermissions,
     isLoading,
     isSaving,
-    error,
-    successMessage,
     togglePermission,
     toggleCategory,
     savePermissions,
@@ -67,11 +65,6 @@ export default function StaffPermissions({
       baseline.current = [...selectedPermissions];
     }
   }, [isLoading, selectedPermissions]);
-
-  useEffect(() => {
-    if (successMessage) baseline.current = [...selectedPermissions];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [successMessage]);
 
   const isDirty = useMemo(() => {
     if (!baseline.current) return false;
@@ -134,16 +127,6 @@ export default function StaffPermissions({
       <PageContainer>
         <Panel>
           <LoadingState label="Loading permissions..." />
-        </Panel>
-      </PageContainer>
-    );
-  }
-
-  if (error && total === 0) {
-    return (
-      <PageContainer>
-        <Panel>
-          <ErrorState message={error} />
         </Panel>
       </PageContainer>
     );
@@ -242,11 +225,6 @@ export default function StaffPermissions({
                 ariaLabel="Search permissions"
               />
             </div>
-
-            {error && <InlineAlert>{error}</InlineAlert>}
-            {successMessage && (
-              <InlineAlert tone="success">{successMessage}</InlineAlert>
-            )}
 
             {categories.length === 0 ? (
               <Panel>

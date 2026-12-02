@@ -36,6 +36,9 @@ import { cn } from "@/lib/utils";
 import { ViewMode } from "@/lib/types/helper.type";
 import { Avatar, LegendDot } from "@/components/ui/icons";
 import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { useStaffForm } from "@/hooks/useStaffForm";
+import StaffFormModal from "@/components/models/staff-form-modal";
+import { Badge } from "@/components/ui/badge";
 
 export default function StaffDirectory() {
   const router = useRouter();
@@ -46,10 +49,11 @@ export default function StaffDirectory() {
     page,
     totalPages,
     isLoading,
-    error,
     setPage,
     refresh,
     seatSummary,
+    createStaff,
+    isCreating,
   } = useShopUsers();
 
   const [search, setSearch] = useState("");
@@ -94,12 +98,16 @@ export default function StaffDirectory() {
   const pct = (n: number) =>
     totalSeats > 0 ? Math.min(100, (n / totalSeats) * 100) : 0;
 
+  const staffForm = useStaffForm({
+    createStaff,
+  });
+
   // SHOP_ADMIN passes automatically; other roles need the "staff.create" key.
   const addButton =
     availableSeats > 0 ? (
       <Can permissions="staff.create">
         <Button
-          onClick={() => router.push("/manage-staff/new")}
+          onClick={staffForm.openCreate}
           className="shadow-md shadow-primary/25"
         >
           <Plus />
@@ -120,7 +128,8 @@ export default function StaffDirectory() {
       {!isLoading && availableSeats === 0 && (
         <div>
           <p className="text-sm text-red-700 dark:text-red-400">
-            You can't add more staff members, because you've reached your limit. To add more, please contact {BASICSYSTEMDATA.appNameCapitalize}
+            You can't add more staff members, because you've reached your limit.
+            To add more, please contact {BASICSYSTEMDATA.appNameCapitalize}
           </p>
         </div>
       )}
@@ -301,7 +310,7 @@ export default function StaffDirectory() {
           </>
         }
         footer={
-          !isLoading && !error && total > 0 ? (
+          !isLoading && total > 0 ? (
             <Pagination
               page={page}
               totalPages={totalPages}
@@ -315,7 +324,7 @@ export default function StaffDirectory() {
         }
       >
         {/* Status filter chips */}
-        {!isLoading && !error && statusCounts.size > 1 && (
+        {!isLoading && statusCounts.size > 1 && (
           <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-1">
             {[
               ["all", searchedUsers.length] as const,
@@ -351,7 +360,6 @@ export default function StaffDirectory() {
 
         <DataState
           isLoading={isLoading}
-          error={error}
           isEmpty={filteredUsers.length === 0}
           onRetry={refresh}
           loadingLabel="Loading staff members..."
@@ -368,7 +376,10 @@ export default function StaffDirectory() {
             action:
               !query && statusFilter === "all" ? (
                 <Can permissions="staff.create">
-                  <Button size="sm" onClick={() => router.push("/manage-staff/new")}>
+                  <Button
+                    size="sm"
+                    onClick={() => router.push("/manage-staff/new")}
+                  >
                     <Plus />
                     Add Staff
                   </Button>
@@ -409,7 +420,16 @@ export default function StaffDirectory() {
                       </p>
                     )}
                   </div>
-
+                  <Badge
+                    variant={user.isPaidUser ? "default" : "outline"}
+                    className={
+                      user.isPaidUser
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+                        : "border-blue-500/30 bg-blue-500/10 text-blue-600"
+                    }
+                  >
+                    {user.isPaidUser ? "Paid Seat" : "Unpaid Seat"}
+                  </Badge>
                   <div className="mt-auto flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
                     <span>Joined {formatDate(user.createdAt)}</span>
                     <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
@@ -435,6 +455,17 @@ export default function StaffDirectory() {
           )}
         </DataState>
       </Panel>
+
+      <StaffFormModal
+        open={staffForm.isOpen}
+        form={staffForm.form}
+        errors={staffForm.errors}
+        isSubmitting={staffForm.isSubmitting || isCreating}
+        onOpenChange={staffForm.onOpenChange}
+        onFieldChange={staffForm.setField}
+        onSubmit={staffForm.submit}
+        canAddPermission="staff.create"
+      />
     </PageContainer>
   );
 }

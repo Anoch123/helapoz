@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import ManageProducts from "@/components/widgets/products/manage-products";
+import CategoryManagement from "@/components/widgets/catalogue/categories/category-management";
 import {
   LoadingState,
   PageContainer,
@@ -10,24 +10,24 @@ import {
 
 export const instant = false;
 
-async function ManageProductsContent() {
+async function ManageCategoryContent() {
   await connection();
 
-  return <ManageProducts />;
+  return <CategoryManagement />;
 }
 
-export default function ManageProductsPage() {
+export default function CategoryManagementPage() {
   return (
     <Suspense
       fallback={
         <PageContainer>
           <Panel>
-            <LoadingState label="Loading products..." />
+            <LoadingState label="Loading categories..." />
           </Panel>
         </PageContainer>
       }
     >
-      <ManageProductsContent />
+      <ManageCategoryContent />
     </Suspense>
   );
 }
