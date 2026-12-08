@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -15,6 +14,7 @@ interface ApiResponse<T> {
   success: boolean;
   data?: T;
   message?: string;
+  code?: string;
   error?: {
     code: string;
     message: string;
@@ -49,7 +49,7 @@ export function useCatalogueCategories(
     setRefreshKey((current) => current + 1);
   }, []);
 
-  const fetchCategories = useCallback(async () => {
+  const fetchCategories = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     setError(null);
 
@@ -75,14 +75,18 @@ export function useCatalogueCategories(
         {
           method: "GET",
           cache: "no-store",
+          signal,
         }
       );
 
       const result: ApiResponse<CategoryListData> =
         await response.json();
 
+      if (signal.aborted) return;
+
       if (!response.ok || !result.success || !result.data) {
         throw new Error(
+          result.message ??
           result.error?.message ?? "Unable to load categories."
         );
       }
@@ -90,18 +94,26 @@ export function useCatalogueCategories(
       setCategories(result.data.categories);
       setTotal(result.data.total);
     } catch (err) {
+      if (signal.aborted) return;
+
       setError(
         err instanceof Error
           ? err.message
           : "Unable to load categories."
       );
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [options.search, options.status, options.parentId]);
 
   useEffect(() => {
-    void fetchCategories();
+    const controller = new AbortController();
+
+    void fetchCategories(controller.signal);
+
+    return () => controller.abort();
   }, [fetchCategories, refreshKey]);
 
   const createCategory = useCallback(
@@ -117,6 +129,7 @@ export function useCatalogueCategories(
 
       if (!response.ok || !result.success || !result.data) {
         throw new Error(
+          result.message ??
           result.error?.message ?? "Unable to create category."
         );
       }
@@ -148,7 +161,9 @@ export function useCatalogueCategories(
 
       if (!response.ok || !result.success || !result.data) {
         throw new Error(
-          result.error?.message ?? "Unable to update category."
+          result.message ??
+          result.error?.message ??
+          "Unable to update category."
         );
       }
 
@@ -179,6 +194,7 @@ export function useCatalogueCategories(
 
       if (!response.ok || !result.success || !result.data) {
         throw new Error(
+          result.message ??
           result.error?.message ?? "Unable to update category status."
         );
       }

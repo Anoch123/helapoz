@@ -14,21 +14,9 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/utils/helper-functions";
 
 export const instant = false;
-
-/* ------------------------------------------------------------------ */
-/* Placeholder data: replace with Prisma queries                       */
-/* ------------------------------------------------------------------ */
-
-const CURRENCY = "LKR";
-
-const money = (n: number) =>
-  new Intl.NumberFormat("en-LK", {
-    style: "currency",
-    currency: CURRENCY,
-    maximumFractionDigits: 0,
-  }).format(n);
 
 type Stat = {
   label: string;
@@ -41,7 +29,7 @@ type Stat = {
 const stats: Stat[] = [
   {
     label: "Today's sales",
-    value: money(184250),
+    value: formatMoney(184250),
     delta: 12.4,
     icon: Banknote,
     tile: "bg-indigo-500/10 text-indigo-600",
@@ -55,7 +43,7 @@ const stats: Stat[] = [
   },
   {
     label: "Avg. order value",
-    value: money(2879),
+    value: formatMoney(2879),
     delta: -2.3,
     icon: TrendingUp,
     tile: "bg-amber-500/10 text-amber-600",
@@ -303,7 +291,7 @@ export default function DashboardPage() {
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right font-semibold">
-                      {money(t.total)}
+                      {formatMoney(t.total)}
                     </td>
                   </tr>
                 ))}

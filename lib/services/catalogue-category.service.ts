@@ -150,23 +150,32 @@ async function validateParentCategory(
 }
 
 export async function listCatalogueCategories(
-  params: CatalogueCategoryListParams = {},
+  params: CatalogueCategoryListParams & { page?: number; pageSize?: number } = {},
 ): Promise<{
   categories: CatalogueCategory[];
   total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }> {
   const context = await requireShopContext();
   const admin = createAdminClient();
 
-  const page = 1;
-  const pageSize = 100;
+  const safePage = Math.max(1, Math.floor(params.page ?? 1));
+  const safePageSize = Math.min(
+    50,
+    Math.max(1, Math.floor(params.pageSize ?? 10)),
+  );
+
+  const from = (safePage - 1) * safePageSize;
+  const to = from + safePageSize - 1;
 
   let query = admin
     .from("catalogue_categories")
     .select(CATEGORY_SELECT, { count: "exact" })
     .eq("shop_id", context.shopId)
     .order("name", { ascending: true })
-    .range((page - 1) * pageSize, page * pageSize - 1);
+    .range(from, to);
 
   if (params.search?.trim()) {
     query = query.ilike("name", `%${params.search.trim()}%`);
@@ -188,8 +197,11 @@ export async function listCatalogueCategories(
   if (error) handleDatabaseError(error);
 
   return {
-    categories: (data ?? []) as CatalogueCategory[],
+    categories: (data ?? []) as unknown as CatalogueCategory[],
     total: count ?? 0,
+    page: safePage,
+    pageSize: safePageSize,
+    totalPages: Math.ceil((count ?? 0) / safePageSize),
   };
 }
 
@@ -216,7 +228,7 @@ export async function getCatalogueCategoryById(
     );
   }
 
-  return data as CatalogueCategory;
+  return data as unknown as CatalogueCategory;
 }
 
 export async function createCatalogueCategory(
@@ -252,7 +264,7 @@ export async function createCatalogueCategory(
 
   if (error) handleDatabaseError(error);
 
-  return data as CatalogueCategory;
+  return data as unknown as CatalogueCategory;
 }
 
 export async function updateCatalogueCategory(
@@ -308,7 +320,7 @@ export async function updateCatalogueCategory(
 
   if (error) handleDatabaseError(error);
 
-  return data as CatalogueCategory;
+  return data as unknown as CatalogueCategory;
 }
 
 async function validateCategoryCanBeArchived(
@@ -416,5 +428,5 @@ export async function updateCatalogueCategoryStatus(
 
   if (error) handleDatabaseError(error);
 
-  return data as CatalogueCategory;
+  return data as unknown as CatalogueCategory;
 }

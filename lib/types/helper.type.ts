@@ -1,11 +1,45 @@
-import { useCatalogueCategories } from "@/hooks/use-catalogue-categories";
-import { AlertCircle, LucideIcon } from "lucide-react";
 
-export type Tone = "success" | "info" | "warning" | "danger" | "neutral";
+import type { useCurrentUser } from "@/hooks/use-current-user";
+import type { LucideIcon } from "lucide-react";
+import type { AlertCircle } from "lucide-react";
+
+// =====================================================
+// GENERAL
+// =====================================================
+
+export type Tone =
+  | "success"
+  | "info"
+  | "warning"
+  | "danger"
+  | "neutral";
 
 export type TabKey = "overview" | "subscription" | "permissions";
 
+export type ViewMode = "grid" | "list";
+
+export type ApiResponse<T> = {
+  success: boolean;
+  message?: string;
+  data?: T;
+};
+
+export type MenuAction = {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  onSelect?: () => void;
+};
+
+// =====================================================
+// ACCESS SCREENS
+// =====================================================
+
 export type SubscriptionAccessScreenProps = {
+  code: string;
+};
+
+export type ShopAccessScreenProps = {
   code: string;
 };
 
@@ -19,10 +53,6 @@ export type MessageConfig = {
   canRetry?: boolean;
 };
 
-export type ShopAccessScreenProps = {
-  code: string;
-};
-
 export type AccessMessage = {
   title: string;
   description: string;
@@ -30,19 +60,24 @@ export type AccessMessage = {
   icon: typeof AlertCircle;
 };
 
+// =====================================================
+// PASSWORD RESET
+// =====================================================
+
 export type PasswordResetFormProps = {
-  /** Called with the validated new password. Return a truthy value on success. */
   onSubmit: (password: string) => Promise<unknown> | unknown;
   onCancel: () => void;
-  /** Called after onSubmit resolves truthy. */
   onSuccess: () => void;
   isSubmitting?: boolean;
-  /** Shown in the description, e.g. "Set a new password for John." */
   targetName?: string;
   minLength?: number;
   title?: string;
   submitLabel?: string;
 };
+
+// =====================================================
+// SHOP USERS
+// =====================================================
 
 export type ShopUserRecord = {
   membershipId: string;
@@ -81,11 +116,7 @@ export type ShopSeatSummary = {
   totalPurchasedSeats: number;
 };
 
-export type ShopUserDetails = ShopUserRecord & {
-  seatId: string | null;
-  seatAmount: number | null;
-  isPaidUser: boolean;
-};
+export type ShopUserDetails = ShopUserRecord;
 
 export type ShopUser = {
   membershipId: string;
@@ -109,16 +140,13 @@ export type RemoveShopUserResult = {
   seatReleased: boolean;
 };
 
-export type ViewMode = "grid" | "list";
+// =====================================================
+// CATEGORIES
+// =====================================================
 
-export type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  data?: T;
-};
-
-// Calatlogue types
 export type CatalogueStatus = "ACTIVE" | "ARCHIVED";
+
+export type CatalogueCategoryStatus = CatalogueStatus;
 
 export type CatalogueCategory = {
   id: string;
@@ -132,24 +160,6 @@ export type CatalogueCategory = {
   updated_at: string;
 };
 
-export type CatalogueCategoryInput = {
-  name: string;
-  description?: string | null;
-  parentId?: string | null;
-  imagePath?: string | null;
-};
-
-export type CatalogueCategoryUpdateInput = Partial<CatalogueCategoryInput>;
-
-export type CatalogueCategoryFilters = {
-  search?: string;
-  status?: CatalogueStatus | "ALL";
-  parentId?: string | null;
-};
-
-
-export type CatalogueCategoryStatus = "ACTIVE" | "ARCHIVED";
-
 export interface CatalogueCategoryWithChildren
   extends CatalogueCategory {
   children: CatalogueCategoryWithChildren[];
@@ -162,6 +172,16 @@ export interface CreateCatalogueCategoryInput {
   image_path?: string | null;
 }
 
+export type CatalogueCategoryInput = {
+  name: string;
+  description?: string | null;
+  parentId?: string | null;
+  imagePath?: string | null;
+};
+
+export type CatalogueCategoryUpdateInput =
+  Partial<CatalogueCategoryInput>;
+
 export interface UpdateCatalogueCategoryInput {
   name?: string;
   description?: string | null;
@@ -173,7 +193,15 @@ export interface CatalogueCategoryListParams {
   search?: string;
   status?: CatalogueCategoryStatus | "ALL";
   parent_id?: string | null;
+  page?: number;
+  pageSize?: number;
 }
+
+export type CatalogueCategoryFilters = {
+  search?: string;
+  status?: CatalogueStatus | "ALL";
+  parentId?: string | null;
+};
 
 export type UpdateCatalogueCategoryStatusInput = {
   status: CatalogueCategoryStatus;
@@ -188,7 +216,124 @@ export interface CatalogueCategoryResponse {
   category: CatalogueCategory;
 }
 
-// current user
+export type CategoryStatusFilter = CatalogueCategoryStatus | "ALL";
+
+export type CategoryForm = {
+  name: string;
+  description: string;
+  parent_id: string | null;
+};
+
+export type CategoryRowHandlers = {
+  processingId: string | null;
+  onEdit: (category: CatalogueCategory) => void;
+  onToggleStatus: (category: CatalogueCategory) => void;
+};
+
+export type CategoryViewProps = CategoryRowHandlers & {
+  categories: CatalogueCategory[];
+  getParentLabel: (category: CatalogueCategory) => string;
+};
+
+export type CategoryFormMutations = {
+  createCategory: (
+    input: CreateCatalogueCategoryInput,
+  ) => Promise<CatalogueCategory>;
+
+  updateCategory: (
+    id: string,
+    input: UpdateCatalogueCategoryInput,
+  ) => Promise<CatalogueCategory>;
+};
+
+export type CategoryStatusMutations = {
+  updateCategoryStatus: (
+    id: string,
+    input: UpdateCatalogueCategoryStatusInput,
+  ) => Promise<CatalogueCategory>;
+};
+
+// =====================================================
+// BRANDS
+// =====================================================
+
+export type CatalogueBrandStatus = "ACTIVE" | "ARCHIVED";
+
+export interface CatalogueBrand {
+  id: string;
+  shop_id: string;
+  name: string;
+  description: string | null;
+  status: CatalogueBrandStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateCatalogueBrandInput {
+  name: string;
+  description?: string | null;
+}
+
+export interface UpdateCatalogueBrandInput {
+  name?: string;
+  description?: string | null;
+}
+
+export interface CatalogueBrandListParams {
+  search?: string;
+  status?: CatalogueBrandStatus | "ALL";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UpdateCatalogueBrandStatusInput {
+  status: CatalogueBrandStatus;
+}
+
+export interface CatalogueBrandListResponse {
+  brands: CatalogueBrand[];
+  total: number;
+}
+
+export interface BrandRowHandlers {
+  processingId: string | null;
+  onEdit: (brand: CatalogueBrand) => void;
+  onToggleStatus: (brand: CatalogueBrand) => void;
+}
+
+export interface BrandViewProps extends BrandRowHandlers {
+  brands: CatalogueBrand[];
+}
+
+export type BrandStatusFilter = CatalogueBrandStatus | "ALL";
+
+export type BrandForm = {
+  name: string;
+  description: string;
+};
+
+export type BrandFormMutations = {
+  createBrand: (
+    input: CreateCatalogueBrandInput,
+  ) => Promise<CatalogueBrand>;
+
+  updateBrand: (
+    id: string,
+    input: UpdateCatalogueBrandInput,
+  ) => Promise<CatalogueBrand>;
+};
+
+export type BrandStatusMutations = {
+  updateBrandStatus: (
+    id: string,
+    input: UpdateCatalogueBrandStatusInput,
+  ) => Promise<CatalogueBrand>;
+};
+
+// =====================================================
+// CURRENT USER & SHOP
+// =====================================================
+
 export type ShopRole = "SHOP_ADMIN" | "SHOP_USER";
 
 export type ShopMembershipStatus = "ACTIVE" | "SUSPENDED";
@@ -270,12 +415,10 @@ export type CurrentUser = {
     id: string;
     status: SubscriptionStatus;
     accessType: SubscriptionAccessType;
-
     currentPeriodStart: string | null;
     currentPeriodEnd: string | null;
     nextBillingDate: string | null;
     gracePeriodDays: number;
-
     cancelledAt: string | null;
     suspendedAt: string | null;
     createdAt: string;
@@ -295,124 +438,9 @@ export type CurrentUser = {
   };
 };
 
-export type MenuAction = {
-  label: string;
-  icon: LucideIcon;
-  href?: string;
-  onSelect?: () => void;
-};
-
-
-export type CategoryStatusFilter = CatalogueCategoryStatus | "ALL";
-
-export type CategoryForm = {
-  name: string;
-  description: string;
-  parent_id: string | null;
-};
-
-export type CategoryRowHandlers = {
-  processingId: string | null;
-  onEdit: (category: CatalogueCategory) => void;
-  onToggleStatus: (category: CatalogueCategory) => void;
-};
-
-export type CategoryViewProps = CategoryRowHandlers & {
-  categories: CatalogueCategory[];
-  getParentLabel: (category: CatalogueCategory) => string;
-};
-
-export type CategoryFormMutations = {
-  createCategory: (
-    input: CreateCatalogueCategoryInput
-  ) => Promise<CatalogueCategory>;
-
-  updateCategory: (
-    id: string,
-    input: UpdateCatalogueCategoryInput
-  ) => Promise<CatalogueCategory>;
-};
-
-export type CategoryStatusMutations = {
-  updateCategoryStatus: (
-    id: string,
-    input: UpdateCatalogueCategoryStatusInput
-  ) => Promise<CatalogueCategory>;
-};
-
-
-// Catalogue Brands
-
-export type CatalogueBrandStatus = "ACTIVE" | "ARCHIVED";
-
-export interface CatalogueBrand {
-  id: string;
-  shop_id: string;
-  name: string;
-  description: string | null;
-  status: CatalogueBrandStatus;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateCatalogueBrandInput {
-  name: string;
-  description?: string | null;
-}
-
-export interface UpdateCatalogueBrandInput {
-  name?: string;
-  description?: string | null;
-}
-
-export interface CatalogueBrandListParams {
-  search?: string;
-  status?: CatalogueBrandStatus | "ALL";
-}
-
-export interface UpdateCatalogueBrandStatusInput {
-  status: CatalogueBrandStatus;
-}
-
-export interface CatalogueBrandListResponse {
-  brands: CatalogueBrand[];
-  total: number;
-}
-
-export interface BrandRowHandlers {
-  processingId: string | null;
-  onEdit: (brand: CatalogueBrand) => void;
-  onToggleStatus: (brand: CatalogueBrand) => void;
-}
-
-export interface BrandViewProps extends BrandRowHandlers {
-  brands: CatalogueBrand[];
-}
-
-export type BrandStatusFilter = CatalogueBrandStatus | "ALL";
-
-export type BrandForm = {
-  name: string;
-  description: string;
-};
-
-export type BrandFormMutations = {
-  createBrand: (
-    input: CreateCatalogueBrandInput
-  ) => Promise<CatalogueBrand>;
-
-  updateBrand: (
-    id: string,
-    input: UpdateCatalogueBrandInput
-  ) => Promise<CatalogueBrand>;
-};
-
-export type BrandStatusMutations = {
-  updateBrandStatus: (
-    id: string,
-    input: UpdateCatalogueBrandStatusInput
-  ) => Promise<CatalogueBrand>;
-};
+// =====================================================
+// NAVIGATION
+// =====================================================
 
 export type NavigationItem = {
   title: string;
@@ -426,4 +454,221 @@ export type NavigationGroup = {
   collapsible: boolean;
   icon?: LucideIcon;
   items: NavigationItem[];
+};
+
+// =====================================================
+// SUBSCRIPTION UI
+// =====================================================
+
+export type Subscription = ReturnType<
+  typeof useCurrentUser
+>["subscription"];
+
+export type SubTone = "ok" | "warn" | "danger" | "neutral";
+
+export type Panel =
+  | "notifications"
+  | "subscription"
+  | "user"
+  | null;
+
+export type SubState = {
+  tone: SubTone;
+  label: string;
+  message: string;
+  daysLeft: number | null;
+  progress: number;
+};
+
+// =====================================================
+// PRODUCTS
+// =====================================================
+
+export type CatalogueItemStatus = "ACTIVE" | "ARCHIVED";
+
+export type ProductDiscountType = "PERCENTAGE" | "FIXED";
+
+export interface CatalogueItem {
+  id: string;
+  shop_id: string;
+
+  category_id: string | null;
+  brand_id: string | null;
+
+  name: string;
+  description: string | null;
+
+  product_code: string | null;
+  sku: string | null;
+  barcode: string | null;
+  manufacturer: string | null;
+  model: string | null;
+
+  purchase_price: number | null;
+  selling_price: number | null;
+  wholesale_price: number | null;
+
+  discount_type: ProductDiscountType | null;
+  discount_value: number | null;
+
+  tax_rate: number | null;
+  tax_inclusive: boolean;
+
+  specifications: Record<string, string>;
+  weight: number | null;
+
+  dimensions: {
+    length?: number;
+    width?: number;
+    height?: number;
+  };
+
+  warranty_period: number | null;
+  expiry_date: string | null;
+  notes: string | null;
+
+  status: CatalogueItemStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CatalogueItemImage {
+  id: string;
+  shop_id: string;
+  item_id: string;
+  storage_path: string;
+  alt_text: string | null;
+  is_primary: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateCatalogueItemInput {
+  name: string;
+  description?: string | null;
+
+  category_id?: string | null;
+  brand_id?: string | null;
+
+  product_code?: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  manufacturer?: string | null;
+  model?: string | null;
+
+  purchase_price?: number | null;
+  selling_price?: number | null;
+  wholesale_price?: number | null;
+
+  discount_type?: ProductDiscountType | null;
+  discount_value?: number | null;
+
+  tax_rate?: number | null;
+  tax_inclusive?: boolean;
+
+  specifications?: Record<string, string>;
+  weight?: number | null;
+
+  dimensions?: {
+    length?: number;
+    width?: number;
+    height?: number;
+  };
+
+  warranty_period?: number | null;
+  expiry_date?: string | null;
+  notes?: string | null;
+}
+
+export type UpdateCatalogueItemInput =
+  Partial<CreateCatalogueItemInput>;
+
+export interface CatalogueItemListParams {
+  search?: string;
+  status?: CatalogueItemStatus | "ALL";
+  category_id?: string;
+  brand_id?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CatalogueItemListResponse {
+  items: CatalogueItem[];
+  total: number;
+}
+
+export interface CatalogueItemResponse {
+  item: CatalogueItem;
+}
+
+export interface UpdateCatalogueItemStatusInput {
+  status: CatalogueItemStatus;
+}
+
+export type ProductForm = {
+  name: string;
+  description: string;
+  category_id: string;
+  brand_id: string;
+
+  product_code: string;
+  sku: string;
+  barcode: string;
+  manufacturer: string;
+  model: string;
+
+  purchase_price: string;
+  selling_price: string;
+  wholesale_price: string;
+
+  discount_type: ProductDiscountType | "";
+  discount_value: string;
+
+  tax_rate: string;
+  tax_inclusive: boolean;
+
+  specifications: Record<string, string>;
+  weight: string;
+
+  dimensions: {
+    length: string;
+    width: string;
+    height: string;
+  };
+
+  warranty_period: string;
+  expiry_date: string;
+  notes: string;
+};
+
+export type ProductRowHandlers = {
+  processingId: string | null;
+  onEdit: (product: CatalogueItem) => void;
+  onToggleStatus: (product: CatalogueItem) => void;
+};
+
+export type ProductViewProps = ProductRowHandlers & {
+  products: CatalogueItem[];
+};
+
+export type ProductStatusFilter =
+  CatalogueItemStatus | "ALL";
+
+export type ProductFormMutations = {
+  createProduct: (
+    input: CreateCatalogueItemInput,
+  ) => Promise<CatalogueItem>;
+
+  updateProduct: (
+    id: string,
+    input: UpdateCatalogueItemInput,
+  ) => Promise<CatalogueItem>;
+};
+
+export type ProductStatusMutations = {
+  updateProductStatus: (
+    id: string,
+    input: UpdateCatalogueItemStatusInput,
+  ) => Promise<CatalogueItem>;
 };

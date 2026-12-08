@@ -16,6 +16,11 @@ const RATE_LIMIT_CONFIG = {
     windowSeconds: 15 * 60,
     blockSeconds: 15 * 60,
   },
+  passwordReset: {
+    maxAttempts: 5,
+    windowSeconds: 15 * 60,
+    blockSeconds: 15 * 60,
+  },
 };
 
 type LoginRateLimitInput = {
@@ -70,14 +75,10 @@ async function consumeRateLimit({
     throw new Error("Unable to verify login rate limit.");
   }
 
-  const rows = data as
-    | Array<{
-        allowed: boolean;
-        retry_after_seconds: number;
-      }>
-    | null;
-
-  const result = rows?.[0];
+  const result = data?.[0] as {
+    allowed: boolean;
+    retry_after_seconds: number;
+  } | undefined;
 
   if (!result) {
     throw new Error("Invalid login rate-limit response.");
@@ -123,6 +124,57 @@ export async function checkLoginRateLimit({
     const ipResult = await consumeRateLimit({
       key: ipKey,
       ...RATE_LIMIT_CONFIG.ip,
+    });
+
+    if (!ipResult.allowed) {
+      return {
+        ...ipResult,
+        reason: "IP_LIMIT",
+      };
+    }
+  }
+
+  return {
+    allowed: true,
+    retryAfterSeconds: 0,
+  };
+}
+
+type PasswordResetRateLimitInput = {
+  membershipId: string;
+  ipAddress?: string | null;
+};
+
+export async function checkPasswordResetRateLimit({
+  membershipId,
+  ipAddress,
+}: PasswordResetRateLimitInput): Promise<RateLimitResult> {
+  // 1. Check the membership limit.
+  const membershipKey = hashIdentifier(
+    `password_reset:membership:${membershipId.trim()}`,
+  );
+
+  const membershipResult = await consumeRateLimit({
+    key: membershipKey,
+    ...RATE_LIMIT_CONFIG.passwordReset,
+  });
+
+  if (!membershipResult.allowed) {
+    return {
+      ...membershipResult,
+      reason: "ACCOUNT_LIMIT",
+    };
+  }
+
+  // 2. Check the IP limit when a client IP is available.
+  if (ipAddress) {
+    const normalizedIp = ipAddress.trim().toLowerCase();
+
+    const ipKey = hashIdentifier(`password_reset:ip:${normalizedIp}`);
+
+    const ipResult = await consumeRateLimit({
+      key: ipKey,
+      ...RATE_LIMIT_CONFIG.passwordReset,
     });
 
     if (!ipResult.allowed) {

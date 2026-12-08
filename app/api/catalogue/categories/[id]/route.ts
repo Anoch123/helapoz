@@ -4,56 +4,35 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getCatalogueCategoryById,
   updateCatalogueCategory,
-  CatalogueCategoryError,
 } from "@/lib/services/catalogue-category.service";
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { validateCsrfRequest } from "@/lib/services/csrf.service";
+import { handleRouteError } from "@/lib/utils/api-error-handler";
+import { requireShopContext } from "@/lib/services/require-shop-context.service";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
-
-function handleError(error: unknown) {
-  if (error instanceof CatalogueCategoryError) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: error.code,
-          message: error.message,
-        },
-      },
-      { status: error.status }
-    );
-  }
-
-  console.error("Catalogue category API error:", error);
-
-  return NextResponse.json(
-    {
-      success: false,
-      error: {
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Something went wrong. Please try again.",
-      },
-    },
-    { status: 500 }
-  );
-}
 
 export async function GET(
   _request: NextRequest,
   { params }: RouteContext
 ) {
   try {
+    await requireShopPermission("products.categories.view");
+    const context = await requireShopContext();
+
     const { id } = await params;
 
     const category = await getCatalogueCategoryById(id);
 
     return NextResponse.json({
+      context: context.shopId,
       success: true,
       data: { category },
     });
   } catch (error) {
-    return handleError(error);
+    return handleRouteError(error);
   }
 }
 
@@ -62,17 +41,24 @@ export async function PATCH(
   { params }: RouteContext
 ) {
   try {
+    const csrfError = validateCsrfRequest(request);
+    if (csrfError) return csrfError;
+
+    await requireShopPermission("products.categories.update");
+    const context = await requireShopContext();
+
     const { id } = await params;
     const body = await request.json();
 
     const category = await updateCatalogueCategory(id, body);
 
     return NextResponse.json({
+      context: context.shopId,
       success: true,
       message: "Category details updated successfully.",
       data: { category },
     });
   } catch (error) {
-    return handleError(error);
+    return handleRouteError(error);
   }
 }

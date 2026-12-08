@@ -1,20 +1,19 @@
 // app/api/shop/users/[membershipId]/password/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isIP } from "node:net";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import {
   requireShopContext,
-  ShopContextError,
 } from "@/lib/services/require-shop-context.service";
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
-
-const NO_STORE_HEADERS = {
-  "Cache-Control": "no-store, no-cache, must-revalidate",
-  Pragma: "no-cache",
-};
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { checkPasswordResetRateLimit } from "@/lib/services/login-rate-limit.service";
+import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 // Keep this >= the minimum set in Supabase (Auth -> Providers -> Email).
 const resetPasswordSchema = z.object({
@@ -30,36 +29,21 @@ type RouteContext = {
   }>;
 };
 
-function errorResponse(message: string, code: string, status: number) {
-  return NextResponse.json(
-    { success: false, message, code },
-    { status, headers: NO_STORE_HEADERS }
-  );
-}
+function getClientIp(request: NextRequest): string | null {
+  const ip = request.headers
+    .get("x-vercel-forwarded-for")
+    ?.trim();
 
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    value
-  );
-}
-
-function handleRouteError(error: unknown) {
-  if (error instanceof ShopContextError) {
-    return errorResponse(error.message, error.code, error.status);
+  if (!ip || isIP(ip) === 0) {
+    return null;
   }
 
-  // Never log the request body: it contains the new password.
-  console.error("Shop user password reset API failed.");
-
-  return errorResponse(
-    "Unable to reset the password.",
-    "PASSWORD_RESET_API_FAILED",
-    500
-  );
+  return ip;
 }
 
 // POST: Set a new password for a Shop User in the caller's shop.
 export async function POST(request: NextRequest, { params }: RouteContext) {
+  await requireShopPermission("staff.password.reset");
   const csrfError = validateCsrfRequest(request);
 
   if (csrfError) {
@@ -78,6 +62,28 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
         "Invalid membership ID.",
         "INVALID_MEMBERSHIP_ID",
         400
+      );
+    }
+
+    // 1. Apply rate limit before processing the reset.
+    const rateLimit = await checkPasswordResetRateLimit({
+      membershipId,
+      ipAddress: getClientIp(request),
+    });
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Too many password reset attempts. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: {
+            ...NO_STORE_HEADERS,
+            "Retry-After": String(Math.max(1, rateLimit.retryAfterSeconds)),
+          },
+        },
       );
     }
 

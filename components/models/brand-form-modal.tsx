@@ -17,8 +17,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { InlineAlert } from "@/components/widgets/layouts/page-kit";
 
 import {
-  CATEGORY_DESCRIPTION_MAX_LENGTH,
-  CATEGORY_NAME_MAX_LENGTH,
+  BRAND_DESCRIPTION_MAX_LENGTH,
+  BRAND_NAME_MAX_LENGTH,
 } from "@/lib/constants/helper-constants";
 
 import type { BrandForm } from "@/lib/types/helper.type";
@@ -121,7 +121,7 @@ export default function BrandFormModal({
                 htmlFor="brand-name"
                 label="Brand Name"
                 required
-                counter={`${form.name.length}/${CATEGORY_NAME_MAX_LENGTH}`}
+                counter={`${form.name.length}/${BRAND_NAME_MAX_LENGTH}`}
               />
 
               <Input
@@ -131,7 +131,7 @@ export default function BrandFormModal({
                 onChange={(event) =>
                   onFieldChange("name", event.target.value)
                 }
-                maxLength={CATEGORY_NAME_MAX_LENGTH}
+                maxLength={BRAND_NAME_MAX_LENGTH}
                 required
                 autoFocus
                 aria-invalid={Boolean(nameError)}
@@ -151,7 +151,7 @@ export default function BrandFormModal({
               <FieldHeader
                 htmlFor="brand-description"
                 label="Description"
-                counter={`${form.description.length}/${CATEGORY_DESCRIPTION_MAX_LENGTH}`}
+                counter={`${form.description.length}/${BRAND_DESCRIPTION_MAX_LENGTH}`}
               />
 
               <Textarea
@@ -161,7 +161,7 @@ export default function BrandFormModal({
                 onChange={(event) =>
                   onFieldChange("description", event.target.value)
                 }
-                maxLength={CATEGORY_DESCRIPTION_MAX_LENGTH}
+                maxLength={BRAND_DESCRIPTION_MAX_LENGTH}
                 rows={4}
                 className="resize-none"
               />

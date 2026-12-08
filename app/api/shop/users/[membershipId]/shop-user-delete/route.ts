@@ -3,71 +3,22 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   requireShopContext,
-  ShopContextError,
 } from "@/lib/services/require-shop-context.service";
 
 import {
   removeShopUser,
-  ShopUserServiceError,
 } from "@/lib/services/shop-user.service";
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { isValidUuid } from "@/lib/utils/helper-functions";
-
-const NO_STORE_HEADERS = {
-  "Cache-Control": "no-store, no-cache, must-revalidate",
-  Pragma: "no-cache",
-};
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 
 type RouteContext = {
   params: Promise<{
     membershipId: string;
   }>;
 };
-
-function errorResponse(
-  message: string,
-  code: string,
-  status: number,
-) {
-  return NextResponse.json(
-    {
-      success: false,
-      message,
-      code,
-    },
-    {
-      status,
-      headers: NO_STORE_HEADERS,
-    },
-  );
-}
-
-function handleRouteError(error: unknown) {
-  if (error instanceof ShopContextError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
-  if (error instanceof ShopUserServiceError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
-  console.error("Individual shop user API request failed.");
-
-  return errorResponse(
-    "An unexpected error occurred.",
-    "INTERNAL_SERVER_ERROR",
-    500,
-  );
-}
 
 /**
  * DELETE /api/shop/users/[membershipId]
@@ -80,6 +31,7 @@ export async function DELETE(
   { params }: RouteContext,
 ) {
   try {
+    await requireShopPermission("staff.remove");
     const csrfError = validateCsrfRequest(request);
 
     if (csrfError) {
@@ -93,14 +45,6 @@ export async function DELETE(
     }
 
     const context = await requireShopContext();
-
-    // if (context.membership.role !== "SHOP_ADMIN") {
-    //   return errorResponse(
-    //     "Only Shop Admins can remove staff members.",
-    //     "SHOP_ADMIN_REQUIRED",
-    //     403,
-    //   );
-    // }
 
     const { membershipId } = await params;
 

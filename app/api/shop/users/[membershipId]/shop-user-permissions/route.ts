@@ -5,12 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 import {
   requireShopContext,
-  ShopContextError,
 } from "@/lib/services/require-shop-context.service";
 
 import {
   getShopUserPermissions,
-  ShopUserPermissionServiceError,
 } from "@/lib/services/shop-user-permission.service";
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
@@ -18,13 +16,9 @@ import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import {
   updateShopUserPermissionsSchema,
 } from "@/lib/validations/shop-user-permission.validation";
-
-// export const dynamic = "force-dynamic";
-
-const NO_STORE_HEADERS = {
-  "Cache-Control": "no-store, no-cache, must-revalidate",
-  Pragma: "no-cache",
-};
+import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 type RouteContext = {
   params: Promise<{
@@ -32,62 +26,14 @@ type RouteContext = {
   }>;
 };
 
-function errorResponse(
-  message: string,
-  code: string,
-  status: number
-) {
-  return NextResponse.json(
-    {
-      success: false,
-      message,
-      code,
-    },
-    {
-      status,
-      headers: NO_STORE_HEADERS,
-    }
-  );
-}
-
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    value
-  );
-}
-
-function handleRouteError(error: unknown) {
-  if (
-    error instanceof ShopContextError ||
-    error instanceof ShopUserPermissionServiceError
-  ) {
-    return errorResponse(error.message, error.code, error.status);
-  }
-
-  console.error("Shop user permission API failed.");
-
-  return errorResponse(
-    "Unable to process Shop User permissions.",
-    "PERMISSION_API_FAILED",
-    500
-  );
-}
-
 // GET: Retrieve currently assigned active permissions.
 export async function GET(
   _request: NextRequest,
   { params }: RouteContext
 ) {
   try {
+    await requireShopPermission("staff.permissions.view");
     const context = await requireShopContext();
-
-    // if (context.membership.role !== "SHOP_ADMIN") {
-    //   return errorResponse(
-    //     "You are not authorized to manage permissions.",
-    //     "FORBIDDEN",
-    //     403
-    //   );
-    // }
 
     const { membershipId } = await params;
 
@@ -124,6 +70,7 @@ export async function PUT(
   request: NextRequest,
   { params }: RouteContext
 ) {
+  await requireShopPermission("staff.permissions.manage");
   const csrfError = validateCsrfRequest(request);
 
   if (csrfError) {
@@ -134,14 +81,6 @@ export async function PUT(
 
   try {
     const context = await requireShopContext();
-
-    // if (context.membership.role !== "SHOP_ADMIN") {
-    //   return errorResponse(
-    //     "You are not authorized to manage permissions.",
-    //     "FORBIDDEN",
-    //     403
-    //   );
-    // }
 
     const { membershipId } = await params;
 

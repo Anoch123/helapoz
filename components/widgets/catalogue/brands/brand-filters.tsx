@@ -10,14 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { CATEGORY_STATUS_FILTERS } from "@/lib/constants/helper-constants";
-import type { CategoryStatusFilter } from "@/lib/types/helper.type";
+import { BRAND_STATUS_FILTERS } from "@/lib/constants/helper-constants";
+import type { BrandStatusFilter } from "@/lib/types/helper.type";
 
 type BrandFiltersProps = {
   search: string;
-  status: CategoryStatusFilter;
+  status: BrandStatusFilter;
   onSearchChange: (search: string) => void;
-  onStatusChange: (status: CategoryStatusFilter) => void;
+  onStatusChange: (status: BrandStatusFilter) => void;
 };
 
 export function BrandFilters({
@@ -43,7 +43,7 @@ export function BrandFilters({
       <Select
         value={status}
         onValueChange={(value) =>
-          onStatusChange(value as CategoryStatusFilter)
+          onStatusChange(value as BrandStatusFilter)
         }
       >
         <SelectTrigger
@@ -54,7 +54,7 @@ export function BrandFilters({
         </SelectTrigger>
 
         <SelectContent>
-          {CATEGORY_STATUS_FILTERS.map((option) => (
+          {BRAND_STATUS_FILTERS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>

@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowLeftRight, BarChart3, Building2, CalendarX, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, Mail, MessageCircle, Package, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, ShoppingCart, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet } from "lucide-react";
-import { CategoryForm, CategoryStatusFilter, MenuAction, NavigationGroup } from "../types/helper.type";
+import { AlertCircle, AlertTriangle, ArrowLeftRight, BarChart3, Building2, CalendarX, CheckCircle2, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, LucideIcon, Mail, MessageCircle, Package, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, ShoppingCart, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet, XCircle } from "lucide-react";
+import { CategoryForm, CategoryStatusFilter, BrandStatusFilter, MenuAction, NavigationGroup, SubTone } from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
 import { Tags } from "lucide-react";
 
@@ -27,19 +27,24 @@ export const navigationItems = [
     icon: Users,
   },
   {
-    title: "Manage Categories",
+    title: "All Products",
+    href: "/catalogue/manage-items",
+    icon: Package,
+  },
+  {
+    title: "Categories",
     href: "/catalogue/manage-categories",
     icon: FolderTreeIcon,
   },
   {
-    title: "Manage Brands",
+    title: "Brands",
     href: "/catalogue/manage-brands",
     icon: Tags,
   },
   {
     title: "Sales",
     href: "/sales",
-    icon: Users,
+    icon: ShoppingCart,
   },
 ];
 
@@ -69,11 +74,16 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
   {
-    title: "Catalogue",
-    key: "catalogue",
+    title: "Products",
+    key: "products",
     collapsible: true,
     icon: Package,
     items: [
+      {
+        title: "All Products",
+        href: "/catalogue/manage-items",
+        icon: Package,
+      },
       {
         title: "Categories",
         href: "/catalogue/manage-categories",
@@ -172,9 +182,9 @@ export const iconBtn =
     "relative flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
 export const notifications = [
-  { id: 1, title: "Low stock: Milk packet 1L", meta: "4 left · 5 min ago", tone: "bg-amber-500" },
-  { id: 2, title: "Order #1044 refunded", meta: "Approved by manager · 41 min ago", tone: "bg-red-500" },
-  { id: 3, title: "Card terminal reconnected", meta: "Terminal 2 · 1 hr ago", tone: "bg-emerald-500" },
+  // { id: 1, title: "Low stock: Milk packet 1L", meta: "4 left · 5 min ago", tone: "bg-amber-500" },
+  // { id: 2, title: "Order #1044 refunded", meta: "Approved by manager · 41 min ago", tone: "bg-red-500" },
+  // { id: 3, title: "Card terminal reconnected", meta: "Terminal 2 · 1 hr ago", tone: "bg-emerald-500" },
 ];
 
 export const shiftActions: MenuAction[] = [
@@ -189,9 +199,6 @@ export const accountActions: MenuAction[] = [
     { label: "Switch cashier", icon: ArrowLeftRight, onSelect: () => {} },
     { label: "Lock screen", icon: LockKeyhole, onSelect: () => {} },
   ];
-
-
-export const BILLING_CYCLE_DAYS = 30; // used for the renewal progress bar
   
 export const toneClasses: Record<Tone, string> = {
     success:
@@ -484,6 +491,9 @@ export const EMPTY_CATEGORY_FORM: CategoryForm = {
 export const CATEGORY_NAME_MAX_LENGTH = 100;
 export const CATEGORY_DESCRIPTION_MAX_LENGTH = 500;
 
+export const BRAND_NAME_MAX_LENGTH = 100;
+export const BRAND_DESCRIPTION_MAX_LENGTH = 500;
+
 /** Select items can't use an empty value, so this stands in for "no parent". */
 export const NO_PARENT_VALUE = "none";
 
@@ -492,6 +502,15 @@ export const CATEGORY_STATUS_FILTERS: {
   label: string;
 }[] = [
   { value: "ALL", label: "All categories" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "ARCHIVED", label: "Archived" },
+];
+
+export const BRAND_STATUS_FILTERS: {
+  value: BrandStatusFilter;
+  label: string;
+}[] = [
+  { value: "ALL", label: "All brands" },
   { value: "ACTIVE", label: "Active" },
   { value: "ARCHIVED", label: "Archived" },
 ];
@@ -535,3 +554,42 @@ export const WIDTHS = {
   "2xl": "max-w-7xl",
   full: "max-w-none",
 } as const;
+
+export const BILLING_CYCLE_DAYS = 30; // used for the cycle progress bar
+export const WARN_DAYS = 10; // amber at or below this many days left
+export const CRITICAL_DAYS = 3; // red at or below this many days left
+export const DAY_MS = 1000 * 60 * 60 * 24;
+
+export const subStyles: Record<
+  SubTone,
+  { chip: string; dot: string; banner: string; bar: string; icon: LucideIcon }
+> = {
+  ok: {
+    chip: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+    dot: "bg-emerald-500",
+    banner: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    bar: "bg-emerald-500",
+    icon: CheckCircle2,
+  },
+  warn: {
+    chip: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+    dot: "bg-amber-500",
+    banner: "border-amber-200 bg-amber-50 text-amber-800",
+    bar: "bg-amber-500",
+    icon: AlertTriangle,
+  },
+  danger: {
+    chip: "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
+    dot: "bg-red-500",
+    banner: "border-red-200 bg-red-50 text-red-800",
+    bar: "bg-red-500",
+    icon: XCircle,
+  },
+  neutral: {
+    chip: "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
+    dot: "bg-slate-400",
+    banner: "border-slate-200 bg-slate-50 text-slate-700",
+    bar: "bg-slate-400",
+    icon: CreditCard,
+  },
+};

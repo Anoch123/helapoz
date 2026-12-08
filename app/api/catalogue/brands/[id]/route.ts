@@ -4,60 +4,16 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getCatalogueBrandById,
   updateCatalogueBrand,
-  CatalogueBrandError,
 } from "@/lib/services/catalogue-brand.service";
 import {
   requireShopPermission,
-  ShopPermissionError,
 } from "@/lib/services/require-shop-permission.service";
+import { validateCsrfRequest } from "@/lib/services/csrf.service";
+import { handleRouteError } from "@/lib/utils/api-error-handler";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
-
-function handleError(error: unknown) {
-  if (
-    error instanceof CatalogueBrandError ||
-    error instanceof ShopPermissionError
-  ) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: error.code,
-          message: error.message,
-        },
-      },
-      { status: error.status }
-    );
-  }
-
-  if (error instanceof SyntaxError) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INVALID_JSON",
-          message: "Invalid request body.",
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  console.error("Catalogue brand API error:", error);
-
-  return NextResponse.json(
-    {
-      success: false,
-      error: {
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Something went wrong. Please try again.",
-      },
-    },
-    { status: 500 }
-  );
-}
 
 export async function GET(
   _request: NextRequest,
@@ -75,7 +31,7 @@ export async function GET(
       data: { brand },
     });
   } catch (error) {
-    return handleError(error);
+    return handleRouteError(error);
   }
 }
 
@@ -84,6 +40,9 @@ export async function PATCH(
   { params }: RouteContext
 ) {
   try {
+    const csrfError = validateCsrfRequest(request);
+    if (csrfError) return csrfError;
+
     await requireShopPermission("products.brands.update");
 
     const { id } = await params;
@@ -97,6 +56,6 @@ export async function PATCH(
       data: { brand },
     });
   } catch (error) {
-    return handleError(error);
+    return handleRouteError(error);
   }
 }

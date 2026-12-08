@@ -4,7 +4,6 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CreateShopUserInput } from "@/lib/validations/shop-user.validation";
 import { CreateShopUserResult, RemoveShopUserResult, ShopSeatSummary, ShopUserDetails, ShopUserListResult } from "../types/helper.type";
-import { toast } from "sonner";
 
 export class ShopUserServiceError extends Error {
   constructor(
@@ -126,48 +125,73 @@ export async function getShopUsers(
       ]),
   );
 
-  // Retrieve Auth account details.
+  // Retrieve Auth account details in a single batch call (avoids N+1 queries).
   const memberships = data ?? [];
+  const userIds = memberships.map((m) => m.user_id);
 
-  const users = await Promise.all(
-    memberships.map(async (membership) => {
-      const {
-        data: authData,
-        error: authError,
-      } = await admin.auth.admin.getUserById(membership.user_id);
+  const authUserMap = new Map<string, string>();
+  let authPage = 1;
+  let hasMore = true;
 
-      if (authError || !authData.user) {
-        console.error("Shop user account lookup failed.");
+  while (hasMore && authUserMap.size < userIds.length) {
+    const { data: usersPage, error: listError } = await admin.auth.admin.listUsers({
+      page: authPage,
+      perPage: 1000,
+    });
 
-        throw new ShopUserServiceError(
-          "Unable to retrieve staff account information.",
-          503,
-          "STAFF_ACCOUNT_LOOKUP_FAILED",
-        );
-      }
-
-      const assignedSeat = assignedSeatsByMembership.get(
-        membership.id,
+    if (listError) {
+      console.error("Shop user batch auth lookup failed.");
+      throw new ShopUserServiceError(
+        "Unable to retrieve staff account information.",
+        503,
+        "STAFF_ACCOUNT_LOOKUP_FAILED",
       );
+    }
 
-      return {
-        membershipId: membership.id,
+    for (const user of usersPage.users ?? []) {
+      if (userIds.includes(user.id)) {
+        authUserMap.set(user.id, user.email ?? "");
+      }
+    }
+
+    hasMore = (usersPage.users ?? []).length === 1000;
+    authPage += 1;
+  }
+
+  const users = memberships.map((membership) => {
+    const email = authUserMap.get(membership.user_id) ?? "";
+
+    if (!email && membership.user_id) {
+      console.error("Shop user account lookup failed: missing auth user.", {
         userId: membership.user_id,
-        displayName: membership.display_name,
-        email: authData.user.email ?? "",
-        phone: membership.phone,
-        status: membership.status,
-        role: membership.role,
-        createdAt: membership.created_at,
-        updatedAt: membership.updated_at,
+      });
 
-        // Purchased seat information.
-        isPaidUser: Boolean(assignedSeat),
-        seatId: assignedSeat?.seatId ?? null,
-        seatAmount: assignedSeat?.seatAmount ?? null,
-      };
-    }),
-  );
+      throw new ShopUserServiceError(
+        "Unable to retrieve staff account information.",
+        503,
+        "STAFF_ACCOUNT_LOOKUP_FAILED",
+      );
+    }
+
+    const assignedSeat = assignedSeatsByMembership.get(membership.id);
+
+    return {
+      membershipId: membership.id,
+      userId: membership.user_id,
+      displayName: membership.display_name,
+      email,
+      phone: membership.phone,
+      status: membership.status,
+      role: membership.role,
+      createdAt: membership.created_at,
+      updatedAt: membership.updated_at,
+
+      // Purchased seat information.
+      isPaidUser: Boolean(assignedSeat),
+      seatId: assignedSeat?.seatId ?? null,
+      seatAmount: assignedSeat?.seatAmount ?? null,
+    };
+  });
 
   const total = count ?? 0;
 

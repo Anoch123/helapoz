@@ -3,67 +3,28 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   updateCatalogueBrandStatus,
-  CatalogueBrandError,
 } from "@/lib/services/catalogue-brand.service";
 import {
   requireShopPermission,
-  ShopPermissionError,
 } from "@/lib/services/require-shop-permission.service";
+import { requireShopContext } from "@/lib/services/require-shop-context.service";
+import { validateCsrfRequest } from "@/lib/services/csrf.service";
+import { handleRouteError } from "@/lib/utils/api-error-handler";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
-
-function handleError(error: unknown) {
-  if (
-    error instanceof CatalogueBrandError ||
-    error instanceof ShopPermissionError
-  ) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: error.code,
-          message: error.message,
-        },
-      },
-      { status: error.status }
-    );
-  }
-
-  if (error instanceof SyntaxError) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INVALID_JSON",
-          message: "Invalid request body.",
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  console.error("Catalogue brand status API error:", error);
-
-  return NextResponse.json(
-    {
-      success: false,
-      error: {
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Something went wrong. Please try again.",
-      },
-    },
-    { status: 500 }
-  );
-}
 
 export async function PATCH(
   request: NextRequest,
   { params }: RouteContext
 ) {
   try {
+    const csrfError = validateCsrfRequest(request);
+    if (csrfError) return csrfError;
+
     await requireShopPermission("products.brands.update.status");
+    const context = await requireShopContext();
 
     const { id } = await params;
     const body = await request.json();
@@ -71,11 +32,12 @@ export async function PATCH(
     const brand = await updateCatalogueBrandStatus(id, body);
 
     return NextResponse.json({
+      context: context.shopId,
       success: true,
       message: "Brand status updated successfully.",
       data: { brand },
     });
   } catch (error) {
-    return handleError(error);
+    return handleRouteError(error);
   }
 }

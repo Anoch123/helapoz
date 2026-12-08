@@ -30,6 +30,8 @@ const NEW_SALE_HREF = "/pos";
 const navigationPermissions: Record<string, string> = {
   "/dashboard": "dashboard.view",
   "/manage-staff": "staff.view",
+
+  "/catalogue/manage-items": "products.view",
   "/catalogue/manage-categories": "products.categories.view",
   "/catalogue/manage-brands": "products.brands.view",
 };

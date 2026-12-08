@@ -1,10 +1,11 @@
-import { CatalogueCategory, CategoryForm } from "../types/helper.type";
+import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, WARN_DAYS } from "../constants/helper-constants";
+import { CatalogueCategory, CategoryForm, Subscription, SubState } from "../types/helper.type";
 
-export function nameInitialLetters(text:any) {
+export function nameInitialLetters(text: string) {
     return text.split(" ").map((w:string) => w[0]).join("");
 }
 
-export function replaceUnderscoresWithSpaces(role:String){
+export function replaceUnderscoresWithSpaces(role: string){
     return role.replace("_", " ");
 }
 
@@ -119,4 +120,138 @@ export function createParentLabelResolver(categories: CatalogueCategory[]) {
 
 export function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
+}
+
+export function isShopAdmin(role: string) {
+  return role === "SHOP_ADMIN";
+}
+
+export function parsePositiveInteger(
+  value: string | null,
+  fallback: number,
+): number | null {
+  if (value === null) {
+    return fallback;
+  }
+
+  if (!/^\d+$/.test(value)) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    return null;
+  }
+
+  return parsed;
+}
+
+export function getSubscriptionState(sub: Subscription, now: Date | null): SubState {
+  if (!sub) {
+    return {
+      tone: "neutral",
+      label: "No plan",
+      message: "No active subscription found for this shop.",
+      daysLeft: null,
+      progress: 0,
+    };
+  }
+
+  const status = (sub.status ?? "").toLowerCase();
+  const inactive = [
+    "canceled",
+    "cancelled",
+    "expired",
+    "suspended",
+    "inactive",
+  ].includes(status);
+
+  if (inactive) {
+    return {
+      tone: "danger",
+      label: replaceUnderscoresWithSpaces(status),
+      message: `Your subscription is ${replaceUnderscoresWithSpaces(status)}. Renew to restore full access.`,
+      daysLeft: null,
+      progress: 100,
+    };
+  }
+
+  const endRaw = sub.currentPeriodEnd ?? sub.nextBillingDate;
+  const end = endRaw ? new Date(endRaw) : null;
+
+  // Before mount (no clock yet) or no date at all
+  if (!now || !end) {
+    return {
+      tone: status === "past_due" ? "danger" : "neutral",
+      label: replaceUnderscoresWithSpaces(status) || "Plan",
+      message: "Billing dates are not available.",
+      daysLeft: null,
+      progress: 0,
+    };
+  }
+
+  const diffDays = Math.ceil((end.getTime() - now.getTime()) / DAY_MS);
+  const progress = Math.min(
+    100,
+    Math.max(
+      0,
+      ((BILLING_CYCLE_DAYS - Math.max(diffDays, 0)) / BILLING_CYCLE_DAYS) * 100,
+    ),
+  );
+
+  // Overdue / past due -> grace period logic
+  if (diffDays < 0 || status === "past_due") {
+    const overdue = Math.max(0, -diffDays);
+    const graceLeft = Math.max(0, (sub.gracePeriodDays ?? 0) - overdue);
+
+    if (graceLeft > 0) {
+      return {
+        tone: "danger",
+        label: `Grace · ${graceLeft}d`,
+        message: `Payment is overdue. Access continues for ${graceLeft} more ${graceLeft === 1 ? "day" : "days"}.`,
+        daysLeft: 0,
+        progress: 100,
+      };
+    }
+
+    return {
+      tone: "danger",
+      label: "Expired",
+      message: "Your subscription has expired. Renew to restore full access.",
+      daysLeft: 0,
+      progress: 100,
+    };
+  }
+
+  if (diffDays <= CRITICAL_DAYS) {
+    return {
+      tone: "danger",
+      label: diffDays === 0 ? "Due today" : `${diffDays}d left`,
+      message:
+        diffDays === 0
+          ? "Your plan renews today. Make sure billing is up to date."
+          : `Your plan renews in ${diffDays} ${diffDays === 1 ? "day" : "days"}. Make sure billing is up to date.`,
+      daysLeft: diffDays,
+      progress,
+    };
+  }
+
+  if (diffDays <= WARN_DAYS) {
+    return {
+      tone: "warn",
+      label: `${diffDays}d left`,
+      message: `Your plan renews in ${diffDays} days.`,
+      daysLeft: diffDays,
+      progress,
+    };
+  }
+
+  return {
+    tone: "ok",
+    label: `${diffDays}d left`,
+    message: `Your subscription is in good standing. Renews in ${diffDays} days.`,
+    daysLeft: diffDays,
+    progress,
+  };
 }

@@ -3,106 +3,18 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   requireShopContext,
-  ShopContextError,
 } from "@/lib/services/require-shop-context.service";
 
 import {
   createShopUser,
   getShopUsers,
-  ShopUserServiceError,
 } from "@/lib/services/shop-user.service";
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { createShopUserSchema } from "@/lib/validations/shop-user.validation";
-
-import {
-  requireShopPermission,
-  ShopPermissionError,
-} from "@/lib/services/require-shop-permission.service";
-
-// export const dynamic = "force-dynamic";
-
-const NO_STORE_HEADERS = {
-  "Cache-Control": "no-store, no-cache, must-revalidate",
-  Pragma: "no-cache",
-};
-
-function errorResponse(
-  message: string,
-  code: string,
-  status: number,
-) {
-  return NextResponse.json(
-    {
-      success: false,
-      message,
-      code,
-    },
-    {
-      status,
-      headers: NO_STORE_HEADERS,
-    },
-  );
-}
-
-function handleRouteError(error: unknown) {
-  if (error instanceof ShopContextError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
-  if (error instanceof ShopUserServiceError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
-  if (error instanceof ShopPermissionError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
-  console.error("Shop users API request failed.");
-
-  return errorResponse(
-    "An unexpected error occurred.",
-    "INTERNAL_SERVER_ERROR",
-    500,
-  );
-}
-
-function isShopAdmin(role: string) {
-  return role === "SHOP_ADMIN";
-}
-
-function parsePositiveInteger(
-  value: string | null,
-  fallback: number,
-): number | null {
-  if (value === null) {
-    return fallback;
-  }
-
-  if (!/^\d+$/.test(value)) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    return null;
-  }
-
-  return parsed;
-}
+import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
+import { parsePositiveInteger } from "@/lib/utils/helper-functions";
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
 /**
  * GET /api/shop/users
@@ -112,15 +24,8 @@ function parsePositiveInteger(
  */
 export async function GET(request: NextRequest) {
   try {
+    await requireShopPermission("staff.view");
     const context = await requireShopContext();
-
-    // if (!isShopAdmin(context.membership.role)) {
-    //   return errorResponse(
-    //     "Only Shop Admins can view staff members.",
-    //     "SHOP_ADMIN_REQUIRED",
-    //     403,
-    //   );
-    // }
 
     const searchParams = request.nextUrl.searchParams;
 
@@ -182,6 +87,8 @@ export async function POST(request: NextRequest) {
     // Validate CSRF before processing the request.
     const csrfError = validateCsrfRequest(request);
 
+    await requireShopPermission("staff.create");
+
     if (csrfError) {
       csrfError.headers.set(
         "Cache-Control",
@@ -193,14 +100,6 @@ export async function POST(request: NextRequest) {
     }
 
     const context = await requireShopContext();
-
-    if (!isShopAdmin(context.membership.role)) {
-      return errorResponse(
-        "Only Shop Admins can create staff accounts.",
-        "SHOP_ADMIN_REQUIRED",
-        403,
-      );
-    }
 
     let body: unknown;
 
@@ -217,17 +116,12 @@ export async function POST(request: NextRequest) {
     const validation = createShopUserSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please check the submitted staff information.",
-          code: "VALIDATION_ERROR",
-          errors: validation.error.flatten().fieldErrors,
-        },
-        {
-          status: 422,
-          headers: NO_STORE_HEADERS,
-        },
+      return errorResponse(
+        "Please check the submitted staff information.",
+        "VALIDATION_ERROR",
+        422,
+        NO_STORE_HEADERS,
+        { errors: validation.error.flatten().fieldErrors },
       );
     }
 
