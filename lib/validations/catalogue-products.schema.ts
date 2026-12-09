@@ -23,12 +23,7 @@ const specificationsSchema = z
   .record(z.string(), z.string().trim().max(1000))
   .default({});
 
-/**
- * Base product schema.
- * Keep this schema free from refinements so it can be reused
- * for both create and update validation.
- */
-const catalogueItemBaseSchema = z.object({
+const catalogueProductsBaseSchema = z.object({
   name: z
     .string()
     .trim()
@@ -36,7 +31,9 @@ const catalogueItemBaseSchema = z.object({
     .max(150, "Product name cannot exceed 150 characters."),
 
   description: optionalText(5000),
-  category_id: z.string().uuid().nullable().optional(),
+
+  // Category is mandatory. Brand is optional.
+  category_id: z.string().uuid("Please select a category."),
   brand_id: z.string().uuid().nullable().optional(),
 
   product_code: optionalText(80),
@@ -86,9 +83,62 @@ const catalogueItemBaseSchema = z.object({
   notes: optionalText(5000),
 });
 
-/**
- * Shared discount validation.
- */
+function hasText(value?: string | null) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function validateProductRequirements(
+  data: {
+    category_id?: string | null;
+    product_code?: string | null;
+    sku?: string | null;
+    purchase_price?: number | null;
+    selling_price?: number | null;
+    wholesale_price?: number | null;
+  },
+  ctx: z.RefinementCtx,
+) {
+  // At least one price is required.
+  const hasPrice =
+    data.purchase_price != null ||
+    data.selling_price != null ||
+    data.wholesale_price != null;
+
+  const priceFields = [
+    "purchase_price",
+    "selling_price",
+    "wholesale_price",
+  ] as const;
+
+  const priceWasProvided = priceFields.some((field) =>
+    Object.prototype.hasOwnProperty.call(data, field),
+  );
+
+  if (priceWasProvided && !hasPrice) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["selling_price"],
+      message: "Enter at least one product price.",
+    });
+  }
+
+  // At least one product identifier is required.
+  const hasIdentifier =
+    hasText(data.product_code) || hasText(data.sku);
+
+  const identifierWasProvided =
+    Object.prototype.hasOwnProperty.call(data, "product_code") ||
+    Object.prototype.hasOwnProperty.call(data, "sku");
+
+  if (identifierWasProvided && !hasIdentifier) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["product_code"],
+      message: "Enter either a Product Code or SKU.",
+    });
+  }
+}
+
 function validateDiscount(
   data: {
     discount_type?: "PERCENTAGE" | "FIXED" | null;
@@ -120,26 +170,31 @@ function validateDiscount(
   }
 }
 
-/**
- * Create product validation.
- */
-export const createCatalogueItemSchema =
-  catalogueItemBaseSchema.superRefine(validateDiscount);
+function validateProduct(
+  data: z.infer<typeof catalogueProductsBaseSchema>,
+  ctx: z.RefinementCtx,
+) {
+  validateProductRequirements(data, ctx);
+  validateDiscount(data, ctx);
+}
 
-/**
- * Update product validation.
- *
- * Apply partial() to the base object BEFORE adding refinements.
- */
-export const updateCatalogueItemSchema =
-  catalogueItemBaseSchema
+// CREATE
+export const createCatalogueProductsSchema =
+  catalogueProductsBaseSchema.superRefine(validateProduct);
+
+// UPDATE
+export const updateCatalogueProductsSchema =
+  catalogueProductsBaseSchema
     .partial()
-    .superRefine(validateDiscount);
+    .superRefine((data, ctx) => {
+      validateProductRequirements(data, ctx);
+      validateDiscount(data, ctx);
+    });
 
-export type CreateCatalogueItemSchemaInput = z.infer<
-  typeof createCatalogueItemSchema
+export type CreateCatalogueProductsSchemaInput = z.infer<
+  typeof createCatalogueProductsSchema
 >;
 
-export type UpdateCatalogueItemSchemaInput = z.infer<
-  typeof updateCatalogueItemSchema
+export type UpdateCatalogueProductsSchemaInput = z.infer<
+  typeof updateCatalogueProductsSchema
 >;

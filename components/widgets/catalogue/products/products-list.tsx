@@ -3,8 +3,8 @@
 
 import { AlertTriangle, Package, Plus } from "lucide-react";
 
-import { ItemTable } from "@/components/widgets/catalogue/items/item-table";
-import { ItemCardList } from "@/components/widgets/catalogue/items/item-card-list";
+import { ProductsTable } from "@/components/widgets/catalogue/products/products-table";
+import { ProductsCardList } from "@/components/widgets/catalogue/products/products-card-list";
 
 import { Button } from "@/components/ui/button";
 
@@ -13,22 +13,22 @@ import {
   LoadingState,
 } from "@/components/widgets/layouts/page-kit";
 
-import type { CatalogueItem } from "@/lib/types/helper.type";
+import type { CatalogueProducts } from "@/lib/types/helper.type";
 
-type ItemListProps = {
-  items: CatalogueItem[];
+type ProductsListProps = {
+  products: CatalogueProducts[];
   loading: boolean;
   error?: string | null;
   isFiltered: boolean;
   processingId: string | null;
   onCreate: () => void;
   onClearFilters: () => void;
-  onEdit: (product: CatalogueItem) => void;
-  onToggleStatus: (product: CatalogueItem) => void;
+  onEdit: (product: CatalogueProducts) => void;
+  onToggleStatus: (product: CatalogueProducts) => void;
 };
 
-export function ItemList({
-  items,
+export function ProductsList({
+  products,
   loading,
   error,
   isFiltered,
@@ -37,7 +37,7 @@ export function ItemList({
   onClearFilters,
   onEdit,
   onToggleStatus,
-}: ItemListProps) {
+}: ProductsListProps) {
   if (loading) {
     return <LoadingState label="Loading products..." />;
   }
@@ -60,7 +60,7 @@ export function ItemList({
     );
   }
 
-  if (items.length === 0) {
+  if (products.length === 0) {
     return (
       <EmptyState
         icon={Package}
@@ -87,7 +87,7 @@ export function ItemList({
   }
 
   const viewProps = {
-    items,
+    products,
     processingId,
     onEdit,
     onToggleStatus,
@@ -95,8 +95,8 @@ export function ItemList({
 
   return (
     <div className="space-y-4">
-      <ItemTable {...viewProps} />
-      <ItemCardList {...viewProps} />
+      <ProductsTable {...viewProps} />
+      <ProductsCardList {...viewProps} />
     </div>
   );
 }

@@ -11,8 +11,14 @@ import {
 import BrandManagement from "@/components/widgets/catalogue/brands/brand-management";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export const instant = false;
+
+export const metadata = {
+  title: `Product Brands | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  description: BASICSYSTEMDATA.appDescription,
+};
 
 async function ManageBrandContent() {
   await connection();

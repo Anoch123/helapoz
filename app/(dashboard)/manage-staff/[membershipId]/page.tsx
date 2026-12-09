@@ -1,8 +1,18 @@
-
 import { Suspense } from "react";
 import StaffDetails from "@/components/widgets/staff/staff-details";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import {
+  LoadingState,
+  PageContainer,
+  Panel,
+} from "@/components/widgets/layouts/page-kit";
 
 export const instant = false;
+
+export const metadata = {
+  title: `Staff Management | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  description: BASICSYSTEMDATA.appDescription,
+};
 
 type PageProps = {
   params: Promise<{
@@ -21,10 +31,11 @@ export default function StaffDetailsPage({ params }: PageProps) {
     <main className="mx-auto w-full max-w-full space-y-2 md:p-2">
       <Suspense
         fallback={
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 w-48 rounded-md bg-muted" />
-            <div className="h-40 rounded-xl bg-muted" />
-          </div>
+          <PageContainer>
+            <Panel>
+              <LoadingState label="Loading staff..." />
+            </Panel>
+          </PageContainer>
         }
       >
         <StaffDetailsContent params={params} />

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import type {
-  CatalogueItem,
-  UpdateCatalogueItemStatusInput,
+  CatalogueProducts,
+  UpdateCatalogueProductsStatusInput,
 } from "@/lib/types/helper.type";
 
 import { getErrorMessage } from "@/lib/utils/helper-functions";
@@ -12,8 +12,8 @@ import { getErrorMessage } from "@/lib/utils/helper-functions";
 interface ProductStatusMutations {
   updateProductStatus: (
     id: string,
-    input: UpdateCatalogueItemStatusInput,
-  ) => Promise<CatalogueItem>;
+    input: UpdateCatalogueProductsStatusInput,
+  ) => Promise<CatalogueProducts>;
 }
 
 export function useProductStatus({
@@ -22,14 +22,14 @@ export function useProductStatus({
   const [isOpen, setIsOpen] = useState(false);
 
   const [target, setTarget] =
-    useState<CatalogueItem | null>(null);
+    useState<CatalogueProducts | null>(null);
 
   const [processingId, setProcessingId] =
     useState<string | null>(null);
 
   const isArchiving = target?.status === "ACTIVE";
 
-  function request(product: CatalogueItem) {
+  function request(product: CatalogueProducts) {
     setTarget(product);
     setIsOpen(true);
   }

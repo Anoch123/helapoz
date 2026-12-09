@@ -28,7 +28,7 @@ export const navigationItems = [
   },
   {
     title: "All Products",
-    href: "/catalogue/manage-items",
+    href: "/catalogue/manage-products",
     icon: Package,
   },
   {
@@ -81,7 +81,7 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       {
         title: "All Products",
-        href: "/catalogue/manage-items",
+        href: "/catalogue/manage-products",
         icon: Package,
       },
       {

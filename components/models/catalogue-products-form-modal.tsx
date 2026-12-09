@@ -1,8 +1,7 @@
-
 "use client";
 
 import type { FormEvent } from "react";
-import { Package, Tags, DollarSign, FileText, Settings2 } from "lucide-react";
+import { Package, Tags, DollarSign, Settings2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -48,11 +47,11 @@ type CatalogueOption = {
   name: string;
 };
 
-type CatalogueItemFormModalProps = {
+type CatalogueProductsFormModalProps = {
   open: boolean;
   isEditing: boolean;
   form: ProductFormValues;
-  nameError: string | null;
+  errors: Partial<Record<keyof ProductFormValues, string>>;
   isSubmitting: boolean;
   categories: CatalogueOption[];
   brands: CatalogueOption[];
@@ -98,6 +97,7 @@ function Field({
   disabled = false,
   min,
   step,
+  error,
 }: {
   label: string;
   id: string;
@@ -109,6 +109,7 @@ function Field({
   disabled?: boolean;
   min?: string;
   step?: string;
+  error?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -127,23 +128,29 @@ function Field({
         disabled={disabled}
         min={min}
         step={step}
+        aria-invalid={Boolean(error)}
+        className={
+          error ? "border-destructive focus-visible:ring-destructive" : ""
+        }
       />
+
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
 
-export default function CatalogueItemFormModal({
+export default function CatalogueProductsFormModal({
   open,
   isEditing,
   form,
-  nameError,
+  errors,
   isSubmitting,
   categories,
   brands,
   onOpenChange,
   onFieldChange,
   onSubmit,
-}: CatalogueItemFormModalProps) {
+}: CatalogueProductsFormModalProps) {
   const disabled = isSubmitting;
 
   return (
@@ -169,7 +176,6 @@ export default function CatalogueItemFormModal({
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-col">
           <div className="max-h-[calc(92vh-155px)] space-y-8 overflow-y-auto px-6 py-6">
-
             {/* Basic information */}
             <section className="space-y-4">
               <SectionHeading
@@ -186,14 +192,14 @@ export default function CatalogueItemFormModal({
                 placeholder="e.g. Samsung Galaxy S25"
                 required
                 disabled={disabled}
+                error={errors.name}
               />
 
-              {nameError && (
-                <p className="text-sm text-destructive">{nameError}</p>
-              )}
-
               <div className="space-y-2">
-                <label htmlFor="product-description" className="text-sm font-medium">
+                <label
+                  htmlFor="product-description"
+                  className="text-sm font-medium"
+                >
                   Description
                 </label>
 
@@ -207,7 +213,18 @@ export default function CatalogueItemFormModal({
                   rows={4}
                   maxLength={5000}
                   disabled={disabled}
+                  aria-invalid={Boolean(errors.description)}
+                  className={
+                    errors.description
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }
                 />
+                {errors.description && (
+                  <p className="text-xs text-destructive">
+                    {errors.description}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -218,6 +235,7 @@ export default function CatalogueItemFormModal({
                   onChange={(value) => onFieldChange("product_code", value)}
                   placeholder="e.g. PRD-0001"
                   disabled={disabled}
+                  error={errors.product_code}
                 />
 
                 <Field
@@ -227,6 +245,7 @@ export default function CatalogueItemFormModal({
                   onChange={(value) => onFieldChange("sku", value)}
                   placeholder="e.g. SAM-S25"
                   disabled={disabled}
+                  error={errors.sku}
                 />
 
                 <Field
@@ -236,6 +255,7 @@ export default function CatalogueItemFormModal({
                   onChange={(value) => onFieldChange("barcode", value)}
                   placeholder="Enter barcode"
                   disabled={disabled}
+                  error={errors.barcode}
                 />
 
                 <Field
@@ -245,6 +265,7 @@ export default function CatalogueItemFormModal({
                   onChange={(value) => onFieldChange("manufacturer", value)}
                   placeholder="Manufacturer name"
                   disabled={disabled}
+                  error={errors.manufacturer}
                 />
 
                 <Field
@@ -254,6 +275,7 @@ export default function CatalogueItemFormModal({
                   onChange={(value) => onFieldChange("model", value)}
                   placeholder="Model number or name"
                   disabled={disabled}
+                  error={errors.model}
                 />
               </div>
             </section>
@@ -268,7 +290,10 @@ export default function CatalogueItemFormModal({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label htmlFor="product-category" className="text-sm font-medium">
+                  <label
+                    htmlFor="product-category"
+                    className="text-sm font-medium"
+                  >
                     Category
                   </label>
 
@@ -279,7 +304,10 @@ export default function CatalogueItemFormModal({
                       onFieldChange("category_id", event.target.value)
                     }
                     disabled={disabled}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    aria-invalid={Boolean(errors.category_id)}
+                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
+                      errors.category_id ? "border-destructive" : "border-input"
+                    }`}
                   >
                     <option value="">No category</option>
                     {categories.map((category) => (
@@ -288,10 +316,18 @@ export default function CatalogueItemFormModal({
                       </option>
                     ))}
                   </select>
+                  {errors.category_id && (
+                    <p className="text-xs text-destructive">
+                      {errors.category_id}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="product-brand" className="text-sm font-medium">
+                  <label
+                    htmlFor="product-brand"
+                    className="text-sm font-medium"
+                  >
                     Brand
                   </label>
 
@@ -302,7 +338,10 @@ export default function CatalogueItemFormModal({
                       onFieldChange("brand_id", event.target.value)
                     }
                     disabled={disabled}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    aria-invalid={Boolean(errors.brand_id)}
+                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
+                      errors.brand_id ? "border-destructive" : "border-input"
+                    }`}
                   >
                     <option value="">No brand</option>
                     {brands.map((brand) => (
@@ -311,6 +350,11 @@ export default function CatalogueItemFormModal({
                       </option>
                     ))}
                   </select>
+                  {errors.brand_id && (
+                    <p className="text-xs text-destructive">
+                      {errors.brand_id}
+                    </p>
+                  )}
                 </div>
               </div>
             </section>
@@ -334,6 +378,7 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="0.01"
                   disabled={disabled}
+                  error={errors.purchase_price}
                 />
 
                 <Field
@@ -346,6 +391,7 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="0.01"
                   disabled={disabled}
+                  error={errors.selling_price}
                 />
 
                 <Field
@@ -358,10 +404,14 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="0.01"
                   disabled={disabled}
+                  error={errors.wholesale_price}
                 />
 
                 <div className="space-y-2">
-                  <label htmlFor="discount-type" className="text-sm font-medium">
+                  <label
+                    htmlFor="discount-type"
+                    className="text-sm font-medium"
+                  >
                     Discount Type
                   </label>
 
@@ -372,12 +422,22 @@ export default function CatalogueItemFormModal({
                       onFieldChange("discount_type", event.target.value)
                     }
                     disabled={disabled}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    aria-invalid={Boolean(errors.discount_type)}
+                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
+                      errors.discount_type
+                        ? "border-destructive"
+                        : "border-input"
+                    }`}
                   >
                     <option value="">No discount</option>
                     <option value="PERCENTAGE">Percentage (%)</option>
                     <option value="FIXED">Fixed amount</option>
                   </select>
+                  {errors.discount_type && (
+                    <p className="text-xs text-destructive">
+                      {errors.discount_type}
+                    </p>
+                  )}
                 </div>
 
                 <Field
@@ -390,6 +450,7 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="0.01"
                   disabled={disabled || !form.discount_type}
+                  error={errors.discount_value}
                 />
 
                 <Field
@@ -402,6 +463,7 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="0.01"
                   disabled={disabled}
+                  error={errors.tax_rate}
                 />
               </div>
 
@@ -445,6 +507,7 @@ export default function CatalogueItemFormModal({
                 min="0"
                 step="0.001"
                 disabled={disabled}
+                error={errors.weight}
               />
 
               <div className="space-y-2">
@@ -460,6 +523,7 @@ export default function CatalogueItemFormModal({
                     min="0"
                     step="0.01"
                     disabled={disabled}
+                    error={errors.length}
                   />
 
                   <Field
@@ -471,6 +535,7 @@ export default function CatalogueItemFormModal({
                     min="0"
                     step="0.01"
                     disabled={disabled}
+                    error={errors.width}
                   />
 
                   <Field
@@ -482,11 +547,13 @@ export default function CatalogueItemFormModal({
                     min="0"
                     step="0.01"
                     disabled={disabled}
+                    error={errors.height}
                   />
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Enter dimensions using one consistent measurement unit for your products.
+                  Enter dimensions using one consistent measurement unit for
+                  your products.
                 </p>
               </div>
 
@@ -500,6 +567,7 @@ export default function CatalogueItemFormModal({
                   min="0"
                   step="1"
                   disabled={disabled}
+                  error={errors.warranty_period}
                 />
 
                 <Field
@@ -509,11 +577,15 @@ export default function CatalogueItemFormModal({
                   value={form.expiry_date}
                   onChange={(value) => onFieldChange("expiry_date", value)}
                   disabled={disabled}
+                  error={errors.expiry_date}
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="product-specifications" className="text-sm font-medium">
+                <label
+                  htmlFor="product-specifications"
+                  className="text-sm font-medium"
+                >
                   Specifications
                 </label>
 
@@ -523,14 +595,28 @@ export default function CatalogueItemFormModal({
                   onChange={(event) =>
                     onFieldChange("specifications", event.target.value)
                   }
-                  placeholder={'Enter JSON, e.g. {"color":"Black","memory":"256GB"}'}
+                  placeholder={
+                    'Enter JSON, e.g. {"color":"Black","memory":"256GB"}'
+                  }
                   rows={4}
                   disabled={disabled}
+                  aria-invalid={Boolean(errors.specifications)}
+                  className={
+                    errors.specifications
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }
                 />
 
-                <p className="text-xs text-muted-foreground">
-                  Enter specifications as JSON key-value pairs.
-                </p>
+                {errors.specifications ? (
+                  <p className="text-xs text-destructive">
+                    {errors.specifications}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Enter specifications as JSON key-value pairs.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -547,26 +633,16 @@ export default function CatalogueItemFormModal({
                   placeholder="Additional information for your staff..."
                   rows={3}
                   disabled={disabled}
+                  aria-invalid={Boolean(errors.notes)}
+                  className={
+                    errors.notes
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }
                 />
-              </div>
-            </section>
-
-            {/* Images will be connected to secure storage upload API next */}
-            <section className="space-y-3 border-t pt-6">
-              <SectionHeading
-                icon={FileText}
-                title="Product Images"
-                description="Multiple product images will be supported through secure image storage."
-              />
-
-              <div className="rounded-lg border border-dashed p-5 text-center">
-                <Package className="mx-auto size-8 text-muted-foreground" />
-                <p className="mt-2 text-sm font-medium">
-                  Image upload integration is the next step
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Your product images will be uploaded and managed separately from product details.
-                </p>
+                {errors.notes && (
+                  <p className="text-xs text-destructive">{errors.notes}</p>
+                )}
               </div>
             </section>
           </div>

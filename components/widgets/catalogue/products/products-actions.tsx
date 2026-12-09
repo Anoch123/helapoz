@@ -2,23 +2,23 @@
 import { Archive, Loader2, Pencil, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { CatalogueItem } from "@/lib/types/helper.type";
+import type { CatalogueProducts } from "@/lib/types/helper.type";
 
-type ItemActionsProps = {
-  item: CatalogueItem;
+type ProductsActionsProps = {
+  products: CatalogueProducts;
   processingId: string | null;
-  onEdit: (product: CatalogueItem) => void;
-  onToggleStatus: (product: CatalogueItem) => void;
+  onEdit: (product: CatalogueProducts) => void;
+  onToggleStatus: (product: CatalogueProducts) => void;
 };
 
-export function ItemActions({
-  item,
+export function ProductsActions({
+  products,
   processingId,
   onEdit,
   onToggleStatus,
-}: ItemActionsProps) {
-  const isActive = item.status === "ACTIVE";
-  const isBusy = processingId === item.id;
+}: ProductsActionsProps) {
+  const isActive = products.status === "ACTIVE";
+  const isBusy = processingId === products.id;
 
   return (
     <div className="flex justify-end gap-2">
@@ -27,8 +27,8 @@ export function ItemActions({
         variant="outline"
         size="icon"
         title="Edit product"
-        aria-label={`Edit ${item.name}`}
-        onClick={() => onEdit(item)}
+        aria-label={`Edit ${products.name}`}
+        onClick={() => onEdit(products)}
         disabled={isBusy}
       >
         <Pencil />
@@ -39,8 +39,8 @@ export function ItemActions({
         variant="outline"
         size="icon"
         title={isActive ? "Archive product" : "Reactivate product"}
-        aria-label={`${isActive ? "Archive" : "Reactivate"} ${item.name}`}
-        onClick={() => onToggleStatus(item)}
+        aria-label={`${isActive ? "Archive" : "Reactivate"} ${products.name}`}
+        onClick={() => onToggleStatus(products)}
         disabled={isBusy}
       >
         {isBusy ? (

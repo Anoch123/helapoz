@@ -1,7 +1,7 @@
 
 import { Package } from "lucide-react";
 
-import { ItemActions } from "@/components/widgets/catalogue/items/item-actions";
+import { ProductsActions } from "@/components/widgets/catalogue/products/products-actions";
 
 import {
   Table,
@@ -14,13 +14,13 @@ import {
 
 import { StatusBadge } from "@/components/widgets/layouts/page-kit";
 
-import type { CatalogueItem } from "@/lib/types/helper.type";
+import type { CatalogueProducts } from "@/lib/types/helper.type";
 
-type ItemTableProps = {
-  items: CatalogueItem[];
+type ProductsTableProps = {
+  products: CatalogueProducts[];
   processingId: string | null;
-  onEdit: (item: CatalogueItem) => void;
-  onToggleStatus: (item: CatalogueItem) => void;
+  onEdit: (products: CatalogueProducts) => void;
+  onToggleStatus: (products: CatalogueProducts) => void;
 };
 
 function formatPrice(value: number | null | undefined) {
@@ -34,10 +34,10 @@ function formatPrice(value: number | null | undefined) {
   })}`;
 }
 
-export function ItemTable({
-  items,
+export function ProductsTable({
+  products,
   ...handlers
-}: ItemTableProps) {
+}: ProductsTableProps) {
   return (
     <div className="hidden md:block">
       <Table>
@@ -55,7 +55,7 @@ export function ItemTable({
         </TableHeader>
 
         <TableBody>
-          {items.map((product) => (
+          {products.map((product) => (
             <TableRow key={product.id}>
               <TableCell className="pl-4">
                 <div className="flex min-w-0 items-center gap-3">
@@ -104,7 +104,7 @@ export function ItemTable({
               </TableCell>
 
               <TableCell className="pr-4 text-right">
-                <ItemActions item={product} {...handlers} />
+                <ProductsActions products={product} {...handlers} />
               </TableCell>
             </TableRow>
           ))}

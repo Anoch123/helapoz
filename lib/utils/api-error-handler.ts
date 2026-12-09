@@ -9,7 +9,7 @@ import { ShopUserServiceError } from "@/lib/services/shop-user.service";
 
 import { CatalogueCategoryError } from "@/lib/services/catalogue-category.service";
 import { CatalogueBrandError } from "@/lib/services/catalogue-brand.service";
-import { ProductError } from "@/lib/services/catalogue-item.service";
+import { ProductError } from "@/lib/services/catalogue-products.service";
 
 export const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",

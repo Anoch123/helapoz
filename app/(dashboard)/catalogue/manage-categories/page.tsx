@@ -7,8 +7,14 @@ import {
   PageContainer,
   Panel,
 } from "@/components/widgets/layouts/page-kit";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export const instant = false;
+
+export const metadata = {
+  title: `Product Categories | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  description: BASICSYSTEMDATA.appDescription,
+};
 
 async function ManageCategoryContent() {
   await connection();

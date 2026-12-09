@@ -484,11 +484,11 @@ export type SubState = {
 // PRODUCTS
 // =====================================================
 
-export type CatalogueItemStatus = "ACTIVE" | "ARCHIVED";
+export type CatalogueProductsStatus = "ACTIVE" | "ARCHIVED";
 
 export type ProductDiscountType = "PERCENTAGE" | "FIXED";
 
-export interface CatalogueItem {
+export interface CatalogueProducts {
   id: string;
   shop_id: string;
 
@@ -527,7 +527,7 @@ export interface CatalogueItem {
   expiry_date: string | null;
   notes: string | null;
 
-  status: CatalogueItemStatus;
+  status: CatalogueProductsStatus;
   created_at: string;
   updated_at: string;
 }
@@ -544,7 +544,7 @@ export interface CatalogueItemImage {
   updated_at: string;
 }
 
-export interface CreateCatalogueItemInput {
+export interface CreateCatalogueProductsInput {
   name: string;
   description?: string | null;
 
@@ -581,29 +581,29 @@ export interface CreateCatalogueItemInput {
   notes?: string | null;
 }
 
-export type UpdateCatalogueItemInput =
-  Partial<CreateCatalogueItemInput>;
+export type UpdateCatalogueProductsInput =
+  Partial<CreateCatalogueProductsInput>;
 
-export interface CatalogueItemListParams {
+export interface CatalogueProductsListParams {
   search?: string;
-  status?: CatalogueItemStatus | "ALL";
+  status?: CatalogueProductsStatus | "ALL";
   category_id?: string;
   brand_id?: string;
   page?: number;
   pageSize?: number;
 }
 
-export interface CatalogueItemListResponse {
-  items: CatalogueItem[];
+export interface CatalogueProductsListResponse {
+  products: CatalogueProducts[];
   total: number;
 }
 
-export interface CatalogueItemResponse {
-  item: CatalogueItem;
+export interface CatalogueProductsResponse {
+  products: CatalogueProducts;
 }
 
-export interface UpdateCatalogueItemStatusInput {
-  status: CatalogueItemStatus;
+export interface UpdateCatalogueProductsStatusInput {
+  status: CatalogueProductsStatus;
 }
 
 export type ProductForm = {
@@ -644,31 +644,31 @@ export type ProductForm = {
 
 export type ProductRowHandlers = {
   processingId: string | null;
-  onEdit: (product: CatalogueItem) => void;
-  onToggleStatus: (product: CatalogueItem) => void;
+  onEdit: (product: CatalogueProducts) => void;
+  onToggleStatus: (product: CatalogueProducts) => void;
 };
 
 export type ProductViewProps = ProductRowHandlers & {
-  products: CatalogueItem[];
+  products: CatalogueProducts[];
 };
 
 export type ProductStatusFilter =
-  CatalogueItemStatus | "ALL";
+  CatalogueProductsStatus | "ALL";
 
 export type ProductFormMutations = {
   createProduct: (
-    input: CreateCatalogueItemInput,
-  ) => Promise<CatalogueItem>;
+    input: CreateCatalogueProductsInput,
+  ) => Promise<CatalogueProducts>;
 
   updateProduct: (
     id: string,
-    input: UpdateCatalogueItemInput,
-  ) => Promise<CatalogueItem>;
+    input: UpdateCatalogueProductsInput,
+  ) => Promise<CatalogueProducts>;
 };
 
 export type ProductStatusMutations = {
   updateProductStatus: (
     id: string,
-    input: UpdateCatalogueItemStatusInput,
-  ) => Promise<CatalogueItem>;
+    input: UpdateCatalogueProductsStatusInput,
+  ) => Promise<CatalogueProducts>;
 };

@@ -15,8 +15,14 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/utils/helper-functions";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export const instant = false;
+
+export const metadata = {
+  title: `Dashboard | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  description: BASICSYSTEMDATA.appDescription,
+};
 
 type Stat = {
   label: string;

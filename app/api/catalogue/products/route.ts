@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createProduct,
   listProducts,
-} from "@/lib/services/catalogue-item.service";
+} from "@/lib/services/catalogue-products.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
@@ -91,7 +91,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const csrfError = validateCsrfRequest(request);
-
     if (csrfError) {
       csrfError.headers.set(
         "Cache-Control",
@@ -99,7 +98,6 @@ export async function POST(request: NextRequest) {
       );
       csrfError.headers.set("Pragma", "no-cache");
       csrfError.headers.set("Expires", "0");
-
       return csrfError;
     }
 

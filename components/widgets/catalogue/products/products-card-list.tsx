@@ -1,16 +1,16 @@
 
 import { Package } from "lucide-react";
 
-import { ItemActions } from "@/components/widgets/catalogue/items/item-actions";
+import { ProductsActions } from "@/components/widgets/catalogue/products/products-actions";
 import { StatusBadge } from "@/components/widgets/layouts/page-kit";
 
-import type { CatalogueItem } from "@/lib/types/helper.type";
+import type { CatalogueProducts } from "@/lib/types/helper.type";
 
 type ItemCardListProps = {
-  items: CatalogueItem[];
+  products: CatalogueProducts[];
   processingId: string | null;
-  onEdit: (item: CatalogueItem) => void;
-  onToggleStatus: (item: CatalogueItem) => void;
+  onEdit: (item: CatalogueProducts) => void;
+  onToggleStatus: (item: CatalogueProducts) => void;
 };
 
 function formatPrice(value: number | null | undefined) {
@@ -24,13 +24,13 @@ function formatPrice(value: number | null | undefined) {
   })}`;
 }
 
-export function ItemCardList({
-  items,
+export function ProductsCardList({
+  products,
   ...handlers
 }: ItemCardListProps) {
   return (
     <ul className="divide-y md:hidden">
-      {items.map((product) => (
+      {products.map((product) => (
         <li key={product.id} className="space-y-3 p-4">
           <div className="flex items-start gap-3">
             <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
@@ -83,7 +83,7 @@ export function ItemCardList({
           </div>
 
           <div className="flex items-center justify-end gap-3">
-            <ItemActions item={product} {...handlers} />
+            <ProductsActions products={product} {...handlers} />
           </div>
         </li>
       ))}

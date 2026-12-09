@@ -10,23 +10,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import type { CatalogueItemStatus } from "@/lib/types/helper.type";
+import type { CatalogueProductsStatus } from "@/lib/types/helper.type";
 
-type ProductStatusFilter = CatalogueItemStatus | "ALL";
+type ProductStatusFilter = CatalogueProductsStatus | "ALL";
 
-type ItemFiltersProps = {
+type ProductsFiltersProps = {
   search: string;
   status: ProductStatusFilter;
   onSearchChange: (search: string) => void;
   onStatusChange: (status: ProductStatusFilter) => void;
 };
 
-export function ItemFilters({
+export function ProductsFilters({
   search,
   status,
   onSearchChange,
   onStatusChange,
-}: ItemFiltersProps) {
+}: ProductsFiltersProps) {
   return (
     <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:flex-wrap">
       <div className="relative min-w-0 flex-1">

@@ -4,14 +4,14 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import {
-  createCatalogueItemSchema,
-  updateCatalogueItemSchema,
-} from "@/lib/validations/catalogue-item.schema";
+  createCatalogueProductsSchema,
+  updateCatalogueProductsSchema,
+} from "@/lib/validations/catalogue-products.schema";
 
 import type {
-  CatalogueItem,
-  CatalogueItemListParams,
-  UpdateCatalogueItemStatusInput,
+  CatalogueProducts,
+  CatalogueProductsListParams,
+  UpdateCatalogueProductsStatusInput,
 } from "@/lib/types/helper.type";
 
 import { requireShopContext } from "./require-shop-context.service";
@@ -203,9 +203,9 @@ async function validateActiveBrand(
 // =====================================================
 
 export async function listProducts(
-  params: CatalogueItemListParams = {},
+  params: CatalogueProductsListParams = {},
 ): Promise<{
-  products: CatalogueItem[];
+  products: CatalogueProducts[];
   total: number;
   page: number;
   pageSize: number;
@@ -278,7 +278,7 @@ export async function listProducts(
   const total = count ?? 0;
 
   return {
-    products: (data ?? []) as unknown as CatalogueItem[],
+    products: (data ?? []) as unknown as CatalogueProducts[],
     total,
     page,
     pageSize,
@@ -292,7 +292,7 @@ export async function listProducts(
 
 export async function getProductById(
   productId: string,
-): Promise<CatalogueItem> {
+): Promise<CatalogueProducts> {
   const context = await requireShopContext();
   const admin = createAdminClient();
 
@@ -314,7 +314,7 @@ export async function getProductById(
     );
   }
 
-  return data as unknown as CatalogueItem;
+  return data as unknown as CatalogueProducts;
 }
 
 // =====================================================
@@ -323,10 +323,10 @@ export async function getProductById(
 
 export async function createProduct(
   input: unknown,
-): Promise<CatalogueItem> {
+): Promise<CatalogueProducts> {
   const context = await requireShopContext();
 
-  const parsed = createCatalogueItemSchema.safeParse(input);
+  const parsed = createCatalogueProductsSchema.safeParse(input);
 
   if (!parsed.success) {
     throw new ProductError(
@@ -397,7 +397,7 @@ export async function createProduct(
 
   if (error) handleDatabaseError(error);
 
-  return data as unknown as CatalogueItem;
+  return data as unknown as CatalogueProducts;
 }
 
 // =====================================================
@@ -407,10 +407,10 @@ export async function createProduct(
 export async function updateProduct(
   productId: string,
   input: unknown,
-): Promise<CatalogueItem> {
+): Promise<CatalogueProducts> {
   const context = await requireShopContext();
 
-  const parsed = updateCatalogueItemSchema.safeParse(input);
+  const parsed = updateCatalogueProductsSchema.safeParse(input);
 
   if (!parsed.success) {
     throw new ProductError(
@@ -469,7 +469,7 @@ export async function updateProduct(
 
   if (error) handleDatabaseError(error);
 
-  return data as unknown as CatalogueItem;
+  return data as unknown as CatalogueProducts;
 }
 
 // =====================================================
@@ -479,7 +479,7 @@ export async function updateProduct(
 export async function updateProductStatus(
   productId: string,
   input: unknown,
-): Promise<CatalogueItem> {
+): Promise<CatalogueProducts> {
   const context = await requireShopContext();
 
   const status =
@@ -534,5 +534,5 @@ export async function updateProductStatus(
 
   if (error) handleDatabaseError(error);
 
-  return data as unknown as CatalogueItem;
+  return data as unknown as CatalogueProducts;
 }

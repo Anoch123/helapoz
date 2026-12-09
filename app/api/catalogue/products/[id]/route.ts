@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getProductById,
   updateProduct,
-} from "@/lib/services/catalogue-item.service";
+} from "@/lib/services/catalogue-products.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
@@ -51,7 +51,6 @@ export async function PATCH(
 ) {
   try {
     const csrfError = validateCsrfRequest(request);
-
     if (csrfError) {
       csrfError.headers.set(
         "Cache-Control",
@@ -59,7 +58,6 @@ export async function PATCH(
       );
       csrfError.headers.set("Pragma", "no-cache");
       csrfError.headers.set("Expires", "0");
-
       return csrfError;
     }
 
@@ -85,7 +83,7 @@ export async function PATCH(
     return NextResponse.json(
       {
         success: true,
-        message: "Product updated successfully.",
+        message: "Product updated successfullyzzzzz.",
         data: { product },
       },
       {

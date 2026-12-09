@@ -5,8 +5,14 @@ import {
   PageContainer,
   Panel,
 } from "@/components/widgets/layouts/page-kit";
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export const instant = false;
+
+export const metadata = {
+  title: `Staff Permissions | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  description: BASICSYSTEMDATA.appDescription,
+};
 
 type PageProps = {
   params: Promise<{
