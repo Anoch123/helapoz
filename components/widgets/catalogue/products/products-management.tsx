@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Package, Plus } from "lucide-react";
@@ -6,18 +7,25 @@ import { Button } from "@/components/ui/button";
 import { Can } from "@/components/widgets/auth/access-control";
 
 import ProductStatusModal from "@/components/models/product-status-modal";
+import CatalogueProductsFormModal from "@/components/models/catalogue-products-form-modal";
 
 import { useProducts } from "@/hooks/use-products";
 import { useCatalogueCategories } from "@/hooks/use-catalogue-categories";
 import { useCatalogueBrands } from "@/hooks/use-catalogue-brands";
 import { useProductForm } from "@/hooks/use-product-form";
 import { useProductStatus } from "@/hooks/use-product-status";
+import { useMeasurementUnits } from "@/hooks/use-measurement-units";
 
 import { ProductsFilters } from "./products-filters";
 import { ProductsList } from "./products-list";
-import { PageContainer, PageHeader, Panel } from "../../layouts/page-kit";
+
+import {
+  PageContainer,
+  PageHeader,
+  Panel,
+} from "../../layouts/page-kit";
+
 import { useCatalogueProductsFilters } from "@/hooks/use-catalogue-products-filters";
-import CatalogueProductsFormModal from "@/components/models/catalogue-products-form-modal";
 
 export function ProductsManagement() {
   const filters = useCatalogueProductsFilters();
@@ -30,22 +38,35 @@ export function ProductsManagement() {
     createProduct,
     updateProduct,
     updateProductStatus,
+    getProductById,
   } = useProducts({
     search: filters.search,
     status: filters.status,
   });
 
-  const { categories } = useCatalogueCategories({
+  const {
+    categories,
+  } = useCatalogueCategories({
     status: "ACTIVE",
   });
 
-  const { brands } = useCatalogueBrands({
+  const {
+    brands,
+  } = useCatalogueBrands({
     status: "ACTIVE",
   });
+
+  const {
+    units: measurementUnits,
+    loading: measurementUnitsLoading,
+    error: measurementUnitsError,
+  } = useMeasurementUnits();
 
   const productForm = useProductForm({
     createProduct,
     updateProduct,
+    getProductById,
+    measurementUnits,
   });
 
   const productStatus = useProductStatus({
@@ -54,7 +75,10 @@ export function ProductsManagement() {
 
   const addButton = (
     <Can permissions="products.create">
-      <Button onClick={productForm.openCreate}>
+      <Button
+        onClick={productForm.openCreate}
+        disabled={measurementUnitsLoading}
+      >
         <Plus className="mr-2 size-4" />
         Add Product
       </Button>
@@ -66,7 +90,7 @@ export function ProductsManagement() {
       <PageHeader
         icon={Package}
         title="Products Management"
-        description="Manage your products, pricing, product details and images."
+        description="Manage products, pricing, variations and measurement units."
         actions={addButton}
       />
 
@@ -91,11 +115,18 @@ export function ProductsManagement() {
           error={error}
           isFiltered={filters.isFiltered}
           processingId={productStatus.processingId}
+          loadingProductId={productForm.loadingProductId}
           onCreate={productForm.openCreate}
           onClearFilters={filters.clearFilters}
           onEdit={productForm.openEdit}
           onToggleStatus={productStatus.request}
         />
+
+        {measurementUnitsError && (
+          <p className="mt-2 text-sm text-destructive">
+            Unable to load measurement units: {measurementUnitsError}
+          </p>
+        )}
 
         <CatalogueProductsFormModal
           open={productForm.isOpen}
@@ -105,6 +136,10 @@ export function ProductsManagement() {
           isSubmitting={productForm.isSubmitting}
           categories={categories}
           brands={brands}
+          measurementUnits={measurementUnits}
+          measurementUnitsLoading={measurementUnitsLoading}
+          variants={productForm.variants}
+          onVariantsChange={productForm.setVariants}
           onOpenChange={productForm.onOpenChange}
           onFieldChange={productForm.setField}
           onSubmit={productForm.submit}

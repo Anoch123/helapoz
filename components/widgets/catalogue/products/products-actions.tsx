@@ -1,5 +1,10 @@
 
-import { Archive, Loader2, Pencil, RotateCcw } from "lucide-react";
+import {
+  Archive,
+  Loader2,
+  Pencil,
+  RotateCcw,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { CatalogueProducts } from "@/lib/types/helper.type";
@@ -7,6 +12,7 @@ import type { CatalogueProducts } from "@/lib/types/helper.type";
 type ProductsActionsProps = {
   products: CatalogueProducts;
   processingId: string | null;
+  loadingProductId: string | null;
   onEdit: (product: CatalogueProducts) => void;
   onToggleStatus: (product: CatalogueProducts) => void;
 };
@@ -14,11 +20,13 @@ type ProductsActionsProps = {
 export function ProductsActions({
   products,
   processingId,
+  loadingProductId,
   onEdit,
   onToggleStatus,
 }: ProductsActionsProps) {
   const isActive = products.status === "ACTIVE";
   const isBusy = processingId === products.id;
+  const isLoadingProduct = loadingProductId === products.id;
 
   return (
     <div className="flex justify-end gap-2">
@@ -26,12 +34,16 @@ export function ProductsActions({
         type="button"
         variant="outline"
         size="icon"
-        title="Edit product"
+        title={isLoadingProduct ? "Loading product..." : "Edit product"}
         aria-label={`Edit ${products.name}`}
         onClick={() => onEdit(products)}
-        disabled={isBusy}
+        disabled={isBusy || isLoadingProduct || loadingProductId !== null}
       >
-        <Pencil />
+        {isLoadingProduct ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Pencil className="size-4" />
+        )}
       </Button>
 
       <Button
@@ -41,14 +53,14 @@ export function ProductsActions({
         title={isActive ? "Archive product" : "Reactivate product"}
         aria-label={`${isActive ? "Archive" : "Reactivate"} ${products.name}`}
         onClick={() => onToggleStatus(products)}
-        disabled={isBusy}
+        disabled={isBusy || isLoadingProduct}
       >
         {isBusy ? (
-          <Loader2 className="animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
         ) : isActive ? (
-          <Archive />
+          <Archive className="size-4" />
         ) : (
-          <RotateCcw />
+          <RotateCcw className="size-4" />
         )}
       </Button>
     </div>

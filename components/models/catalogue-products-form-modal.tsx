@@ -1,7 +1,16 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { Package, Tags, DollarSign, Settings2 } from "lucide-react";
+import type { FormEvent, ComponentType } from "react";
+import {
+  Package,
+  Tags,
+  DollarSign,
+  Settings2,
+  Plus,
+  Trash2,
+  Layers,
+  Ruler,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import type { CatalogueMeasurementUnit } from "@/lib/types/helper.type";
 
 type ProductFormValues = {
   name: string;
@@ -42,6 +52,29 @@ type ProductFormValues = {
   notes: string;
 };
 
+type ProductVariantAttribute = {
+  attribute_name: string;
+  attribute_value: string;
+};
+
+type ProductVariantUnit = {
+  unit_id: string;
+  conversion_factor: number;
+  is_sellable: boolean;
+  is_purchasable: boolean;
+};
+
+export type ProductVariantFormValue = {
+  id?: string;
+  variant_name: string;
+  sku: string | null;
+  barcode: string | null;
+  cost_price: number | null;
+  unit_id: string;
+  attributes: ProductVariantAttribute[];
+  additional_units: ProductVariantUnit[];
+};
+
 type CatalogueOption = {
   id: string;
   name: string;
@@ -55,6 +88,13 @@ type CatalogueProductsFormModalProps = {
   isSubmitting: boolean;
   categories: CatalogueOption[];
   brands: CatalogueOption[];
+
+  measurementUnits: CatalogueMeasurementUnit[];
+  measurementUnitsLoading: boolean;
+
+  variants: ProductVariantFormValue[];
+  onVariantsChange: (variants: ProductVariantFormValue[]) => void;
+
   onOpenChange: (open: boolean) => void;
   onFieldChange: <K extends keyof ProductFormValues>(
     field: K,
@@ -68,7 +108,7 @@ function SectionHeading({
   title,
   description,
 }: {
-  icon: React.ElementType;
+  icon: ComponentType<{ className?: string }>;
   title: string;
   description: string;
 }) {
@@ -124,7 +164,6 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        required={required}
         disabled={disabled}
         min={min}
         step={step}
@@ -139,6 +178,56 @@ function Field({
   );
 }
 
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  disabled,
+  placeholder = "Select an option",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium">{label}</label>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+      >
+        <option value="">{placeholder}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function createEmptyVariant(
+  units: CatalogueMeasurementUnit[],
+  index: number,
+): ProductVariantFormValue {
+  return {
+    variant_name: index === 0 ? "Default" : `Variant ${index + 1}`,
+    sku: null,
+    barcode: null,
+    cost_price: null,
+    unit_id: units[0]?.id ?? "",
+    attributes: [],
+    additional_units: [],
+  };
+}
+
 export default function CatalogueProductsFormModal({
   open,
   isEditing,
@@ -147,15 +236,130 @@ export default function CatalogueProductsFormModal({
   isSubmitting,
   categories,
   brands,
+  measurementUnits,
+  measurementUnitsLoading,
+  variants,
+  onVariantsChange,
   onOpenChange,
   onFieldChange,
   onSubmit,
 }: CatalogueProductsFormModalProps) {
   const disabled = isSubmitting;
 
+  const safeMeasurementUnits = measurementUnits ?? [];
+  const safeVariants = variants ?? [];
+
+  function updateVariant(
+    index: number,
+    changes: Partial<ProductVariantFormValue>,
+  ) {
+    onVariantsChange(
+      variants.map((variant, variantIndex) =>
+        variantIndex === index ? { ...variant, ...changes } : variant,
+      ),
+    );
+  }
+
+  function addVariant() {
+    onVariantsChange([
+      ...variants,
+      createEmptyVariant(measurementUnits, variants.length),
+    ]);
+  }
+
+  function removeVariant(index: number) {
+    if (variants.length <= 1) return;
+
+    onVariantsChange(variants.filter((_, i) => i !== index));
+  }
+
+  function addAttribute(variantIndex: number) {
+    const variant = variants[variantIndex];
+
+    updateVariant(variantIndex, {
+      attributes: [
+        ...variant.attributes,
+        { attribute_name: "", attribute_value: "" },
+      ],
+    });
+  }
+
+  function updateAttribute(
+    variantIndex: number,
+    attributeIndex: number,
+    field: keyof ProductVariantAttribute,
+    value: string,
+  ) {
+    const attributes = variants[variantIndex].attributes.map(
+      (attribute, index) =>
+        index === attributeIndex ? { ...attribute, [field]: value } : attribute,
+    );
+
+    updateVariant(variantIndex, { attributes });
+  }
+
+  function removeAttribute(variantIndex: number, attributeIndex: number) {
+    updateVariant(variantIndex, {
+      attributes: variants[variantIndex].attributes.filter(
+        (_, index) => index !== attributeIndex,
+      ),
+    });
+  }
+
+  function addAdditionalUnit(variantIndex: number) {
+    const variant = variants[variantIndex];
+
+    const availableUnit = measurementUnits.find(
+      (unit) =>
+        unit.id !== variant.unit_id &&
+        !variant.additional_units.some(
+          (additional) => additional.unit_id === unit.id,
+        ),
+    );
+
+    if (!availableUnit) return;
+
+    updateVariant(variantIndex, {
+      additional_units: [
+        ...variant.additional_units,
+        {
+          unit_id: availableUnit.id,
+          conversion_factor: 1,
+          is_sellable: true,
+          is_purchasable: true,
+        },
+      ],
+    });
+  }
+
+  function updateAdditionalUnit(
+    variantIndex: number,
+    unitIndex: number,
+    changes: Partial<ProductVariantUnit>,
+  ) {
+    const additional_units = variants[variantIndex].additional_units.map(
+      (unit, index) => (index === unitIndex ? { ...unit, ...changes } : unit),
+    );
+
+    updateVariant(variantIndex, { additional_units });
+  }
+
+  function removeAdditionalUnit(variantIndex: number, unitIndex: number) {
+    updateVariant(variantIndex, {
+      additional_units: variants[variantIndex].additional_units.filter(
+        (_, index) => index !== unitIndex,
+      ),
+    });
+  }
+
+  function getUnitLabel(unitId: string) {
+    const unit = measurementUnits.find((item) => item.id === unitId);
+    return unit ? `${unit.name} (${unit.symbol})` : "Unknown unit";
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] gap-0 overflow-hidden p-0 sm:max-w-[850px]">
+      <DialogContent className="max-h-[92vh] gap-0 overflow-hidden p-0 sm:max-w-[900px]">
         <DialogHeader className="border-b bg-muted/30 px-6 py-5 text-left">
           <div className="flex items-center gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -166,9 +370,8 @@ export default function CatalogueProductsFormModal({
               <DialogTitle className="text-lg">
                 {isEditing ? "Edit Product" : "Add New Product"}
               </DialogTitle>
-
               <DialogDescription>
-                Enter product information, pricing and additional details.
+                Manage product information, variations, units and pricing.
               </DialogDescription>
             </div>
           </div>
@@ -202,7 +405,6 @@ export default function CatalogueProductsFormModal({
                 >
                   Description
                 </label>
-
                 <Textarea
                   id="product-description"
                   value={form.description}
@@ -214,11 +416,6 @@ export default function CatalogueProductsFormModal({
                   maxLength={5000}
                   disabled={disabled}
                   aria-invalid={Boolean(errors.description)}
-                  className={
-                    errors.description
-                      ? "border-destructive focus-visible:ring-destructive"
-                      : ""
-                  }
                 />
                 {errors.description && (
                   <p className="text-xs text-destructive">
@@ -237,7 +434,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.product_code}
                 />
-
                 <Field
                   id="product-sku"
                   label="SKU"
@@ -247,7 +443,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.sku}
                 />
-
                 <Field
                   id="product-barcode"
                   label="Barcode"
@@ -257,7 +452,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.barcode}
                 />
-
                 <Field
                   id="product-manufacturer"
                   label="Manufacturer"
@@ -267,7 +461,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.manufacturer}
                 />
-
                 <Field
                   id="product-model"
                   label="Model"
@@ -278,6 +471,11 @@ export default function CatalogueProductsFormModal({
                   error={errors.model}
                 />
               </div>
+
+              <p className="text-xs text-muted-foreground">
+                At least one of Product Code or SKU is required. You can also
+                enter identifiers separately for each variation below.
+              </p>
             </section>
 
             {/* Classification */}
@@ -294,9 +492,8 @@ export default function CatalogueProductsFormModal({
                     htmlFor="product-category"
                     className="text-sm font-medium"
                   >
-                    Category
+                    Category <span className="text-destructive">*</span>
                   </label>
-
                   <select
                     id="product-category"
                     value={form.category_id}
@@ -305,11 +502,9 @@ export default function CatalogueProductsFormModal({
                     }
                     disabled={disabled}
                     aria-invalid={Boolean(errors.category_id)}
-                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
-                      errors.category_id ? "border-destructive" : "border-input"
-                    }`}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    <option value="">No category</option>
+                    <option value="">Select category</option>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
                         {category.name}
@@ -330,7 +525,6 @@ export default function CatalogueProductsFormModal({
                   >
                     Brand
                   </label>
-
                   <select
                     id="product-brand"
                     value={form.brand_id}
@@ -338,10 +532,7 @@ export default function CatalogueProductsFormModal({
                       onFieldChange("brand_id", event.target.value)
                     }
                     disabled={disabled}
-                    aria-invalid={Boolean(errors.brand_id)}
-                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
-                      errors.brand_id ? "border-destructive" : "border-input"
-                    }`}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">No brand</option>
                     {brands.map((brand) => (
@@ -359,12 +550,390 @@ export default function CatalogueProductsFormModal({
               </div>
             </section>
 
+            {/* Product variations and units */}
+            <section className="space-y-5 border-t pt-6">
+              <SectionHeading
+                icon={Layers}
+                title="Variations & Units"
+                description="Configure stock-tracked variants and their selling or purchasing units."
+              />
+
+              {measurementUnitsLoading ? (
+                <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+                  Loading measurement units...
+                </p>
+              ) : (measurementUnits ?? []).length === 0 ? (
+                <p className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">
+                  No active measurement units are available. Please check your
+                  measurement units configuration.
+                </p>
+              ) : null}
+
+              {variants.map((variant, variantIndex) => (
+                <div
+                  key={variant.id ?? variantIndex}
+                  className="space-y-5 rounded-xl border p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-semibold">
+                        {variantIndex === 0
+                          ? "Default Variation"
+                          : `Variation ${variantIndex + 1}`}
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        {variantIndex === 0
+                          ? "The primary stock-tracked variant."
+                          : "A separate stock-tracked variant."}
+                      </p>
+                    </div>
+
+                    {variants.length > 1 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        disabled={disabled}
+                        onClick={() => removeVariant(variantIndex)}
+                      >
+                        <Trash2 className="mr-2 size-4" />
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      id={`variant-name-${variantIndex}`}
+                      label="Variation Name"
+                      value={variant.variant_name}
+                      onChange={(value) =>
+                        updateVariant(variantIndex, { variant_name: value })
+                      }
+                      placeholder="e.g. Default, Red - Large"
+                      required
+                      disabled={disabled}
+                    />
+
+                    <Field
+                      id={`variant-cost-${variantIndex}`}
+                      label="Variant Cost Price"
+                      value={
+                        variant.cost_price == null
+                          ? ""
+                          : String(variant.cost_price)
+                      }
+                      onChange={(value) =>
+                        updateVariant(variantIndex, {
+                          cost_price: value === "" ? null : Number(value),
+                        })
+                      }
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      disabled={disabled}
+                    />
+
+                    <Field
+                      id={`variant-sku-${variantIndex}`}
+                      label="Variant SKU"
+                      value={variant.sku ?? ""}
+                      onChange={(value) =>
+                        updateVariant(variantIndex, { sku: value || null })
+                      }
+                      placeholder="Optional variant SKU"
+                      disabled={disabled}
+                    />
+
+                    <Field
+                      id={`variant-barcode-${variantIndex}`}
+                      label="Variant Barcode"
+                      value={variant.barcode ?? ""}
+                      onChange={(value) =>
+                        updateVariant(variantIndex, { barcode: value || null })
+                      }
+                      placeholder="Optional variant barcode"
+                      disabled={disabled}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <SelectField
+                      label="Base Unit"
+                      value={variant.unit_id}
+                      onChange={(value) =>
+                        updateVariant(variantIndex, {
+                          unit_id: value,
+                          additional_units: variant.additional_units.filter(
+                            (unit) => unit.unit_id !== value,
+                          ),
+                        })
+                      }
+                      disabled={disabled || measurementUnitsLoading}
+                      options={measurementUnits.map((unit) => ({
+                        value: unit.id,
+                        label: `${unit.name} (${unit.symbol}) - ${unit.dimension}`,
+                      }))}
+                      placeholder="Select base unit"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Stock quantities are stored using this base unit.
+                    </p>
+                  </div>
+
+                  {/* Additional units */}
+                  <div className="space-y-3 rounded-lg bg-muted/30 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h5 className="text-sm font-medium">
+                          Additional Units
+                        </h5>
+                        <p className="text-xs text-muted-foreground">
+                          Add alternative selling or purchasing units.
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={
+                          disabled ||
+                          measurementUnitsLoading ||
+                          measurementUnits.length <=
+                            variant.additional_units.length + 1
+                        }
+                        onClick={() => addAdditionalUnit(variantIndex)}
+                      >
+                        <Plus className="mr-1 size-4" />
+                        Add Unit
+                      </Button>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      Base unit: 1 {getUnitLabel(variant.unit_id)}
+                    </p>
+
+                    {variant.additional_units.map((unit, unitIndex) => {
+                      const selectableUnits = measurementUnits.filter(
+                        (measurementUnit) =>
+                          measurementUnit.id === unit.unit_id ||
+                          (measurementUnit.id !== variant.unit_id &&
+                            !variant.additional_units.some(
+                              (other, otherIndex) =>
+                                otherIndex !== unitIndex &&
+                                other.unit_id === measurementUnit.id,
+                            )),
+                      );
+
+                      return (
+                        <div
+                          key={`${variantIndex}-unit-${unitIndex}`}
+                          className="space-y-3 rounded-lg border bg-background p-3"
+                        >
+                          <div className="grid gap-3 sm:grid-cols-[1fr_130px_auto]">
+                            <SelectField
+                              label="Unit"
+                              value={unit.unit_id}
+                              onChange={(value) =>
+                                updateAdditionalUnit(variantIndex, unitIndex, {
+                                  unit_id: value,
+                                })
+                              }
+                              disabled={disabled}
+                              options={selectableUnits.map((item) => ({
+                                value: item.id,
+                                label: `${item.name} (${item.symbol})`,
+                              }))}
+                            />
+
+                            <div className="space-y-2">
+                              <label className="text-sm font-medium">
+                                Conversion
+                              </label>
+                              <Input
+                                type="number"
+                                min="0.000001"
+                                step="0.000001"
+                                value={unit.conversion_factor}
+                                onChange={(event) =>
+                                  updateAdditionalUnit(
+                                    variantIndex,
+                                    unitIndex,
+                                    {
+                                      conversion_factor: Number(
+                                        event.target.value,
+                                      ),
+                                    },
+                                  )
+                                }
+                                disabled={disabled}
+                              />
+                            </div>
+
+                            <div className="flex items-end">
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="text-destructive"
+                                disabled={disabled}
+                                onClick={() =>
+                                  removeAdditionalUnit(variantIndex, unitIndex)
+                                }
+                                aria-label="Remove additional unit"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-muted-foreground">
+                            1 {getUnitLabel(unit.unit_id)} ={" "}
+                            {unit.conversion_factor || 0}{" "}
+                            {getUnitLabel(variant.unit_id)}
+                          </p>
+
+                          <div className="flex flex-wrap gap-5">
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={unit.is_sellable}
+                                onChange={(event) =>
+                                  updateAdditionalUnit(
+                                    variantIndex,
+                                    unitIndex,
+                                    { is_sellable: event.target.checked },
+                                  )
+                                }
+                                disabled={disabled}
+                              />
+                              Available for selling
+                            </label>
+
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={unit.is_purchasable}
+                                onChange={(event) =>
+                                  updateAdditionalUnit(
+                                    variantIndex,
+                                    unitIndex,
+                                    { is_purchasable: event.target.checked },
+                                  )
+                                }
+                                disabled={disabled}
+                              />
+                              Available for purchasing
+                            </label>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Variant attributes */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h5 className="text-sm font-medium">
+                          Variation Attributes
+                        </h5>
+                        <p className="text-xs text-muted-foreground">
+                          Describe options such as size, colour or material.
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={disabled}
+                        onClick={() => addAttribute(variantIndex)}
+                      >
+                        <Plus className="mr-1 size-4" />
+                        Add Attribute
+                      </Button>
+                    </div>
+
+                    {variant.attributes.map((attribute, attributeIndex) => (
+                      <div
+                        key={`${variantIndex}-attribute-${attributeIndex}`}
+                        className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
+                      >
+                        <Input
+                          value={attribute.attribute_name}
+                          onChange={(event) =>
+                            updateAttribute(
+                              variantIndex,
+                              attributeIndex,
+                              "attribute_name",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="e.g. Size"
+                          disabled={disabled}
+                          aria-label="Attribute name"
+                        />
+
+                        <Input
+                          value={attribute.attribute_value}
+                          onChange={(event) =>
+                            updateAttribute(
+                              variantIndex,
+                              attributeIndex,
+                              "attribute_value",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="e.g. Large"
+                          disabled={disabled}
+                          aria-label="Attribute value"
+                        />
+
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="text-destructive"
+                          disabled={disabled}
+                          onClick={() =>
+                            removeAttribute(variantIndex, attributeIndex)
+                          }
+                          aria-label="Remove attribute"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={
+                  disabled ||
+                  measurementUnitsLoading ||
+                  (measurementUnits ?? []).length === 0
+                }
+                onClick={addVariant}
+              >
+                <Plus className="mr-2 size-4" />
+                Add Product Variation
+              </Button>
+            </section>
+
             {/* Pricing */}
             <section className="space-y-4 border-t pt-6">
               <SectionHeading
                 icon={DollarSign}
                 title="Pricing & Tax"
-                description="Set purchase, selling and wholesale prices."
+                description="Set product-level purchase, selling and wholesale prices."
               />
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -380,7 +949,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.purchase_price}
                 />
-
                 <Field
                   id="selling-price"
                   label="Selling Price"
@@ -393,7 +961,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.selling_price}
                 />
-
                 <Field
                   id="wholesale-price"
                   label="Wholesale Price"
@@ -414,7 +981,6 @@ export default function CatalogueProductsFormModal({
                   >
                     Discount Type
                   </label>
-
                   <select
                     id="discount-type"
                     value={form.discount_type}
@@ -422,12 +988,7 @@ export default function CatalogueProductsFormModal({
                       onFieldChange("discount_type", event.target.value)
                     }
                     disabled={disabled}
-                    aria-invalid={Boolean(errors.discount_type)}
-                    className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ${
-                      errors.discount_type
-                        ? "border-destructive"
-                        : "border-input"
-                    }`}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">No discount</option>
                     <option value="PERCENTAGE">Percentage (%)</option>
@@ -452,7 +1013,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled || !form.discount_type}
                   error={errors.discount_value}
                 />
-
                 <Field
                   id="tax-rate"
                   label="Tax Rate (%)"
@@ -477,7 +1037,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   className="mt-1"
                 />
-
                 <span>
                   <span className="block text-sm font-medium">
                     Tax inclusive pricing
@@ -512,7 +1071,6 @@ export default function CatalogueProductsFormModal({
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">Dimensions</p>
-
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field
                     id="product-length"
@@ -525,7 +1083,6 @@ export default function CatalogueProductsFormModal({
                     disabled={disabled}
                     error={errors.length}
                   />
-
                   <Field
                     id="product-width"
                     label="Width"
@@ -537,7 +1094,6 @@ export default function CatalogueProductsFormModal({
                     disabled={disabled}
                     error={errors.width}
                   />
-
                   <Field
                     id="product-height"
                     label="Height"
@@ -550,10 +1106,8 @@ export default function CatalogueProductsFormModal({
                     error={errors.height}
                   />
                 </div>
-
                 <p className="text-xs text-muted-foreground">
-                  Enter dimensions using one consistent measurement unit for
-                  your products.
+                  Enter dimensions using one consistent measurement unit.
                 </p>
               </div>
 
@@ -569,7 +1123,6 @@ export default function CatalogueProductsFormModal({
                   disabled={disabled}
                   error={errors.warranty_period}
                 />
-
                 <Field
                   id="expiry-date"
                   label="Expiry Date"
@@ -588,7 +1141,6 @@ export default function CatalogueProductsFormModal({
                 >
                   Specifications
                 </label>
-
                 <Textarea
                   id="product-specifications"
                   value={form.specifications}
@@ -601,13 +1153,7 @@ export default function CatalogueProductsFormModal({
                   rows={4}
                   disabled={disabled}
                   aria-invalid={Boolean(errors.specifications)}
-                  className={
-                    errors.specifications
-                      ? "border-destructive focus-visible:ring-destructive"
-                      : ""
-                  }
                 />
-
                 {errors.specifications ? (
                   <p className="text-xs text-destructive">
                     {errors.specifications}
@@ -623,7 +1169,6 @@ export default function CatalogueProductsFormModal({
                 <label htmlFor="product-notes" className="text-sm font-medium">
                   Internal Notes
                 </label>
-
                 <Textarea
                   id="product-notes"
                   value={form.notes}
@@ -634,11 +1179,6 @@ export default function CatalogueProductsFormModal({
                   rows={3}
                   disabled={disabled}
                   aria-invalid={Boolean(errors.notes)}
-                  className={
-                    errors.notes
-                      ? "border-destructive focus-visible:ring-destructive"
-                      : ""
-                  }
                 />
                 {errors.notes && (
                   <p className="text-xs text-destructive">{errors.notes}</p>
@@ -656,8 +1196,14 @@ export default function CatalogueProductsFormModal({
             >
               Cancel
             </Button>
-
-            <Button type="submit" disabled={disabled}>
+            <Button
+              type="submit"
+              disabled={
+                disabled ||
+                measurementUnitsLoading ||
+                (measurementUnits ?? []).length === 0
+              }
+            >
               {isSubmitting
                 ? "Saving..."
                 : isEditing

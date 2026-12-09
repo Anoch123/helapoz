@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -47,16 +46,10 @@ function getApiErrorMessage<T>(
   result: ApiResponse<T> | null,
   fallback: string,
 ): string {
-  return (
-    result?.error?.message ??
-    result?.message ??
-    fallback
-  );
+  return result?.error?.message ?? result?.message ?? fallback;
 }
 
-async function readApiResponse<T>(
-  response: Response,
-): Promise<ApiResponse<T>> {
+async function readApiResponse<T>(response: Response): Promise<ApiResponse<T>> {
   try {
     return (await response.json()) as ApiResponse<T>;
   } catch {
@@ -66,9 +59,7 @@ async function readApiResponse<T>(
   }
 }
 
-export function useProducts(
-  options: UseProductsOptions = {},
-) {
+export function useProducts(options: UseProductsOptions = {}) {
   const [products, setProducts] = useState<CatalogueProducts[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -126,15 +117,11 @@ export function useProducts(
           },
         );
 
-        const result =
-          await readApiResponse<ProductListData>(response);
+        const result = await readApiResponse<ProductListData>(response);
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            getApiErrorMessage(
-              result,
-              "Unable to load products.",
-            ),
+            getApiErrorMessage(result, "Unable to load products."),
           );
         }
 
@@ -147,9 +134,7 @@ export function useProducts(
         if (signal.aborted) return;
 
         setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load products.",
+          err instanceof Error ? err.message : "Unable to load products.",
         );
       } finally {
         if (!signal.aborted) {
@@ -185,15 +170,11 @@ export function useProducts(
         body: JSON.stringify(input),
       });
 
-      const result =
-        await readApiResponse<ProductResponseData>(response);
+      const result = await readApiResponse<ProductResponseData>(response);
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(
-            result,
-            "Unable to create product.",
-          ),
+          getApiErrorMessage(result, "Unable to create product."),
         );
       }
 
@@ -205,10 +186,7 @@ export function useProducts(
   );
 
   const updateProduct = useCallback(
-    async (
-      id: string,
-      input: UpdateCatalogueProductsInput,
-    ) => {
+    async (id: string, input: UpdateCatalogueProductsInput) => {
       const response = await fetch(
         `/api/catalogue/products/${encodeURIComponent(id)}`,
         {
@@ -220,15 +198,11 @@ export function useProducts(
         },
       );
 
-      const result =
-        await readApiResponse<ProductResponseData>(response);
+      const result = await readApiResponse<ProductResponseData>(response);
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(
-            result,
-            "Unable to update product.",
-          ),
+          getApiErrorMessage(result, "Unable to update product."),
         );
       }
 
@@ -240,10 +214,7 @@ export function useProducts(
   );
 
   const updateProductStatus = useCallback(
-    async (
-      id: string,
-      input: UpdateCatalogueProductsStatusInput,
-    ) => {
+    async (id: string, input: UpdateCatalogueProductsStatusInput) => {
       const response = await fetch(
         `/api/catalogue/products/${encodeURIComponent(id)}/status`,
         {
@@ -255,15 +226,11 @@ export function useProducts(
         },
       );
 
-      const result =
-        await readApiResponse<ProductResponseData>(response);
+      const result = await readApiResponse<ProductResponseData>(response);
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(
-            result,
-            "Unable to update product status.",
-          ),
+          getApiErrorMessage(result, "Unable to update product status."),
         );
       }
 
@@ -274,7 +241,27 @@ export function useProducts(
     [refresh],
   );
 
-  return {
+  const getProductById = useCallback(async (id: string) => {
+    const response = await fetch(
+      `/api/catalogue/products/${encodeURIComponent(id)}`,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+    );
+
+    const result = await readApiResponse<ProductResponseData>(response);
+
+    if (!response.ok || !result.success || !result.data?.product) {
+      throw new Error(
+        getApiErrorMessage(result, "Unable to load product details."),
+      );
+    }
+
+    return result.data.product;
+  }, []);
+
+    return {
     products,
     total,
     page,
@@ -283,6 +270,7 @@ export function useProducts(
     loading,
     error,
     refresh,
+    getProductById,
     createProduct,
     updateProduct,
     updateProductStatus,

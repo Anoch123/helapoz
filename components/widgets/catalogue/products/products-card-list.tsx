@@ -9,6 +9,7 @@ import type { CatalogueProducts } from "@/lib/types/helper.type";
 type ItemCardListProps = {
   products: CatalogueProducts[];
   processingId: string | null;
+  loadingProductId: string | null;
   onEdit: (item: CatalogueProducts) => void;
   onToggleStatus: (item: CatalogueProducts) => void;
 };
@@ -83,7 +84,10 @@ export function ProductsCardList({
           </div>
 
           <div className="flex items-center justify-end gap-3">
-            <ProductsActions products={product} {...handlers} />
+            <ProductsActions
+              products={product}
+              {...handlers}
+            />
           </div>
         </li>
       ))}

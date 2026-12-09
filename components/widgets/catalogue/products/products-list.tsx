@@ -21,6 +21,7 @@ type ProductsListProps = {
   error?: string | null;
   isFiltered: boolean;
   processingId: string | null;
+  loadingProductId: string | null;
   onCreate: () => void;
   onClearFilters: () => void;
   onEdit: (product: CatalogueProducts) => void;
@@ -33,6 +34,7 @@ export function ProductsList({
   error,
   isFiltered,
   processingId,
+  loadingProductId,
   onCreate,
   onClearFilters,
   onEdit,
@@ -89,6 +91,7 @@ export function ProductsList({
   const viewProps = {
     products,
     processingId,
+    loadingProductId,
     onEdit,
     onToggleStatus,
   };

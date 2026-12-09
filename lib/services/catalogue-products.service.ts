@@ -11,16 +11,86 @@ import {
 import type {
   CatalogueProducts,
   CatalogueProductsListParams,
-  UpdateCatalogueProductsStatusInput,
+  CatalogueProductsStatus,
 } from "@/lib/types/helper.type";
 
 import { requireShopContext } from "./require-shop-context.service";
+
+// =====================================================
+// TYPES
+// =====================================================
 
 type DatabaseError = {
   code?: string;
   message?: string;
   details?: string;
   hint?: string;
+};
+
+type MeasurementUnit = {
+  id: string;
+  shop_id: string | null;
+  code: string;
+  name: string;
+  symbol: string;
+  dimension: string;
+  is_active: boolean;
+};
+
+type ProductVariantAttribute = {
+  attribute_name: string;
+  attribute_value: string;
+};
+
+type ProductVariantUnit = {
+  id: string;
+  unit_id: string;
+  unit: MeasurementUnit | null;
+  conversion_factor: number;
+  is_base: boolean;
+  is_sellable: boolean;
+  is_purchasable: boolean;
+};
+
+type ProductVariantDetail = {
+  id: string;
+  shop_id: string;
+  item_id: string;
+  unit_id: string;
+  variant_name: string;
+  sku: string | null;
+  barcode: string | null;
+  cost_price: number | null;
+  is_default: boolean;
+  status: CatalogueProductsStatus;
+  attributes: ProductVariantAttribute[];
+  units: ProductVariantUnit[];
+};
+
+type CatalogueProductDetail = Omit<CatalogueProducts, "variants"> & {
+  variants: ProductVariantDetail[];
+};
+
+type VariantSaveInput = {
+  id?: string;
+  variant_name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  cost_price?: number | null;
+  unit_id: string;
+  attributes: ProductVariantAttribute[];
+  additional_units: Array<{
+    unit_id: string;
+    conversion_factor: number;
+    is_sellable: boolean;
+    is_purchasable: boolean;
+  }>;
+};
+
+type RpcResult = {
+  success: boolean;
+  product_id: string;
+  variant_ids: string[];
 };
 
 export class ProductError extends Error {
@@ -86,7 +156,7 @@ function handleDatabaseError(error: DatabaseError): never {
 
   if (error.code === "23503") {
     throw new ProductError(
-      "A selected category or brand is unavailable.",
+      "A selected category, brand, variant or measurement unit is unavailable.",
       409,
       "PRODUCT_REFERENCE_ERROR",
     );
@@ -104,6 +174,86 @@ function handleDatabaseError(error: DatabaseError): never {
     "Unable to complete the product operation.",
     500,
     "PRODUCT_DATABASE_ERROR",
+  );
+}
+
+function handleRpcError(error: DatabaseError): never {
+  const message = error.message ?? "";
+
+  console.error("Product RPC error:", {
+    code: error.code,
+    message,
+    details: error.details,
+    hint: error.hint,
+  });
+
+  if (error.code === "23505") {
+    return handleDatabaseError(error);
+  }
+
+  if (error.code === "23503" || error.code === "23514") {
+    return handleDatabaseError(error);
+  }
+
+  if (message.includes("Product not found")) {
+    throw new ProductError(
+      "Product not found.",
+      404,
+      "PRODUCT_NOT_FOUND",
+    );
+  }
+
+  if (message.includes("category")) {
+    throw new ProductError(
+      "The selected category is unavailable.",
+      400,
+      "INVALID_PRODUCT_CATEGORY",
+    );
+  }
+
+  if (message.includes("brand")) {
+    throw new ProductError(
+      "The selected brand is unavailable.",
+      400,
+      "INVALID_PRODUCT_BRAND",
+    );
+  }
+
+  if (message.includes("measurement unit")) {
+    throw new ProductError(
+      message,
+      400,
+      "INVALID_MEASUREMENT_UNIT",
+    );
+  }
+
+  if (
+    message.includes("base unit") ||
+    message.includes("variant")
+  ) {
+    throw new ProductError(
+      message,
+      400,
+      "INVALID_PRODUCT_VARIANT",
+    );
+  }
+
+  if (
+    message.includes("price") ||
+    message.includes("Product Code") ||
+    message.includes("SKU")
+  ) {
+    throw new ProductError(
+      message,
+      400,
+      "PRODUCT_VALIDATION_ERROR",
+    );
+  }
+
+  throw new ProductError(
+    "Unable to save product and its variants.",
+    500,
+    "PRODUCT_SAVE_ERROR",
   );
 }
 
@@ -234,7 +384,6 @@ export async function listProducts(
     .order("name", { ascending: true })
     .range(from, to);
 
-  // Search
   if (params.search?.trim()) {
     const search = escapePostgrestSearch(params.search);
 
@@ -252,19 +401,16 @@ export async function listProducts(
     }
   }
 
-  // Status
   if (params.status && params.status !== "ALL") {
     query = query.eq("status", params.status);
   }
 
-  // Category
   if (params.category_id !== undefined) {
     query = params.category_id
       ? query.eq("category_id", params.category_id)
       : query.is("category_id", null);
   }
 
-  // Brand
   if (params.brand_id !== undefined) {
     query = params.brand_id
       ? query.eq("brand_id", params.brand_id)
@@ -287,16 +433,16 @@ export async function listProducts(
 }
 
 // =====================================================
-// GET PRODUCT
+// GET PRODUCT WITH VARIANTS, ATTRIBUTES AND UNITS
 // =====================================================
 
 export async function getProductById(
   productId: string,
-): Promise<CatalogueProducts> {
+): Promise<CatalogueProductDetail> {
   const context = await requireShopContext();
   const admin = createAdminClient();
 
-  const { data, error } = await admin
+  const { data: product, error: productError } = await admin
     .from("catalogue_items")
     .select(PRODUCT_SELECT)
     .eq("shop_id", context.shopId)
@@ -304,9 +450,9 @@ export async function getProductById(
     .eq("item_type", "PRODUCT")
     .maybeSingle();
 
-  if (error) handleDatabaseError(error);
+  if (productError) handleDatabaseError(productError);
 
-  if (!data) {
+  if (!product) {
     throw new ProductError(
       "Product not found.",
       404,
@@ -314,7 +460,132 @@ export async function getProductById(
     );
   }
 
-  return data as unknown as CatalogueProducts;
+  const [
+    variantsResult,
+    attributesResult,
+    valuesResult,
+    unitsResult,
+  ] = await Promise.all([
+    admin
+      .from("catalogue_variants")
+      .select(
+        "id, shop_id, item_id, unit_id, variant_name, sku, barcode, cost_price, is_default, status",
+      )
+      .eq("shop_id", context.shopId)
+      .eq("item_id", productId)
+      .order("created_at", { ascending: true }),
+
+    admin
+      .from("catalogue_item_attributes")
+      .select("id, attribute_name")
+      .eq("shop_id", context.shopId)
+      .eq("item_id", productId),
+
+    admin
+      .from("catalogue_variant_attribute_values")
+      .select("variant_id, attribute_id, attribute_value")
+      .eq("shop_id", context.shopId)
+      .eq("item_id", productId),
+
+    admin
+      .from("catalogue_variant_units")
+      .select(
+        "id, variant_id, unit_id, conversion_factor, is_base, is_sellable, is_purchasable",
+      )
+      .eq("shop_id", context.shopId),
+  ]);
+
+  if (variantsResult.error) {
+    handleDatabaseError(variantsResult.error);
+  }
+
+  if (attributesResult.error) {
+    handleDatabaseError(attributesResult.error);
+  }
+
+  if (valuesResult.error) {
+    handleDatabaseError(valuesResult.error);
+  }
+
+  if (unitsResult.error) {
+    handleDatabaseError(unitsResult.error);
+  }
+
+  const variants = variantsResult.data ?? [];
+  const attributes = attributesResult.data ?? [];
+  const values = valuesResult.data ?? [];
+
+  const variantIds = new Set(variants.map((variant) => variant.id));
+
+  const variantUnits = (unitsResult.data ?? []).filter((unit) =>
+    variantIds.has(unit.variant_id),
+  );
+
+  const unitIds = [
+    ...new Set(variantUnits.map((unit) => unit.unit_id)),
+  ];
+
+  let measurementUnits: MeasurementUnit[] = [];
+
+  if (unitIds.length > 0) {
+    const { data, error } = await admin
+      .from("measurement_units")
+      .select(
+        "id, shop_id, code, name, symbol, dimension, is_active",
+      )
+      .in("id", unitIds);
+
+    if (error) handleDatabaseError(error);
+
+    measurementUnits = (data ?? []) as MeasurementUnit[];
+  }
+
+  const unitMap = new Map(
+    measurementUnits.map((unit) => [unit.id, unit]),
+  );
+
+  const attributeMap = new Map(
+    attributes.map((attribute) => [
+      attribute.id,
+      attribute.attribute_name,
+    ]),
+  );
+
+  const detailedVariants: ProductVariantDetail[] = variants.map(
+    (variant) => {
+      const variantAttributes = values
+        .filter((value) => value.variant_id === variant.id)
+        .map((value) => ({
+          attribute_name:
+            attributeMap.get(value.attribute_id) ?? "",
+          attribute_value: value.attribute_value,
+        }))
+        .filter((attribute) => attribute.attribute_name !== "");
+
+      const variantUnitMappings = variantUnits
+        .filter((unit) => unit.variant_id === variant.id)
+        .map((unit) => ({
+          id: unit.id,
+          unit_id: unit.unit_id,
+          unit: unitMap.get(unit.unit_id) ?? null,
+          conversion_factor: Number(unit.conversion_factor),
+          is_base: unit.is_base,
+          is_sellable: unit.is_sellable,
+          is_purchasable: unit.is_purchasable,
+        }));
+
+      return {
+        ...variant,
+        attributes: variantAttributes,
+        units: variantUnitMappings,
+      };
+    },
+  );
+
+  return {
+    ...(product as unknown as CatalogueProducts),
+    variants: detailedVariants,
+  };
 }
 
 // =====================================================
@@ -323,7 +594,7 @@ export async function getProductById(
 
 export async function createProduct(
   input: unknown,
-): Promise<CatalogueProducts> {
+): Promise<CatalogueProductDetail> {
   const context = await requireShopContext();
 
   const parsed = createCatalogueProductsSchema.safeParse(input);
@@ -337,7 +608,7 @@ export async function createProduct(
     );
   }
 
-  const product = parsed.data;
+  const { variants, ...product } = parsed.data;
 
   await validateActiveCategory(
     context.shopId,
@@ -351,53 +622,62 @@ export async function createProduct(
 
   const admin = createAdminClient();
 
-  const { data, error } = await admin
-    .from("catalogue_items")
-    .insert({
-      shop_id: context.shopId,
+  const { data, error } = await admin.rpc(
+    "save_catalogue_product_with_variants",
+    {
+      p_shop_id: context.shopId,
+      p_product: product,
+      p_variants: variants,
+      p_product_id: null,
+    },
+  );
 
-      // Internal compatibility with the existing database.
-      item_type: "PRODUCT",
-      is_sellable: true,
-      is_purchasable: true,
-      track_inventory: true,
+  if (error) handleRpcError(error);
 
-      name: product.name,
-      description: product.description ?? null,
+  const result = data as unknown as RpcResult;
 
-      category_id: product.category_id ?? null,
-      brand_id: product.brand_id ?? null,
+  if (!result?.product_id) {
+    throw new ProductError(
+      "Product was saved but its details could not be retrieved.",
+      500,
+      "PRODUCT_SAVE_RESULT_ERROR",
+    );
+  }
 
-      product_code: product.product_code ?? null,
-      sku: product.sku ?? null,
-      barcode: product.barcode ?? null,
-      manufacturer: product.manufacturer ?? null,
-      model: product.model ?? null,
+  return getProductById(result.product_id);
+}
 
-      purchase_price: product.purchase_price ?? null,
-      selling_price: product.selling_price ?? null,
-      wholesale_price: product.wholesale_price ?? null,
+// =====================================================
+// CONVERT EXISTING VARIANTS FOR RPC
+// =====================================================
 
-      discount_type: product.discount_type ?? null,
-      discount_value: product.discount_value ?? null,
+function toVariantSaveInput(
+  variant: ProductVariantDetail,
+): VariantSaveInput {
+  const baseUnit = variant.units.find((unit) => unit.is_base);
 
-      tax_rate: product.tax_rate ?? null,
-      tax_inclusive: product.tax_inclusive ?? false,
+  return {
+    id: variant.id,
+    variant_name: variant.variant_name,
+    sku: variant.sku,
+    barcode: variant.barcode,
+    cost_price: variant.cost_price,
+    unit_id: baseUnit?.unit_id ?? variant.unit_id,
 
-      specifications: product.specifications ?? {},
-      weight: product.weight ?? null,
-      dimensions: product.dimensions ?? {},
+    attributes: variant.attributes.map((attribute) => ({
+      attribute_name: attribute.attribute_name,
+      attribute_value: attribute.attribute_value,
+    })),
 
-      warranty_period: product.warranty_period ?? null,
-      expiry_date: product.expiry_date ?? null,
-      notes: product.notes ?? null,
-    })
-    .select(PRODUCT_SELECT)
-    .single();
-
-  if (error) handleDatabaseError(error);
-
-  return data as unknown as CatalogueProducts;
+    additional_units: variant.units
+      .filter((unit) => !unit.is_base)
+      .map((unit) => ({
+        unit_id: unit.unit_id,
+        conversion_factor: unit.conversion_factor,
+        is_sellable: unit.is_sellable,
+        is_purchasable: unit.is_purchasable,
+      })),
+  };
 }
 
 // =====================================================
@@ -407,7 +687,7 @@ export async function createProduct(
 export async function updateProduct(
   productId: string,
   input: unknown,
-): Promise<CatalogueProducts> {
+): Promise<CatalogueProductDetail> {
   const context = await requireShopContext();
 
   const parsed = updateCatalogueProductsSchema.safeParse(input);
@@ -421,28 +701,9 @@ export async function updateProduct(
     );
   }
 
-  const admin = createAdminClient();
-
-  // Verify product belongs to the current shop.
-  const { data: existing, error: existingError } = await admin
-    .from("catalogue_items")
-    .select("id")
-    .eq("shop_id", context.shopId)
-    .eq("id", productId)
-    .eq("item_type", "PRODUCT")
-    .maybeSingle();
-
-  if (existingError) handleDatabaseError(existingError);
-
-  if (!existing) {
-    throw new ProductError(
-      "Product not found.",
-      404,
-      "PRODUCT_NOT_FOUND",
-    );
-  }
-
   const updates = parsed.data;
+
+  const existing = await getProductById(productId);
 
   if (updates.category_id !== undefined) {
     await validateActiveCategory(
@@ -458,18 +719,42 @@ export async function updateProduct(
     );
   }
 
-  const { data, error } = await admin
-    .from("catalogue_items")
-    .update(updates)
-    .eq("shop_id", context.shopId)
-    .eq("id", productId)
-    .eq("item_type", "PRODUCT")
-    .select(PRODUCT_SELECT)
-    .single();
+  // If variants were not submitted, preserve the existing
+  // configuration rather than accidentally archiving variants.
+  const variants: VariantSaveInput[] =
+    updates.variants !== undefined
+      ? updates.variants
+      : existing.variants
+          .filter((variant) => variant.status === "ACTIVE")
+          .map(toVariantSaveInput);
 
-  if (error) handleDatabaseError(error);
+  const { variants: ignoredVariants, ...productUpdates } = updates;
 
-  return data as unknown as CatalogueProducts;
+  const admin = createAdminClient();
+
+  const { data, error } = await admin.rpc(
+    "save_catalogue_product_with_variants",
+    {
+      p_shop_id: context.shopId,
+      p_product: productUpdates,
+      p_variants: variants,
+      p_product_id: productId,
+    },
+  );
+
+  if (error) handleRpcError(error);
+
+  const result = data as unknown as RpcResult;
+
+  if (!result?.product_id) {
+    throw new ProductError(
+      "Product update result could not be retrieved.",
+      500,
+      "PRODUCT_UPDATE_RESULT_ERROR",
+    );
+  }
+
+  return getProductById(result.product_id);
 }
 
 // =====================================================

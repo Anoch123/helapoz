@@ -527,6 +527,8 @@ export interface CatalogueProducts {
   expiry_date: string | null;
   notes: string | null;
 
+  variants?: CatalogueProductVariant[];
+
   status: CatalogueProductsStatus;
   created_at: string;
   updated_at: string;
@@ -579,6 +581,8 @@ export interface CreateCatalogueProductsInput {
   warranty_period?: number | null;
   expiry_date?: string | null;
   notes?: string | null;
+
+  variants: CatalogueProductVariantInput[];
 }
 
 export type UpdateCatalogueProductsInput =
@@ -672,3 +676,63 @@ export type ProductStatusMutations = {
     input: UpdateCatalogueProductsStatusInput,
   ) => Promise<CatalogueProducts>;
 };
+
+export interface CatalogueMeasurementUnit {
+  id: string;
+  shop_id: string | null;
+  code: string;
+  name: string;
+  symbol: string;
+  dimension: string;
+  is_active: boolean;
+}
+
+export interface CatalogueVariantUnitInput {
+  unit_id: string;
+  conversion_factor: number;
+  is_sellable: boolean;
+  is_purchasable: boolean;
+}
+
+export interface CatalogueVariantAttributeInput {
+  attribute_name: string;
+  attribute_value: string;
+}
+
+export interface CatalogueProductVariantInput {
+  id?: string;
+  variant_name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  cost_price?: number | null;
+  unit_id: string;
+  attributes: CatalogueVariantAttributeInput[];
+  additional_units: CatalogueVariantUnitInput[];
+}
+
+export interface CatalogueProductVariant {
+  id: string;
+  shop_id: string;
+  item_id: string;
+  unit_id: string;
+  variant_name: string;
+  sku: string | null;
+  barcode: string | null;
+  cost_price: number | null;
+  is_default: boolean;
+  status: CatalogueProductsStatus;
+  attributes: CatalogueVariantAttributeInput[];
+  units: Array<{
+    id: string;
+    unit_id: string;
+    unit: CatalogueMeasurementUnit;
+    conversion_factor: number;
+    is_base: boolean;
+    is_sellable: boolean;
+    is_purchasable: boolean;
+  }>;
+}
+
+export interface CatalogueProductConfiguration {
+  variants: CatalogueProductVariantInput[];
+}

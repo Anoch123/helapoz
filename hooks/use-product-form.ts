@@ -1,14 +1,21 @@
+
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
 import type {
   CatalogueProducts,
+  CatalogueMeasurementUnit,
+  CatalogueProductVariantInput,
   CreateCatalogueProductsInput,
   UpdateCatalogueProductsInput,
 } from "@/lib/types/helper.type";
+
+import type {
+  ProductVariantFormValue,
+} from "@/components/models/catalogue-products-form-modal";
 
 import {
   createCatalogueProductsSchema,
@@ -55,6 +62,10 @@ interface ProductFormMutations {
     id: string,
     input: UpdateCatalogueProductsInput,
   ) => Promise<CatalogueProducts>;
+
+  getProductById: (id: string) => Promise<CatalogueProducts>;
+
+  measurementUnits: CatalogueMeasurementUnit[];
 }
 
 const INITIAL_FORM: ProductForm = {
@@ -87,6 +98,72 @@ const INITIAL_FORM: ProductForm = {
 function nullableNumber(value: string): number | null {
   if (!value.trim()) return null;
   return Number(value);
+}
+
+function getDefaultUnitId(
+  units: CatalogueMeasurementUnit[],
+): string {
+  return (
+    units.find((unit) => unit.code === "UNIT")?.id ??
+    units.find((unit) => unit.code === "PCS")?.id ??
+    units[0]?.id ??
+    ""
+  );
+}
+
+function createInitialVariants(
+  units: CatalogueMeasurementUnit[],
+): ProductVariantFormValue[] {
+  const unitId = getDefaultUnitId(units);
+
+  if (!unitId) return [];
+
+  return [
+    {
+      variant_name: "Default",
+      sku: null,
+      barcode: null,
+      cost_price: null,
+      unit_id: unitId,
+      attributes: [],
+      additional_units: [],
+    },
+  ];
+}
+
+function mapProductVariants(
+  product: CatalogueProducts,
+): ProductVariantFormValue[] {
+  const activeVariants = (product.variants ?? []).filter(
+    (variant) => variant.status === "ACTIVE",
+  );
+
+  return activeVariants.map((variant) => {
+    const baseUnit = variant.units?.find(
+      (unit) => unit.is_base,
+    );
+
+    return {
+      id: variant.id,
+      variant_name: variant.variant_name,
+      sku: variant.sku,
+      barcode: variant.barcode,
+      cost_price: variant.cost_price,
+      unit_id: baseUnit?.unit_id ?? variant.unit_id,
+      attributes: (variant.attributes ?? []).map((attribute) => ({
+        attribute_name: attribute.attribute_name,
+        attribute_value: attribute.attribute_value,
+      })),
+      additional_units: (variant.units ?? [])
+        .filter((unit) => !unit.is_base)
+        .map((unit) => ({
+          unit_id: unit.unit_id,
+          conversion_factor: Number(unit.conversion_factor),
+          is_sellable: unit.is_sellable,
+          is_purchasable: unit.is_purchasable,
+        })),
+    };
+  });
 }
 
 function parseSpecifications(
@@ -162,6 +239,29 @@ function getProductPayload(form: ProductForm) {
     expiry_date: form.expiry_date || null,
     notes: form.notes.trim() || null,
   };
+}
+
+function getVariantPayload(
+  variants: ProductVariantFormValue[],
+): CatalogueProductVariantInput[] {
+  return variants.map((variant) => ({
+    ...(variant.id ? { id: variant.id } : {}),
+    variant_name: variant.variant_name.trim(),
+    sku: variant.sku?.trim() || null,
+    barcode: variant.barcode?.trim() || null,
+    cost_price: variant.cost_price,
+    unit_id: variant.unit_id,
+    attributes: variant.attributes.map((attribute) => ({
+      attribute_name: attribute.attribute_name.trim(),
+      attribute_value: attribute.attribute_value.trim(),
+    })),
+    additional_units: variant.additional_units.map((unit) => ({
+      unit_id: unit.unit_id,
+      conversion_factor: Number(unit.conversion_factor),
+      is_sellable: unit.is_sellable,
+      is_purchasable: unit.is_purchasable,
+    })),
+  }));
 }
 
 function productToForm(product: CatalogueProducts): ProductForm {
@@ -273,36 +373,94 @@ function getValidationErrors(
 export function useProductForm({
   createProduct,
   updateProduct,
+  getProductById,
+  measurementUnits,
 }: ProductFormMutations) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingProduct, setEditingProduct] =
     useState<CatalogueProducts | null>(null);
+
   const [form, setForm] = useState<ProductForm>({
     ...INITIAL_FORM,
   });
+
+  const [variants, setVariants] = useState<ProductVariantFormValue[]>(
+    [],
+  );
+
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const open = useCallback((product: CatalogueProducts | null) => {
-    setEditingProduct(product);
-    setForm(product ? productToForm(product) : { ...INITIAL_FORM });
+  const [isLoadingProduct, setIsLoadingProduct] = useState(false);
+  const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
+
+  const resetForm = useCallback(() => {
+    setEditingProduct(null);
+    setForm({ ...INITIAL_FORM });
+    setVariants(createInitialVariants(measurementUnits));
+    setErrors({});
+  }, [measurementUnits]);
+
+  const openCreate = useCallback(() => {
+    setEditingProduct(null);
+    setForm({ ...INITIAL_FORM });
+    setVariants(createInitialVariants(measurementUnits));
     setErrors({});
     setIsOpen(true);
-  }, []);
+  }, [measurementUnits]);
+
+  const openEdit = useCallback(
+    async (product: CatalogueProducts) => {
+      setIsLoadingProduct(true);
+      setLoadingProductId(product.id);
+
+      try {
+        const fullProduct = await getProductById(product.id);
+
+        setEditingProduct(fullProduct);
+        setForm(productToForm(fullProduct));
+        setVariants(mapProductVariants(fullProduct));
+        setErrors({});
+        setIsOpen(true);
+      } catch (error) {
+        toast.error(
+          getErrorMessage(error, "Unable to load product details."),
+        );
+      } finally {
+        setIsLoadingProduct(false);
+        setLoadingProductId(null);
+      }
+    },
+    [getProductById],
+  );
+
+  useEffect(() => {
+    if (
+      isOpen &&
+      !editingProduct &&
+      variants.length === 0 &&
+      measurementUnits.length > 0
+    ) {
+      setVariants(createInitialVariants(measurementUnits));
+    }
+  }, [
+    isOpen,
+    editingProduct,
+    variants.length,
+    measurementUnits,
+  ]);
 
   const onOpenChange = useCallback(
     (next: boolean) => {
-      if (isSubmitting) return;
+      if (isSubmitting || isLoadingProduct) return;
 
       setIsOpen(next);
 
       if (!next) {
-        setEditingProduct(null);
-        setForm({ ...INITIAL_FORM });
-        setErrors({});
+        resetForm();
       }
     },
-    [isSubmitting],
+    [isSubmitting, isLoadingProduct, resetForm],
   );
 
   const setField = useCallback(
@@ -348,9 +506,14 @@ export function useProductForm({
         return;
       }
 
+      const completePayload = {
+        ...payload,
+        variants: getVariantPayload(variants),
+      };
+
       if (editingProduct) {
         const validation =
-          updateCatalogueProductsSchema.safeParse(payload);
+          updateCatalogueProductsSchema.safeParse(completePayload);
 
         if (!validation.success) {
           const validationErrors = getValidationErrors(
@@ -380,9 +543,7 @@ export function useProductForm({
           toast.success("Product updated successfully.");
 
           setIsOpen(false);
-          setEditingProduct(null);
-          setForm({ ...INITIAL_FORM });
-          setErrors({});
+          resetForm();
         } catch (error) {
           toast.error(
             getErrorMessage(error, "Unable to update product."),
@@ -395,7 +556,7 @@ export function useProductForm({
       }
 
       const validation =
-        createCatalogueProductsSchema.safeParse(payload);
+        createCatalogueProductsSchema.safeParse(completePayload);
 
       if (!validation.success) {
         const validationErrors = getValidationErrors(
@@ -424,9 +585,7 @@ export function useProductForm({
         toast.success("Product created successfully.");
 
         setIsOpen(false);
-        setEditingProduct(null);
-        setForm({ ...INITIAL_FORM });
-        setErrors({});
+        resetForm();
       } catch (error) {
         toast.error(
           getErrorMessage(error, "Unable to create product."),
@@ -435,19 +594,30 @@ export function useProductForm({
         setIsSubmitting(false);
       }
     },
-    [form, editingProduct, createProduct, updateProduct],
+    [
+      form,
+      variants,
+      editingProduct,
+      createProduct,
+      updateProduct,
+      resetForm,
+    ],
   );
 
   return {
     isOpen,
     editingProduct,
     form,
+    variants,
     errors,
     isSubmitting,
-    openCreate: () => open(null),
-    openEdit: open,
+    isLoadingProduct,
+    openCreate,
+    openEdit,
     onOpenChange,
     setField,
+    setVariants,
     submit,
+    loadingProductId
   };
 }

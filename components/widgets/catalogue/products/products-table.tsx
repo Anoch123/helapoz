@@ -19,6 +19,7 @@ import type { CatalogueProducts } from "@/lib/types/helper.type";
 type ProductsTableProps = {
   products: CatalogueProducts[];
   processingId: string | null;
+  loadingProductId: string | null;
   onEdit: (products: CatalogueProducts) => void;
   onToggleStatus: (products: CatalogueProducts) => void;
 };
@@ -104,7 +105,10 @@ export function ProductsTable({
               </TableCell>
 
               <TableCell className="pr-4 text-right">
-                <ProductsActions products={product} {...handlers} />
+                <ProductsActions
+                  products={product}
+                  {...handlers}
+                />
               </TableCell>
             </TableRow>
           ))}
