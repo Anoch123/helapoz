@@ -21,3 +21,20 @@ export function createAdminClient() {
     },
   });
 }
+
+export async function debugAdminDatabaseRole() {
+  const admin = createAdminClient();
+
+  const { data, error } = await admin.rpc(
+    "debug_inventory_database_role",
+  );
+
+  if (error) {
+    console.error("Admin database role diagnostic failed:", error);
+    throw error;
+  }
+
+  console.log("Admin database role:", data);
+
+  return data;
+}

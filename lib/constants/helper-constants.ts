@@ -1,19 +1,70 @@
-import { AlertCircle, AlertTriangle, ArrowLeftRight, BarChart3, Building2, CalendarX, CheckCircle2, Clock, CreditCard, FolderTreeIcon, KeyRound, LayoutDashboard, LockKeyhole, LogIn, LucideIcon, Mail, MessageCircle, Package, Phone, Printer, Receipt, Settings, ShieldAlert, ShieldQuestion, ShoppingCart, Store, UserCircle, UserRound, UserRoundX, Users, UserX, Wallet, XCircle } from "lucide-react";
-import { CategoryForm, CategoryStatusFilter, BrandStatusFilter, MenuAction, NavigationGroup, SubTone } from "../types/helper.type";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeftRight,
+  BarChart3,
+  Building2,
+  CalendarX,
+  ChartNoAxesCombined,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  CreditCard,
+  FolderTreeIcon,
+  KeyRound,
+  LayoutDashboard,
+  LockKeyhole,
+  LogIn,
+  LucideIcon,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  PackageMinus,
+  PackagePlus,
+  Phone,
+  Printer,
+  Receipt,
+  ReceiptText,
+  Settings,
+  ShieldAlert,
+  ShieldQuestion,
+  ShoppingCart,
+  SlidersHorizontal,
+  Store,
+  UserCircle,
+  UserRound,
+  UserRoundX,
+  Users,
+  UserX,
+  Wallet,
+  Warehouse,
+  XCircle,
+} from "lucide-react";
+import {
+  CategoryForm,
+  CategoryStatusFilter,
+  BrandStatusFilter,
+  MenuAction,
+  NavigationGroup,
+  SubTone,
+} from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
 import { Tags } from "lucide-react";
 
 export const BASICSYSTEMDATA = {
-    'appTitle': 'Helapoz - Pos System',
-    'appName': 'HELAPOZ',
-    'appNameCapitalize': 'Helapoz',
-    'appDescription': 'HELAPOZ is a modern and efficient point-of-sale (POS) system designed to streamline business operations and enhance customer experiences. With its user-friendly interface and powerful features, HELAPOZ empowers businesses to manage sales, inventory, and customer interactions seamlessly.',
-    'appKeywords': 'HELAPOZ, POS, point-of-sale, business management, inventory control, customer engagement, sales tracking, modern POS system, efficient business operations, user-friendly interface',
-    'email': 'support@helapoz.com',
-    'phone': "+94 76 344 3826",
-    'whatsapp': "94770000000",
-    'hours': "Mon–Fri, 9:00 AM – 6:00 PM (GMT+5:30)",
-}
+  appTitle: "Helapoz - Pos System",
+  appName: "HELAPOZ",
+  appNameCapitalize: "Helapoz",
+  appDescription:
+    "HELAPOZ is a modern and efficient point-of-sale (POS) system designed to streamline business operations and enhance customer experiences. With its user-friendly interface and powerful features, HELAPOZ empowers businesses to manage sales, inventory, and customer interactions seamlessly.",
+  appKeywords:
+    "HELAPOZ, POS, point-of-sale, business management, inventory control, customer engagement, sales tracking, modern POS system, efficient business operations, user-friendly interface",
+  email: "support@helapoz.com",
+  phone: "+94 76 344 3826",
+  whatsapp: "94770000000",
+  hours: "Mon–Fri, 9:00 AM – 6:00 PM (GMT+5:30)",
+};
 
 export const navigationItems = [
   {
@@ -47,6 +98,7 @@ export const navigationItems = [
     icon: ShoppingCart,
   },
 ];
+
 
 export const navigationGroups: NavigationGroup[] = [
   {
@@ -97,6 +149,49 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
   {
+    title: "Inventory Management",
+    key: "inventory",
+    collapsible: true,
+    icon: Warehouse,
+    items: [
+      {
+        title: "Inventory Locations",
+        href: "/manage-inventory/locations",
+        icon: MapPin,
+      },
+      {
+        title: "Opening Stock",
+        href: "/manage-inventory/opening-stock",
+        icon: ClipboardList,
+      },
+      {
+        title: "Stock Receipts",
+        href: "/manage-inventory/receipts",
+        icon: PackagePlus,
+      },
+      {
+        title: "Stock Issues",
+        href: "/manage-inventory/issues",
+        icon: PackageMinus,
+      },
+      {
+        title: "Stock Adjustments",
+        href: "/manage-inventory/adjustments",
+        icon: SlidersHorizontal,
+      },
+      {
+        title: "Stock Transfers",
+        href: "/manage-inventory/transfers",
+        icon: ArrowLeftRight,
+      },
+      {
+        title: "Inventory Reports",
+        href: "/manage-inventory/reports",
+        icon: ChartNoAxesCombined,
+      },
+    ],
+  },
+  {
     title: "Sales & Transactions",
     key: "sales",
     collapsible: true,
@@ -107,9 +202,15 @@ export const navigationGroups: NavigationGroup[] = [
         href: "/sales",
         icon: ShoppingCart,
       },
+      {
+        title: "Invoices",
+        href: "/invoices",
+        icon: ReceiptText,
+      },
     ],
   },
 ];
+
 
 export const channels = [
   {
@@ -179,7 +280,7 @@ export const inputGroupClass =
   "h-12 rounded-xl has-[[data-slot=input-group-control]:focus-visible]:border-indigo-500 has-[[data-slot=input-group-control]:focus-visible]:ring-4 has-[[data-slot=input-group-control]:focus-visible]:ring-indigo-500/15";
 
 export const iconBtn =
-    "relative flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground";
+  "relative flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
 export const notifications = [
   // { id: 1, title: "Low stock: Milk packet 1L", meta: "4 left · 5 min ago", tone: "bg-amber-500" },
@@ -188,63 +289,62 @@ export const notifications = [
 ];
 
 export const shiftActions: MenuAction[] = [
-    { label: "Cash in / out", icon: Wallet, onSelect: () => {} },
-    { label: "Print last receipt", icon: Printer, onSelect: () => {} },
-    { label: "Shift summary", icon: Receipt, href: "/dashboard/shifts" },
-  ];
+  { label: "Cash in / out", icon: Wallet, onSelect: () => {} },
+  { label: "Print last receipt", icon: Printer, onSelect: () => {} },
+  { label: "Shift summary", icon: Receipt, href: "/dashboard/shifts" },
+];
 
 export const accountActions: MenuAction[] = [
-    { label: "My profile", icon: UserCircle, href: "/helapoz-profile" },
-    { label: "Settings", icon: Settings, href: "/helapoz-settings" },
-    { label: "Switch cashier", icon: ArrowLeftRight, onSelect: () => {} },
-    { label: "Lock screen", icon: LockKeyhole, onSelect: () => {} },
-  ];
-  
-export const toneClasses: Record<Tone, string> = {
-    success:
-      "bg-emerald-500/10 text-emerald-400 ring-emerald-500/25 dark:text-emerald-400",
-    info: "bg-indigo-500/10 text-indigo-700 ring-indigo-500/25 dark:text-indigo-300",
-    warning:
-      "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-400",
-    danger: "bg-red-500/10 text-red-700 ring-red-500/25 dark:text-red-400",
-    neutral: "bg-muted text-muted-foreground ring-border",
-  };
-  
-export const dotClasses: Record<Tone, string> = {
-    success: "bg-emerald-500",
-    info: "bg-indigo-500",
-    warning: "bg-amber-500",
-    danger: "bg-red-500",
-    neutral: "bg-muted-foreground",
-  };
-  
-export const statusTone = (status?: string | null): Tone => {
-    switch ((status ?? "").toLowerCase()) {
-      case "active":
-        return "success";
-      case "trialing":
-      case "trial":
-        return "info";
-      case "past_due":
-      case "pending":
-      case "invited":
-        return "warning";
-      case "canceled":
-      case "cancelled":
-      case "expired":
-      case "suspended":
-      case "inactive":
-        return "danger";
-      default:
-        return "neutral";
-    }
-  };
+  { label: "My profile", icon: UserCircle, href: "/helapoz-profile" },
+  { label: "Settings", icon: Settings, href: "/helapoz-settings" },
+  { label: "Switch cashier", icon: ArrowLeftRight, onSelect: () => {} },
+  { label: "Lock screen", icon: LockKeyhole, onSelect: () => {} },
+];
 
-  export const accessMessages: Record<string, AccessMessage> = {
+export const toneClasses: Record<Tone, string> = {
+  success:
+    "bg-emerald-500/10 text-emerald-400 ring-emerald-500/25 dark:text-emerald-400",
+  info: "bg-indigo-500/10 text-indigo-700 ring-indigo-500/25 dark:text-indigo-300",
+  warning:
+    "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-400",
+  danger: "bg-red-500/10 text-red-700 ring-red-500/25 dark:text-red-400",
+  neutral: "bg-muted text-muted-foreground ring-border",
+};
+
+export const dotClasses: Record<Tone, string> = {
+  success: "bg-emerald-500",
+  info: "bg-indigo-500",
+  warning: "bg-amber-500",
+  danger: "bg-red-500",
+  neutral: "bg-muted-foreground",
+};
+
+export const statusTone = (status?: string | null): Tone => {
+  switch ((status ?? "").toLowerCase()) {
+    case "active":
+      return "success";
+    case "trialing":
+    case "trial":
+      return "info";
+    case "past_due":
+    case "pending":
+    case "invited":
+      return "warning";
+    case "canceled":
+    case "cancelled":
+    case "expired":
+    case "suspended":
+    case "inactive":
+      return "danger";
+    default:
+      return "neutral";
+  }
+};
+
+export const accessMessages: Record<string, AccessMessage> = {
   SHOP_SESSION_CHECK_FAILED: {
     title: "Unable to Verify Your Session",
-    description:
-      "We couldn't verify your shop session right now.",
+    description: "We couldn't verify your shop session right now.",
     action:
       "Please try logging in again. If this continues, contact Helapoz support.",
     icon: ShieldAlert,
@@ -254,15 +354,13 @@ export const statusTone = (status?: string | null): Tone => {
     title: "Shop Unavailable",
     description:
       "Your shop is currently unavailable. Access to the POS system has been restricted.",
-    action:
-      "Please contact Helapoz support for assistance.",
+    action: "Please contact Helapoz support for assistance.",
     icon: Building2,
   },
 
   SHOP_LOOKUP_FAILED: {
     title: "Unable to Verify Shop",
-    description:
-      "We couldn't verify your shop information right now.",
+    description: "We couldn't verify your shop information right now.",
     action:
       "Please try again later. Contact Helapoz support if the issue continues.",
     icon: AlertCircle,
@@ -270,17 +368,14 @@ export const statusTone = (status?: string | null): Tone => {
 
   MEMBERSHIP_INACTIVE: {
     title: "Account Access Restricted",
-    description:
-      "Your membership in this shop is inactive or unavailable.",
-    action:
-      "Please contact your Shop Admin or Helapoz support.",
+    description: "Your membership in this shop is inactive or unavailable.",
+    action: "Please contact your Shop Admin or Helapoz support.",
     icon: UserRoundX,
   },
 
   MEMBERSHIP_LOOKUP_FAILED: {
     title: "Unable to Verify Membership",
-    description:
-      "We couldn't verify your shop membership right now.",
+    description: "We couldn't verify your shop membership right now.",
     action:
       "Please try again later. Contact Helapoz support if the issue continues.",
     icon: AlertCircle,
@@ -288,10 +383,8 @@ export const statusTone = (status?: string | null): Tone => {
 
   INVALID_MEMBERSHIP_ROLE: {
     title: "Account Configuration Error",
-    description:
-      "Your account has an invalid shop membership role.",
-    action:
-      "Please contact Helapoz support to resolve this issue.",
+    description: "Your account has an invalid shop membership role.",
+    action: "Please contact Helapoz support to resolve this issue.",
     icon: ShieldAlert,
   },
 
@@ -299,8 +392,7 @@ export const statusTone = (status?: string | null): Tone => {
     title: "Subscription Expired",
     description:
       "Your shop subscription has expired. Access to Helapoz POS is currently unavailable.",
-    action:
-      "Please contact Helapoz support to renew your subscription.",
+    action: "Please contact Helapoz support to renew your subscription.",
     icon: CalendarX,
   },
 
@@ -317,8 +409,7 @@ export const statusTone = (status?: string | null): Tone => {
     title: "Subscription Suspended",
     description:
       "Your shop subscription has been suspended. POS access is temporarily unavailable.",
-    action:
-      "Please contact Helapoz support for assistance.",
+    action: "Please contact Helapoz support for assistance.",
     icon: ShieldAlert,
   },
 
@@ -333,42 +424,36 @@ export const statusTone = (status?: string | null): Tone => {
 
   NO_SUBSCRIPTION: {
     title: "No Active Subscription",
-    description:
-      "We couldn't find a subscription associated with your shop.",
-    action:
-      "Please contact Helapoz support to set up your subscription.",
+    description: "We couldn't find a subscription associated with your shop.",
+    action: "Please contact Helapoz support to set up your subscription.",
     icon: CreditCard,
   },
 
   SUBSCRIPTION_CHECK_FAILED: {
     title: "Unable to Verify Subscription",
-    description:
-      "We couldn't verify your subscription status right now.",
+    description: "We couldn't verify your subscription status right now.",
     action:
       "Please try again later. Contact Helapoz support if the issue continues.",
     icon: AlertCircle,
   },
 
-
   // login required codes
   UNAUTHENTICATED: {
     title: "Sign In to Continue",
-    description:
-      "You're not signed in, or your session has expired.",
+    description: "You're not signed in, or your session has expired.",
     action:
       "Please sign in again to open your shop. Contact Helapoz support if you keep being signed out.",
     icon: LogIn,
   },
- 
+
   SHOP_SESSION_MISSING: {
     title: "No Shop Selected",
-    description:
-      "We couldn't find an active shop session for your account.",
+    description: "We couldn't find an active shop session for your account.",
     action:
       "Please sign in again and choose your shop. Contact Helapoz support if the shop doesn't appear.",
     icon: Store,
   },
- 
+
   INVALID_SHOP_SESSION: {
     title: "Session No Longer Valid",
     description:
@@ -377,7 +462,7 @@ export const statusTone = (status?: string | null): Tone => {
       "Please sign in again to start a new session. Contact Helapoz support if this keeps happening.",
     icon: ShieldAlert,
   },
- 
+
   SESSION_USER_MISMATCH: {
     title: "Account Mismatch",
     description:
@@ -390,14 +475,15 @@ export const statusTone = (status?: string | null): Tone => {
 
 export const fallbackMessage: AccessMessage = {
   title: "Access Restricted",
-  description:
-    "Your account cannot currently access the Helapoz POS system.",
-  action:
-    "Please contact Helapoz support for assistance.",
+  description: "Your account cannot currently access the Helapoz POS system.",
+  action: "Please contact Helapoz support for assistance.",
   icon: ShieldAlert,
 };
 
-export const toneStyles: Record<Tone, { icon: string; iconWrap: string; badge: string }> = {
+export const toneStyles: Record<
+  Tone,
+  { icon: string; iconWrap: string; badge: string }
+> = {
   danger: {
     icon: "text-red-600",
     iconWrap: "bg-red-500/10",
@@ -475,11 +561,27 @@ export const ACCESS_RESTRICTED_CODES = [
 ];
 
 export const STRENGTH_LEVELS = [
-  { label: "Too weak", bar: "bg-destructive", pill: "bg-destructive/10 text-destructive" },
-  { label: "Weak", bar: "bg-destructive", pill: "bg-destructive/10 text-destructive" },
-  { label: "Fair", bar: "bg-amber-500", pill: "bg-amber-500/10 text-amber-600" },
+  {
+    label: "Too weak",
+    bar: "bg-destructive",
+    pill: "bg-destructive/10 text-destructive",
+  },
+  {
+    label: "Weak",
+    bar: "bg-destructive",
+    pill: "bg-destructive/10 text-destructive",
+  },
+  {
+    label: "Fair",
+    bar: "bg-amber-500",
+    pill: "bg-amber-500/10 text-amber-600",
+  },
   { label: "Good", bar: "bg-lime-500", pill: "bg-lime-500/10 text-lime-600" },
-  { label: "Strong", bar: "bg-emerald-500", pill: "bg-emerald-500/10 text-emerald-600" },
+  {
+    label: "Strong",
+    bar: "bg-emerald-500",
+    pill: "bg-emerald-500/10 text-emerald-600",
+  },
 ] as const;
 
 export const EMPTY_CATEGORY_FORM: CategoryForm = {

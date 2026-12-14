@@ -38,6 +38,7 @@ export type ShopContext = {
   membership: {
     id: string;
     role: "SHOP_ADMIN" | "SHOP_USER";
+    activeInventoryLocationId: string | null;
   };
 
   subscription: {
@@ -47,7 +48,6 @@ export type ShopContext = {
 
 export async function requireShopContext(): Promise<ShopContext> {
   try {
-    // 1. Verify the authenticated Supabase user.
     const supabase = await createClient();
 
     const {
@@ -63,7 +63,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 2. Read the opaque shop session cookie.
     const cookieStore = await cookies();
 
     const sessionToken = cookieStore.get(
@@ -78,7 +77,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 3. Validate the session against the database.
     let session;
 
     try {
@@ -99,7 +97,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 4. Ensure the session belongs to the authenticated user.
     if (session.userId !== user.id) {
       throw new ShopContextError(
         "Shop session does not match the authenticated user.",
@@ -108,10 +105,8 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 5. Create the trusted server-side database client.
     const admin = createAdminClient();
 
-    // 6. Verify that the shop is still active.
     const { data: shop, error: shopError } = await admin
       .from("shops")
       .select("id, shop_code, name, business_type, status")
@@ -136,10 +131,11 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 7. Verify that the user's membership is still active.
     const { data: membership, error: membershipError } = await admin
       .from("shop_memberships")
-      .select("id, role, status")
+      .select(
+        "id, role, status, active_inventory_location_id"
+      )
       .eq("shop_id", shop.id)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -162,7 +158,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 8. Validate the membership role.
     if (
       membership.role !== "SHOP_ADMIN" &&
       membership.role !== "SHOP_USER"
@@ -174,7 +169,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 9. Recheck subscription access.
     const subscriptionAccess = await checkShopSubscriptionAccess(
       shop.id
     );
@@ -198,7 +192,6 @@ export async function requireShopContext(): Promise<ShopContext> {
       );
     }
 
-    // 10. Return only server-verified context.
     return {
       userId: user.id,
       shopId: shop.id,
@@ -213,6 +206,8 @@ export async function requireShopContext(): Promise<ShopContext> {
       membership: {
         id: membership.id,
         role: membership.role,
+        activeInventoryLocationId:
+          membership.active_inventory_location_id ?? null,
       },
 
       subscription: {
@@ -223,12 +218,10 @@ export async function requireShopContext(): Promise<ShopContext> {
       },
     };
   } catch (error) {
-    // Preserve expected authorization errors.
     if (error instanceof ShopContextError) {
       throw error;
     }
 
-    // Do not expose unexpected internal errors to API consumers.
     console.error("Unexpected shop context authorization failure.");
 
     throw new ShopContextError(

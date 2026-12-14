@@ -8,8 +8,6 @@ import {
 
 import { getActivePermissions } from "@/lib/services/permission.service";
 
-// export const dynamic = "force-dynamic";
-
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
   Pragma: "no-cache",

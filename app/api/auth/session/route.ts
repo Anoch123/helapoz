@@ -26,6 +26,8 @@ export async function GET() {
       return response;
     }
 
+    console.log("dsfsdfuysdfusffd");
+
     return NextResponse.json(
       {
         success: true,

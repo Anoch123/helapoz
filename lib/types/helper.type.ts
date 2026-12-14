@@ -372,6 +372,17 @@ export type ShopPermissionDetails = {
   category: string;
 };
 
+export type InventoryLocation = {
+  id: string;
+  locationCode: string;
+  name: string;
+  description: string | null;
+  locationType: "WAREHOUSE" | "STORE" | "BRANCH" | "OTHER";
+  status: "ACTIVE";
+  isDefault: boolean;
+  allowNegativeStock: boolean;
+};
+
 export type CurrentUser = {
   id: string;
   email: string;
@@ -383,6 +394,7 @@ export type CurrentUser = {
   membershipStatus: ShopMembershipStatus;
   membershipCreatedAt: string;
   membershipUpdatedAt: string;
+  activeInventoryLocation: InventoryLocation | null;
 
   isShopAdmin: boolean;
   isShopUser: boolean;

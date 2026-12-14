@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -5,6 +6,7 @@ import { requireShopContext } from "@/lib/services/require-shop-context.service"
 
 import type {
   CurrentUser,
+  InventoryLocation,
   ShopPermissionDetails,
   ShopRole,
 } from "@/lib/types/helper.type";
@@ -22,6 +24,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     permissionsResult,
     shopResult,
     subscriptionResult,
+    inventoryLocationsResult,
   ] = await Promise.all([
     admin
       .from("shop_memberships")
@@ -32,6 +35,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
           phone,
           role,
           status,
+          active_inventory_location_id,
           created_at,
           updated_at
         `
@@ -102,6 +106,26 @@ export async function getCurrentUser(): Promise<CurrentUser> {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+
+    // Retrieve active inventory locations for this shop.
+    admin
+      .from("inventory_locations")
+      .select(
+        `
+          id,
+          location_code,
+          name,
+          description,
+          location_type,
+          status,
+          is_default,
+          allow_negative_stock
+        `
+      )
+      .eq("shop_id", context.shopId)
+      .eq("status", "ACTIVE")
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true }),
   ]);
 
   // 3. Validate the returned records.
@@ -125,12 +149,46 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     throw new Error("CURRENT_USER_SUBSCRIPTION_LOOKUP_FAILED");
   }
 
+  if (inventoryLocationsResult.error) {
+  console.error(
+    "[getCurrentUser] Inventory locations lookup failed:",
+    inventoryLocationsResult.error
+  );
+
+  throw new Error(
+    "CURRENT_USER_INVENTORY_LOCATIONS_LOOKUP_FAILED"
+  );
+}
+
   const membership = membershipResult.data;
   const shop = shopResult.data;
   const subscription = subscriptionResult.data;
   const activePermissions = permissionsResult.data ?? [];
 
-  // 4. Retrieve the subscription plan.
+  // 4. Resolve the active inventory location.
+  const activeLocations = inventoryLocationsResult.data ?? [];
+
+  const selectedLocation =
+    activeLocations.find(
+      (location) =>
+        location.id === membership.active_inventory_location_id
+    ) ?? activeLocations[0] ?? null;
+
+  const activeInventoryLocation: InventoryLocation | null =
+    selectedLocation
+      ? {
+          id: selectedLocation.id,
+          locationCode: selectedLocation.location_code,
+          name: selectedLocation.name,
+          description: selectedLocation.description,
+          locationType: selectedLocation.location_type,
+          status: selectedLocation.status,
+          isDefault: selectedLocation.is_default,
+          allowNegativeStock: selectedLocation.allow_negative_stock,
+        }
+      : null;
+
+  // 5. Retrieve the subscription plan.
   const { data: plan, error: planError } = await admin
     .from("subscription_plans")
     .select(
@@ -153,7 +211,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     throw new Error("CURRENT_USER_SUBSCRIPTION_PLAN_LOOKUP_FAILED");
   }
 
-  // 5. Validate the membership role.
+  // 6. Validate the membership role.
   if (
     membership.role !== "SHOP_ADMIN" &&
     membership.role !== "SHOP_USER"
@@ -163,7 +221,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 
   const role: ShopRole = membership.role;
 
-  // 6. Resolve the user's permissions.
+  // 7. Resolve the user's permissions.
   let permissionDetails: ShopPermissionDetails[];
 
   if (role === "SHOP_ADMIN") {
@@ -202,7 +260,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
       }));
   }
 
-  // 7. Return the centralized current-user data.
+  // 8. Return the centralized current-user data.
   return {
     id: context.userId,
     email: authResult.data.user.email ?? "",
@@ -214,6 +272,8 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     membershipStatus: membership.status,
     membershipCreatedAt: membership.created_at,
     membershipUpdatedAt: membership.updated_at,
+
+    activeInventoryLocation,
 
     isShopAdmin: role === "SHOP_ADMIN",
     isShopUser: role === "SHOP_USER",

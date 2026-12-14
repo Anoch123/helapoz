@@ -1,0 +1,55 @@
+
+import { NextRequest, NextResponse } from "next/server";
+
+import { validateCsrfRequest } from "@/lib/services/csrf.service";
+
+import { archiveInventoryLocation } from "@/lib/services/inventory-location.service";
+
+import {
+  handleRouteError,
+  NO_STORE_HEADERS,
+} from "@/lib/utils/api-error-handler";
+
+type RouteContext = {
+  params: Promise<{
+    locationId: string;
+  }>;
+};
+
+export async function POST(
+  request: NextRequest,
+  { params }: RouteContext,
+) {
+  try {
+    const csrfError = validateCsrfRequest(request);
+
+    if (csrfError) {
+      csrfError.headers.set(
+        "Cache-Control",
+        NO_STORE_HEADERS["Cache-Control"],
+      );
+      csrfError.headers.set("Pragma", "no-cache");
+      csrfError.headers.set("Expires", "0");
+
+      return csrfError;
+    }
+
+    const { locationId } = await params;
+
+    const data = await archiveInventoryLocation(locationId);
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Inventory location archived successfully.",
+        data,
+      },
+      {
+        status: 200,
+        headers: NO_STORE_HEADERS,
+      },
+    );
+  } catch (error) {
+    return handleRouteError(error);
+  }
+}

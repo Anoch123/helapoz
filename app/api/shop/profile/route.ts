@@ -4,8 +4,6 @@ import { NextResponse } from "next/server";
 import { getMyShopProfile } from "@/lib/services/shop-profile.service";
 import { ShopContextError } from "@/lib/services/require-shop-context.service";
 
-// export const dynamic = "force-dynamic";
-
 export async function GET() {
   try {
     const result = await getMyShopProfile();
