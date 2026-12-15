@@ -1,27 +1,45 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
 
 import { useStockIssue } from "@/hooks/use-stock-issue";
 
-function isValidQuantity(value: string) {
-  if (!/^\d{1,14}(\.\d{1,4})?$/.test(value)) {
-    return false;
-  }
+import VariantPicker from "@/components/widgets/inventory-management/stock-adjustment/components/variant-picker";
 
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0;
-}
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
-function formatNumber(value: number) {
-  if (!Number.isFinite(value)) return "0";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4,
-  });
-}
+import { PageSkeleton } from "@/components/widgets/layouts/page-skeleton";
+
+import {
+  IconSVG,
+  PageContainer,
+  PageHeader,
+  Step,
+} from "@/components/widgets/layouts/page-kit";
+
+import { SlidersHorizontal } from "lucide-react";
+
+import {
+  formatNumber,
+  isValidQuantityDelta,
+} from "@/lib/utils/helper-functions";
+import StockIssueConfirmDialog from "@/components/models/stock-issue-confirm-dialog";
+import { Can } from "@/components/widgets/auth/access-control";
+
+const INVENTORY_ISSUES_PERMISSIONS = {
+  VIEW: "inventory.issue.view",
+  ISSUE_STOCK: "inventory.issue.manage",
+} as const;
 
 const ISSUE_REASONS = [
   {
@@ -83,103 +101,6 @@ const ISSUE_REASONS = [
   },
 ];
 
-/* -------------------------------------------------------------------------- */
-/* Shared bits                                                                */
-/* -------------------------------------------------------------------------- */
-
-function Icon({
-  children,
-  className = "size-4",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {children}
-    </svg>
-  );
-}
-
-function Banner({
-  tone,
-  children,
-}: {
-  tone: "error" | "success";
-  children: ReactNode;
-}) {
-  const styles =
-    tone === "error"
-      ? "border-destructive/30 bg-destructive/5 text-destructive"
-      : "border-emerald-600/25 bg-emerald-600/5 text-emerald-700 dark:text-emerald-400";
-
-  return (
-    <div
-      role={tone === "error" ? "alert" : "status"}
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${styles}`}
-    >
-      <Icon className="mt-0.5 size-4 shrink-0">
-        <circle cx="12" cy="12" r="9" />
-        {tone === "error" ? (
-          <path d="M12 8v5M12 16.5v.01" />
-        ) : (
-          <path d="m8.5 12.5 2.5 2.5 4.5-5" />
-        )}
-      </Icon>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  );
-}
-
-function Step({
-  number,
-  title,
-  hint,
-  isLast = false,
-  children,
-}: {
-  number: number;
-  title: string;
-  hint?: string;
-  isLast?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex gap-4">
-      <div className="flex flex-col items-center">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
-          {number}
-        </span>
-        {!isLast && (
-          <span aria-hidden="true" className="mt-2 w-px flex-1 bg-border" />
-        )}
-      </div>
-
-      <div className={`min-w-0 flex-1 ${isLast ? "" : "pb-8"}`}>
-        <h2 className="font-semibold leading-8">{title}</h2>
-        {hint && <p className="-mt-1 text-sm text-muted-foreground">{hint}</p>}
-        <div className="mt-3">{children}</div>
-      </div>
-    </section>
-  );
-}
-
-const inputClass =
-  "w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 disabled:cursor-not-allowed disabled:bg-muted/40 disabled:opacity-60 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/20";
-
-/* -------------------------------------------------------------------------- */
-/* Page                                                                       */
-/* -------------------------------------------------------------------------- */
-
 export default function StockIssuesPage() {
   const {
     location,
@@ -188,10 +109,12 @@ export default function StockIssuesPage() {
     submitting,
     error,
     successMessage,
-    createIssue,
+    confirmOpen,
+    setConfirmOpen,
+    handleSubmit: submitIssueForm,
+    handleConfirm,
   } = useStockIssue();
 
-  const [search, setSearch] = useState("");
   const [variantId, setVariantId] = useState("");
   const [unitId, setUnitId] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -200,22 +123,15 @@ export default function StockIssuesPage() {
   const [notes, setNotes] = useState("");
 
   const availableVariants = useMemo(
-    () => variants.filter((variant) => variant.canIssue),
+    () =>
+      variants
+        .filter((variant) => variant.canIssue)
+        .map((variant) => ({
+          ...variant,
+          baseUnit: variant.units.find((unit) => unit.isBase) ?? null,
+        })),
     [variants],
   );
-
-  const filteredVariants = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    if (!term) return availableVariants;
-
-    return availableVariants.filter(
-      (variant) =>
-        variant.itemName.toLowerCase().includes(term) ||
-        variant.variantName.toLowerCase().includes(term) ||
-        (variant.sku ?? "").toLowerCase().includes(term),
-    );
-  }, [availableVariants, search]);
 
   const selectedVariant = useMemo(
     () => variants.find((variant) => variant.id === variantId),
@@ -236,7 +152,7 @@ export default function StockIssuesPage() {
     (reason) => reason.value === referenceType,
   );
 
-  const quantityIsValid = isValidQuantity(quantity);
+  const quantityIsValid = isValidQuantityDelta(quantity);
   const quantityHasError = quantity.trim() !== "" && !quantityIsValid;
 
   const baseEquivalent =
@@ -245,7 +161,11 @@ export default function StockIssuesPage() {
       : null;
 
   const canSubmit =
-    !submitting && !!variantId && !!unitId && quantityIsValid && !!referenceType;
+    !submitting &&
+    !!variantId &&
+    !!unitId &&
+    quantityIsValid &&
+    !!referenceType;
 
   function handleVariantChange(value: string) {
     setVariantId(value);
@@ -255,19 +175,12 @@ export default function StockIssuesPage() {
     setUnitId(nextVariant?.units[0]?.id ?? "");
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    submitIssueForm(event, canSubmit);
+  }
 
-    if (
-      !variantId ||
-      !unitId ||
-      !isValidQuantity(quantity) ||
-      !referenceType
-    ) {
-      return;
-    }
-
-    const result = await createIssue({
+  async function handleConfirmIssue() {
+    const result = await handleConfirm({
       variantId,
       unitId,
       quantity: quantity.trim(),
@@ -284,49 +197,50 @@ export default function StockIssuesPage() {
   }
 
   if (loading) {
-    return (
-      <div
-        className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8"
-        aria-busy="true"
-      >
-        <div className="h-9 w-56 animate-pulse rounded-md bg-muted" />
-        <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-          <div className="h-96 animate-pulse rounded-xl border bg-muted/40" />
-          <div className="h-64 animate-pulse rounded-xl border bg-muted/40" />
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
-      {/* HEADER */}
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Stock issues
-        </h1>
-        <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-          Record stock that leaves your active inventory location without a
-          sale, such as damage, loss or samples.
-        </p>
-      </header>
+    <PageContainer>
+      <PageHeader
+        icon={SlidersHorizontal}
+        title="Stock issues"
+        description="Record stock that leaves your active inventory location without a sale, such as damage, loss or samples."
+      />
 
-      {error && <Banner tone="error">{error}</Banner>}
-      {successMessage && <Banner tone="success">{successMessage}</Banner>}
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          {error}
+        </div>
+      )}
+
+      {successMessage && (
+        <div
+          role="status"
+          className="mb-5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          {successMessage}
+        </div>
+      )}
 
       {availableVariants.length === 0 ? (
         <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center">
           <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <Icon className="size-6">
+            <IconSVG className="size-6">
               <path d="M21 8 12 3 3 8l9 5 9-5Z" />
               <path d="M3 8v8l9 5 9-5V8" />
               <path d="M12 13v8" />
-            </Icon>
+            </IconSVG>
           </div>
+
           <p className="mt-4 font-medium">No products to issue yet</p>
+
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Only products with sellable units can be issued. Add a sellable
-            unit to a product and it will appear here.
+            Only products with sellable units can be issued. Add a sellable unit
+            to a product and it will appear here.
           </p>
         </div>
       ) : (
@@ -340,80 +254,16 @@ export default function StockIssuesPage() {
             <Step
               number={1}
               title="Choose a product"
-              hint="Search by product name, variant or SKU."
+              hint="Open the list and search by name, variant or SKU."
             >
-              <div className="relative">
-                <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </Icon>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search products..."
-                  aria-label="Search products"
-                  className={`${inputClass} pl-9`}
+              <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+                <VariantPicker
+                  variants={availableVariants}
+                  value={variantId}
+                  disabled={submitting}
+                  onChange={handleVariantChange}
                 />
-              </div>
-
-              <div
-                role="listbox"
-                aria-label="Products"
-                className="mt-3 max-h-64 divide-y overflow-y-auto rounded-lg border"
-              >
-                {filteredVariants.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    No products match your search.
-                  </p>
-                ) : (
-                  filteredVariants.map((variant) => {
-                    const selected = variant.id === variantId;
-
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        onClick={() => handleVariantChange(variant.id)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
-                          selected ? "bg-emerald-500/10" : "hover:bg-muted/50"
-                        }`}
-                      >
-                        <span
-                          className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                            selected
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-muted-foreground/30"
-                          }`}
-                        >
-                          {selected && (
-                            <Icon className="size-3">
-                              <path d="m5 12.5 4.5 4.5L19 7.5" />
-                            </Icon>
-                          )}
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">
-                            {variant.itemName}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {variant.variantName}
-                          </span>
-                        </span>
-
-                        {variant.sku && (
-                          <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                            {variant.sku}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+              </Can>
             </Step>
 
             {/* 2. UNIT + QUANTITY */}
@@ -424,43 +274,39 @@ export default function StockIssuesPage() {
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="issue-unit" className="text-sm font-medium">
-                    Issue unit
-                  </label>
+                  <Label htmlFor="issue-unit">Issue unit</Label>
 
-                  <select
-                    id="issue-unit"
+                  <Select
                     value={unitId}
-                    onChange={(event) => setUnitId(event.target.value)}
-                    required
-                    disabled={!selectedVariant}
-                    className={inputClass}
+                    onValueChange={(value) => setUnitId(value ?? "")}
+                    disabled={!selectedVariant || submitting}
                   >
-                    <option value="">
-                      {selectedVariant
-                        ? "Select unit"
-                        : "Choose a product first"}
-                    </option>
+                    <SelectTrigger id="issue-unit">
+                      <SelectValue
+                        placeholder={
+                          selectedVariant
+                            ? "Select unit"
+                            : "Choose a product first"
+                        }
+                      />
+                    </SelectTrigger>
 
-                    {selectedVariant?.units.map((unit) => (
-                      <option key={unit.id} value={unit.id}>
-                        {unit.name} ({unit.symbol})
-                        {unit.isBase ? " — base unit" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectContent>
+                      {selectedVariant?.units.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>
+                          {unit.name} ({unit.symbol})
+                          {unit.isBase ? " — base unit" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="issue-quantity"
-                    className="text-sm font-medium"
-                  >
-                    Issue quantity
-                  </label>
+                  <Label htmlFor="issue-quantity">Issue quantity</Label>
 
                   <div className="relative">
-                    <input
+                    <Input
                       id="issue-quantity"
                       type="text"
                       inputMode="decimal"
@@ -468,12 +314,13 @@ export default function StockIssuesPage() {
                       onChange={(event) => setQuantity(event.target.value)}
                       required
                       maxLength={19}
-                      disabled={!selectedUnit}
+                      disabled={!selectedUnit || submitting}
                       placeholder="0"
                       aria-invalid={quantityHasError}
                       aria-describedby="issue-quantity-help"
-                      className={`${inputClass} ${selectedUnit ? "pr-14" : ""}`}
+                      className={selectedUnit ? "pr-14" : ""}
                     />
+
                     {selectedUnit && (
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
                         {selectedUnit.symbol}
@@ -491,10 +338,11 @@ export default function StockIssuesPage() {
                     : "text-muted-foreground"
                 }`}
               >
-                <Icon className="mt-px size-3.5 shrink-0">
+                <IconSVG className="mt-px size-3.5 shrink-0">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 11v5M12 7.5v.01" />
-                </Icon>
+                </IconSVG>
+
                 {quantityHasError
                   ? "Enter a number greater than 0, with up to 14 digits and 4 decimal places."
                   : selectedUnit
@@ -525,12 +373,13 @@ export default function StockIssuesPage() {
                       type="button"
                       role="radio"
                       aria-checked={selected}
+                      disabled={submitting}
                       onClick={() => setReferenceType(reason.value)}
                       className={`flex items-center gap-3 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                         selected
                           ? "border-emerald-600 bg-emerald-500/10 ring-1 ring-emerald-600/30"
                           : "hover:bg-muted/50"
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-50`}
                     >
                       <span
                         className={`flex size-9 shrink-0 items-center justify-center rounded-md ${
@@ -539,13 +388,14 @@ export default function StockIssuesPage() {
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        <Icon className="size-[18px]">{reason.icon}</Icon>
+                        <IconSVG className="size-[18px]">{reason.icon}</IconSVG>
                       </span>
 
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">
                           {reason.label}
                         </span>
+
                         <span className="block truncate text-xs text-muted-foreground">
                           {reason.hint}
                         </span>
@@ -564,37 +414,33 @@ export default function StockIssuesPage() {
               isLast
             >
               <div className="space-y-1.5">
-                <label
-                  htmlFor="issue-reference-id"
-                  className="text-sm font-medium"
-                >
-                  Reference ID
-                </label>
+                <Label htmlFor="issue-reference-id">Reference ID</Label>
 
-                <input
+                <Input
                   id="issue-reference-id"
                   value={referenceId}
                   onChange={(event) => setReferenceId(event.target.value)}
                   maxLength={36}
+                  disabled={submitting}
                   placeholder="UUID"
-                  className={`${inputClass} font-mono`}
+                  className="font-mono"
                 />
               </div>
 
               <div className="mt-4 space-y-1.5">
-                <label htmlFor="issue-notes" className="text-sm font-medium">
-                  Notes
-                </label>
+                <Label htmlFor="issue-notes">Notes</Label>
 
-                <textarea
+                <Textarea
                   id="issue-notes"
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
                   rows={3}
                   maxLength={1000}
+                  disabled={submitting}
                   placeholder="e.g. Boxes crushed during delivery"
-                  className={`${inputClass} resize-none`}
+                  className="resize-none"
                 />
+
                 <p className="text-right text-xs tabular-nums text-muted-foreground">
                   {notes.length}/1000
                 </p>
@@ -606,24 +452,26 @@ export default function StockIssuesPage() {
                 The issued quantity is removed from stock at this location.
               </p>
 
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? (
-                  "Processing..."
-                ) : (
-                  <>
-                    <Icon>
-                      <path d="M12 20V9" />
-                      <path d="m7 14 5-5 5 5" />
-                      <path d="M5 4h14" />
-                    </Icon>
-                    Issue stock
-                  </>
-                )}
-              </button>
+              <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+                <button
+                  type="submit"
+                  disabled={!canSubmit}
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {submitting ? (
+                    "Processing..."
+                  ) : (
+                    <>
+                      <IconSVG>
+                        <path d="M12 20V9" />
+                        <path d="m7 14 5-5 5 5" />
+                        <path d="M5 4h14" />
+                      </IconSVG>
+                      Issue stock
+                    </>
+                  )}
+                </button>
+              </Can>
             </div>
           </form>
 
@@ -635,6 +483,7 @@ export default function StockIssuesPage() {
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-12 -top-14 size-44 rounded-full bg-white/10"
                 />
+
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:20px_20px]"
@@ -649,6 +498,7 @@ export default function StockIssuesPage() {
                   <p className="mt-3 text-xl font-semibold tracking-tight">
                     {location.name}
                   </p>
+
                   <span className="mt-2 inline-block rounded-md bg-black/20 px-2 py-0.5 font-mono text-xs">
                     {location.location_code}
                   </span>
@@ -663,9 +513,11 @@ export default function StockIssuesPage() {
                 <div className="mt-4 space-y-4">
                   <div>
                     <p className="font-medium">{selectedVariant.itemName}</p>
+
                     <p className="text-sm text-muted-foreground">
                       {selectedVariant.variantName}
                     </p>
+
                     {selectedVariant.sku && (
                       <span className="mt-2 inline-block rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
                         {selectedVariant.sku}
@@ -677,8 +529,10 @@ export default function StockIssuesPage() {
                     <p className="text-xs text-emerald-700 dark:text-emerald-400">
                       Quantity leaving
                     </p>
+
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                       {quantityIsValid ? formatNumber(Number(quantity)) : "—"}
+
                       {selectedUnit && quantityIsValid && (
                         <span className="ml-1.5 text-sm font-medium">
                           {selectedUnit.symbol}
@@ -697,12 +551,14 @@ export default function StockIssuesPage() {
                   {selectedReason && (
                     <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                        <Icon className="size-[18px]">
+                        <IconSVG className="size-[18px]">
                           {selectedReason.icon}
-                        </Icon>
+                        </IconSVG>
                       </span>
+
                       <div>
                         <p className="text-xs text-muted-foreground">Reason</p>
+
                         <p className="text-sm font-medium">
                           {selectedReason.label}
                         </p>
@@ -713,6 +569,7 @@ export default function StockIssuesPage() {
               ) : (
                 <div className="mt-4 rounded-lg border border-dashed px-4 py-8 text-center">
                   <p className="text-sm font-medium">Nothing selected yet</p>
+
                   <p className="mt-1 text-xs text-muted-foreground">
                     Pick a product to see your entry here.
                   </p>
@@ -722,6 +579,27 @@ export default function StockIssuesPage() {
           </aside>
         </div>
       )}
-    </div>
+
+      <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+        {/* CONFIRMATION DIALOG */}
+        <StockIssueConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          submitting={submitting}
+          location={location}
+          itemName={selectedVariant?.itemName}
+          variantName={selectedVariant?.variantName}
+          quantity={quantity}
+          quantityIsValid={quantityIsValid}
+          unitSymbol={selectedUnit?.symbol}
+          baseEquivalent={baseEquivalent}
+          baseUnitSymbol={baseUnit?.symbol}
+          reasonLabel={selectedReason?.label}
+          referenceId={referenceId}
+          notes={notes}
+          onConfirm={handleConfirmIssue}
+        />
+      </Can>
+    </PageContainer>
   );
 }

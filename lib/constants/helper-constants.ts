@@ -48,6 +48,8 @@ import {
   MenuAction,
   NavigationGroup,
   SubTone,
+  StockAdjustmentStatus,
+  LocationType,
 } from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
 import { Tags } from "lucide-react";
@@ -98,7 +100,6 @@ export const navigationItems = [
     icon: ShoppingCart,
   },
 ];
-
 
 export const navigationGroups: NavigationGroup[] = [
   {
@@ -192,16 +193,11 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
   {
-    title: "Sales & Transactions",
-    key: "sales",
+    title: "Transactions and Reports",
+    key: "reports",
     collapsible: true,
     icon: ShoppingCart,
     items: [
-      {
-        title: "Sales",
-        href: "/sales",
-        icon: ShoppingCart,
-      },
       {
         title: "Invoices",
         href: "/invoices",
@@ -210,7 +206,6 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
 ];
-
 
 export const channels = [
   {
@@ -273,32 +268,15 @@ export const issues = [
   },
 ];
 
-export const inputClass =
-  "h-12 rounded-xl px-4 focus-visible:border-indigo-500 focus-visible:ring-4 focus-visible:ring-indigo-500/15";
-
-export const inputGroupClass =
-  "h-12 rounded-xl has-[[data-slot=input-group-control]:focus-visible]:border-indigo-500 has-[[data-slot=input-group-control]:focus-visible]:ring-4 has-[[data-slot=input-group-control]:focus-visible]:ring-indigo-500/15";
-
-export const iconBtn =
-  "relative flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground";
-
 export const notifications = [
   // { id: 1, title: "Low stock: Milk packet 1L", meta: "4 left · 5 min ago", tone: "bg-amber-500" },
   // { id: 2, title: "Order #1044 refunded", meta: "Approved by manager · 41 min ago", tone: "bg-red-500" },
   // { id: 3, title: "Card terminal reconnected", meta: "Terminal 2 · 1 hr ago", tone: "bg-emerald-500" },
 ];
 
-export const shiftActions: MenuAction[] = [
-  { label: "Cash in / out", icon: Wallet, onSelect: () => {} },
-  { label: "Print last receipt", icon: Printer, onSelect: () => {} },
-  { label: "Shift summary", icon: Receipt, href: "/dashboard/shifts" },
-];
-
 export const accountActions: MenuAction[] = [
   { label: "My profile", icon: UserCircle, href: "/helapoz-profile" },
   { label: "Settings", icon: Settings, href: "/helapoz-settings" },
-  { label: "Switch cashier", icon: ArrowLeftRight, onSelect: () => {} },
-  { label: "Lock screen", icon: LockKeyhole, onSelect: () => {} },
 ];
 
 export const toneClasses: Record<Tone, string> = {
@@ -480,37 +458,6 @@ export const fallbackMessage: AccessMessage = {
   icon: ShieldAlert,
 };
 
-export const toneStyles: Record<
-  Tone,
-  { icon: string; iconWrap: string; badge: string }
-> = {
-  danger: {
-    icon: "text-red-600",
-    iconWrap: "bg-red-500/10",
-    badge: "bg-red-500/10 text-red-700",
-  },
-  warning: {
-    icon: "text-amber-600",
-    iconWrap: "bg-amber-500/10",
-    badge: "bg-amber-500/10 text-amber-700",
-  },
-  info: {
-    icon: "text-indigo-600",
-    iconWrap: "bg-indigo-500/10",
-    badge: "bg-indigo-500/10 text-indigo-700",
-  },
-  success: {
-    icon: "text-green-600",
-    iconWrap: "bg-green-500/10",
-    badge: "bg-green-500/10 text-green-700",
-  },
-  neutral: {
-    icon: "text-slate-600",
-    iconWrap: "bg-slate-500/10",
-    badge: "bg-slate-500/10 text-slate-700",
-  },
-};
-
 export const VARIANTS = {
   login: {
     badge: "Sign in required",
@@ -590,15 +537,6 @@ export const EMPTY_CATEGORY_FORM: CategoryForm = {
   parent_id: null,
 };
 
-export const CATEGORY_NAME_MAX_LENGTH = 100;
-export const CATEGORY_DESCRIPTION_MAX_LENGTH = 500;
-
-export const BRAND_NAME_MAX_LENGTH = 100;
-export const BRAND_DESCRIPTION_MAX_LENGTH = 500;
-
-/** Select items can't use an empty value, so this stands in for "no parent". */
-export const NO_PARENT_VALUE = "none";
-
 export const CATEGORY_STATUS_FILTERS: {
   value: CategoryStatusFilter;
   label: string;
@@ -657,11 +595,6 @@ export const WIDTHS = {
   full: "max-w-none",
 } as const;
 
-export const BILLING_CYCLE_DAYS = 30; // used for the cycle progress bar
-export const WARN_DAYS = 10; // amber at or below this many days left
-export const CRITICAL_DAYS = 3; // red at or below this many days left
-export const DAY_MS = 1000 * 60 * 60 * 24;
-
 export const subStyles: Record<
   SubTone,
   { chip: string; dot: string; banner: string; bar: string; icon: LucideIcon }
@@ -695,3 +628,52 @@ export const subStyles: Record<
     icon: CreditCard,
   },
 };
+
+// STYLES
+export const inputClass =
+  "h-12 rounded-xl px-4 focus-visible:border-indigo-500 focus-visible:ring-4 focus-visible:ring-indigo-500/15";
+
+export const inputGroupClass =
+  "h-12 rounded-xl has-[[data-slot=input-group-control]:focus-visible]:border-indigo-500 has-[[data-slot=input-group-control]:focus-visible]:ring-4 has-[[data-slot=input-group-control]:focus-visible]:ring-indigo-500/15";
+
+export const iconBtn =
+  "relative flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground";
+
+export const panelCls =
+  "absolute right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border bg-white shadow-lg shadow-slate-900/10";
+
+export const menuItemCls =
+  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
+
+export const sectionLabelCls = "px-3 pb-1 pt-2 text-xs font-medium text-slate-400";
+
+// VARIABLES
+export const BILLING_CYCLE_DAYS = 30; // used for the cycle progress bar
+export const WARN_DAYS = 10; // amber at or below this many days left
+export const CRITICAL_DAYS = 3; // red at or below this many days left
+export const DAY_MS = 1000 * 60 * 60 * 24;
+export const CATEGORY_NAME_MAX_LENGTH = 100;
+export const CATEGORY_DESCRIPTION_MAX_LENGTH = 500;
+export const BRAND_NAME_MAX_LENGTH = 100;
+export const BRAND_DESCRIPTION_MAX_LENGTH = 500;
+/** Select items can't use an empty value, so this stands in for "no parent". */
+export const NO_PARENT_VALUE = "none";
+export const MAX_VISIBLE_VARIANTS = 50;
+
+export const PAGE_SIZE = 20;
+
+export const MAX_VISIBLE_PRODUCTS = 50;
+
+export const STATUS_FILTERS: { value: StockAdjustmentStatus | ""; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "POSTED", label: "Posted" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+export const LOCATION_TYPES: { value: LocationType; label: string }[] = [
+  { value: "STORE", label: "Store" },
+  { value: "WAREHOUSE", label: "Warehouse" },
+  { value: "BRANCH", label: "Branch" },
+  { value: "OTHER", label: "Other" },
+];

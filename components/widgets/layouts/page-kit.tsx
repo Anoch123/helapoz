@@ -610,6 +610,127 @@ export function DetailLayout({
   );
 }
 
+export function IconSVG({
+  children,
+  className = "size-4",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function Banner({
+  tone,
+  children,
+}: {
+  tone: "error" | "success";
+  children: ReactNode;
+}) {
+  const styles =
+    tone === "error"
+      ? "border-destructive/30 bg-destructive/5 text-destructive"
+      : "border-emerald-600/25 bg-emerald-600/5 text-emerald-700 dark:text-emerald-400";
+
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${styles}`}
+    >
+      <IconSVG className="mt-0.5 size-4 shrink-0">
+        <circle cx="12" cy="12" r="9" />
+        {tone === "error" ? (
+          <path d="M12 8v5M12 16.5v.01" />
+        ) : (
+          <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+        )}
+      </IconSVG>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+export function TypeIcon({ type }: { type: string }) {
+  if (type === "WAREHOUSE") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5">
+        <path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 16.5h10" />
+      </svg>
+    );
+  }
+
+  if (type === "BRANCH") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5">
+        <circle cx="6" cy="5" r="2" />
+        <circle cx="6" cy="19" r="2" />
+        <circle cx="18" cy="9" r="2" />
+        <path d="M6 7v10M18 11c0 4-6 3-12 6" />
+      </svg>
+    );
+  }
+
+  if (type === "OTHER") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5">
+        <path d="M21 8 12 3 3 8l9 5 9-5ZM3 8v8l9 5 9-5V8" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5">
+      <path d="M4 9 5.5 4h13L20 9M4 9v11h16V9M9 20v-6h6v6M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3" />
+    </svg>
+  );
+}
+
+export function Step({
+  number,
+  title,
+  hint,
+  isLast = false,
+  children,
+}: {
+  number: number;
+  title: string;
+  hint?: string;
+  isLast?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex gap-4">
+      <div className="flex flex-col items-center">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+          {number}
+        </span>
+        {!isLast && (
+          <span aria-hidden="true" className="mt-2 w-px flex-1 bg-border" />
+        )}
+      </div>
+
+      <div className={`min-w-0 flex-1 ${isLast ? "" : "pb-8"}`}>
+        <h2 className="font-semibold leading-8">{title}</h2>
+        {hint && <p className="-mt-1 text-sm text-muted-foreground">{hint}</p>}
+        <div className="mt-3">{children}</div>
+      </div>
+    </section>
+  );
+}
+
 export function DetailItem({
   icon: Icon,
   label,

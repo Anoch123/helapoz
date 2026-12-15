@@ -1,5 +1,6 @@
 
 import type { useCurrentUser } from "@/hooks/use-current-user";
+import { useStockAdjustmentDetail, useStockAdjustmentOptions } from "@/hooks/use-stock-adjustments";
 import type { LucideIcon } from "lucide-react";
 import type { AlertCircle } from "lucide-react";
 
@@ -18,18 +19,33 @@ export type TabKey = "overview" | "subscription" | "permissions";
 
 export type ViewMode = "grid" | "list";
 
-export type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  data?: T;
-};
-
 export type MenuAction = {
   label: string;
   icon: LucideIcon;
   href?: string;
   onSelect?: () => void;
 };
+
+export interface ProductListData {
+  products: CatalogueProducts[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ProductResponseData {
+  product: CatalogueProducts;
+}
+
+export interface UseProductsOptions {
+  search?: string;
+  status?: CatalogueProductsStatus | "ALL";
+  category_id?: string | null;
+  brand_id?: string | null;
+  page?: number;
+  pageSize?: number;
+}
 
 // =====================================================
 // ACCESS SCREENS
@@ -163,6 +179,17 @@ export type CatalogueCategory = {
 export interface CatalogueCategoryWithChildren
   extends CatalogueCategory {
   children: CatalogueCategoryWithChildren[];
+}
+
+export interface ApiResponse<T> {
+  success?: boolean;
+  data?: T;
+  message?: string;
+  code?: string;
+  error?: {
+    code?: string;
+    message?: string;
+  };
 }
 
 export interface CreateCatalogueCategoryInput {
@@ -748,3 +775,198 @@ export interface CatalogueProductVariant {
 export interface CatalogueProductConfiguration {
   variants: CatalogueProductVariantInput[];
 }
+
+export type StockAdjustmentStatus =
+  | "DRAFT"
+  | "POSTED"
+  | "CANCELLED";
+
+export type StockAdjustmentLocation = {
+  id: string;
+  name: string;
+  location_code: string;
+};
+
+export type StockAdjustmentUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+};
+
+export type StockAdjustmentVariant = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  variantName: string;
+  sku: string | null;
+  baseUnit: StockAdjustmentUnit | null;
+  canAdjust: boolean;
+  unavailableReason: string | null;
+};
+
+export type StockAdjustmentOptions = {
+  location: StockAdjustmentLocation;
+  variants: StockAdjustmentVariant[];
+};
+
+export type CreateStockAdjustmentInput = {
+  reason: string;
+  notes?: string | null;
+};
+
+export type AddStockAdjustmentItemInput = {
+  variantId: string;
+  quantityDelta: string | number;
+  notes?: string | null;
+};
+
+export type UpdateStockAdjustmentItemInput = {
+  quantityDelta: string | number;
+  notes?: string | null;
+};
+
+export type StockAdjustmentListItem = {
+  id: string;
+  shop_id: string;
+  location_id: string;
+  adjustment_number: string;
+  reason: string;
+  notes: string | null;
+  status: StockAdjustmentStatus;
+  created_by: string | null;
+  posted_by: string | null;
+  posted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StockAdjustmentDetail = {
+  id: string;
+  shop_id: string;
+  location_id: string;
+  adjustment_number: string;
+  reason: string;
+  notes: string | null;
+  status: StockAdjustmentStatus;
+  created_by: string | null;
+  posted_by: string | null;
+  posted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StockAdjustmentDetailItem = {
+  id: string;
+  variant_id: string;
+  quantity_delta: number;
+  notes: string | null;
+  created_at: string;
+  variant: {
+    id: string;
+    item_id: string;
+    variant_name: string;
+    sku: string | null;
+    unit_id: string;
+    itemName: string;
+  } | null;
+};
+
+export type StockAdjustmentListFilters = {
+  status?: StockAdjustmentStatus;
+  locationId?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type StockAdjustmentListResponse = {
+  adjustments: StockAdjustmentListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type StockAdjustmentDetailResponse = {
+  adjustment: StockAdjustmentDetail;
+  items: StockAdjustmentDetailItem[];
+};
+
+export type CreateStockAdjustmentResponse = {
+  adjustment: unknown;
+  location: StockAdjustmentLocation;
+};
+
+export type AdjustmentHook = ReturnType<typeof useStockAdjustmentDetail>;
+export type OptionsHook = ReturnType<typeof useStockAdjustmentOptions>;
+
+export type AdjustmentItem = AdjustmentHook["items"][number];
+
+export type Direction = "increase" | "decrease";
+export type Variant = OptionsHook["variants"][number];
+
+export type ManagedInventoryLocation = {
+  id: string;
+  locationCode: string;
+  name: string;
+  description: string | null;
+  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
+  status: "ACTIVE" | "ARCHIVED";
+  isDefault: boolean;
+  allowNegativeStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InventoryLocationPurchase = {
+  id: string;
+  locationId: string | null;
+  invoiceId: string | null;
+  locationCode: string;
+  name: string;
+  description: string | null;
+  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
+  allowNegativeStock: boolean;
+  oneTimePrice: number | string;
+  monthlyPrice: number | string;
+  currency: string;
+  status: string;
+  purchasedAt: string | null;
+  activatedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  invoice: {
+    id: string;
+    invoice_number: string;
+    status: string;
+    total: number | string;
+    currency: string;
+  } | null;
+};
+
+export type CreateInventoryLocationInput = {
+  locationCode: string;
+  name: string;
+  description?: string | null;
+  locationType?: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
+  allowNegativeStock?: boolean;
+};
+
+export type UpdateInventoryLocationInput = {
+  name: string;
+  description?: string | null;
+  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
+  allowNegativeStock: boolean;
+};
+
+export type ManagementData = {
+  locations: ManagedInventoryLocation[];
+  purchases: InventoryLocationPurchase[];
+};
+
+export type LocationSubmitResult = {
+  success: boolean;
+  purchase?: Record<string, unknown>;
+};
+
+export type LocationType = "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
+

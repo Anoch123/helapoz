@@ -1,75 +1,9 @@
+
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-export type ManagedInventoryLocation = {
-  id: string;
-  locationCode: string;
-  name: string;
-  description: string | null;
-  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
-  status: "ACTIVE" | "ARCHIVED";
-  isDefault: boolean;
-  allowNegativeStock: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type InventoryLocationPurchase = {
-  id: string;
-  locationId: string | null;
-  invoiceId: string | null;
-  locationCode: string;
-  name: string;
-  description: string | null;
-  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
-  allowNegativeStock: boolean;
-  oneTimePrice: number | string;
-  monthlyPrice: number | string;
-  currency: string;
-  status: string;
-  purchasedAt: string | null;
-  activatedAt: string | null;
-  archivedAt: string | null;
-  createdAt: string;
-  invoice: {
-    id: string;
-    invoice_number: string;
-    status: string;
-    total: number | string;
-    currency: string;
-  } | null;
-};
-
-export type CreateInventoryLocationInput = {
-  locationCode: string;
-  name: string;
-  description?: string | null;
-  locationType?: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
-  allowNegativeStock?: boolean;
-};
-
-export type UpdateInventoryLocationInput = {
-  name: string;
-  description?: string | null;
-  locationType: "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
-  allowNegativeStock: boolean;
-};
-
-type ManagementData = {
-  locations: ManagedInventoryLocation[];
-  purchases: InventoryLocationPurchase[];
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  data?: T;
-  error?: {
-    message?: string;
-    code?: string;
-  };
-};
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { ApiResponse, CreateInventoryLocationInput, InventoryLocationPurchase, LocationSubmitResult, ManagedInventoryLocation, ManagementData, UpdateInventoryLocationInput } from "@/lib/types/helper.type";
 
 async function parseResponse<T>(response: Response): Promise<T> {
   let result: ApiResponse<T>;
@@ -84,7 +18,6 @@ async function parseResponse<T>(response: Response): Promise<T> {
     throw new Error(
       result.message ||
         result.error?.message ||
-        (result as ApiResponse<T> & { message?: string }).message ||
         "Unable to complete the inventory location operation.",
     );
   }
@@ -98,6 +31,8 @@ export function useInventoryLocationManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const submittingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -128,17 +63,39 @@ export function useInventoryLocationManagement() {
     void refresh();
   }, [refresh]);
 
-  const createLocation = useCallback(
-    async (input: CreateInventoryLocationInput) => {
+  const runSubmitting = useCallback(
+    async <T,>(operation: () => Promise<T>): Promise<T> => {
+      if (submittingRef.current) {
+        throw new Error("Another inventory location operation is in progress.");
+      }
+
+      submittingRef.current = true;
       setIsSubmitting(true);
       setError(null);
 
       try {
+        return await operation();
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to complete the inventory location operation.",
+        );
+        throw err;
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    },
+    [],
+  );
+
+  const createLocation = useCallback(
+    (input: CreateInventoryLocationInput) =>
+      runSubmitting(async () => {
         const response = await fetch("/api/inventory/locations/manage", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(input),
         });
 
@@ -147,114 +104,101 @@ export function useInventoryLocationManagement() {
         }>(response);
 
         await refresh();
-
         return data.purchase;
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to create inventory location.";
+      }),
+    [refresh, runSubmitting],
+  );
 
-        setError(message);
-        throw err;
-      } finally {
-        setIsSubmitting(false);
+  const updateLocation = useCallback(
+    (locationId: string, input: UpdateInventoryLocationInput) =>
+      runSubmitting(async () => {
+        const response = await fetch(
+          `/api/inventory/locations/${encodeURIComponent(locationId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(input),
+          },
+        );
+
+        const data =
+          await parseResponse<ManagedInventoryLocation>(response);
+
+        await refresh();
+        return data;
+      }),
+    [refresh, runSubmitting],
+  );
+
+  const handleSubmit = useCallback(
+    async (
+      event: FormEvent<HTMLFormElement>,
+      locationId: string | null,
+      input: CreateInventoryLocationInput | UpdateInventoryLocationInput,
+    ): Promise<LocationSubmitResult> => {
+      event.preventDefault();
+
+      if (submittingRef.current) return { success: false };
+
+      try {
+        if (locationId) {
+          await updateLocation(
+            locationId,
+            input as UpdateInventoryLocationInput,
+          );
+          return { success: true };
+        }
+
+        const purchase = await createLocation(
+          input as CreateInventoryLocationInput,
+        );
+
+        return { success: true, purchase };
+      } catch {
+        return { success: false };
       }
     },
-    [refresh],
+    [createLocation, updateLocation],
   );
 
   const performLocationAction = useCallback(
-    async (
+    (
       locationId: string,
       action: "archive" | "reactivate" | "default",
-    ) => {
-      setIsSubmitting(true);
-      setError(null);
-
-      try {
+    ) =>
+      runSubmitting(async () => {
         const response = await fetch(
           `/api/inventory/locations/${encodeURIComponent(locationId)}/${action}`,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({}),
           },
         );
 
         const data = await parseResponse<unknown>(response);
-
         await refresh();
-
         return data;
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to update inventory location.";
-
-        setError(message);
-        throw err;
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [refresh],
-  );
-
-  const updateLocation = useCallback(
-    async (locationId: string, input: UpdateInventoryLocationInput) => {
-      setIsSubmitting(true);
-      setError(null);
-
-      try {
-        const response = await fetch(
-          `/api/inventory/locations/${encodeURIComponent(locationId)}`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(input),
-          },
-        );
-
-        const data = await parseResponse<ManagedInventoryLocation>(response);
-
-        await refresh();
-
-        return data;
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to update inventory location.";
-
-        setError(message);
-        throw err;
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [refresh],
+      }),
+    [refresh, runSubmitting],
   );
 
   const archiveLocation = useCallback(
-    (locationId: string) => performLocationAction(locationId, "archive"),
+    (id: string) => performLocationAction(id, "archive"),
     [performLocationAction],
   );
 
   const reactivateLocation = useCallback(
-    (locationId: string) => performLocationAction(locationId, "reactivate"),
+    (id: string) => performLocationAction(id, "reactivate"),
     [performLocationAction],
   );
 
   const setDefaultLocation = useCallback(
-    (locationId: string) => performLocationAction(locationId, "default"),
+    (id: string) => performLocationAction(id, "default"),
     [performLocationAction],
   );
+
+  const clearError = useCallback(() => setError(null), []);
 
   return {
     locations,
@@ -265,8 +209,10 @@ export function useInventoryLocationManagement() {
     refresh,
     createLocation,
     updateLocation,
+    handleSubmit,
     archiveLocation,
     reactivateLocation,
     setDefaultLocation,
+    clearError,
   };
 }

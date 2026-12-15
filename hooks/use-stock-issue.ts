@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { FormEvent } from "react";
 
 export type StockIssueUnit = {
   id: string;
@@ -71,6 +72,7 @@ export function useStockIssue() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] =
     useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const submittingRef = useRef(false);
 
@@ -161,8 +163,8 @@ export function useStockIssue() {
           result.message || "Stock issued successfully.",
         );
 
-        // The issue has succeeded. A refresh failure must not
-        // make the user think the stock issue itself failed.
+        // The stock issue succeeded. A refresh failure must not
+        // make the user think the issue itself failed.
         const refreshResult = await fetchOptions();
 
         if (!refreshResult.success) {
@@ -196,6 +198,51 @@ export function useStockIssue() {
     [fetchOptions],
   );
 
+  // Step 1: validate the form and open the confirmation dialog.
+  const handleSubmit = useCallback(
+    (
+      event: FormEvent<HTMLFormElement>,
+      canSubmit: boolean,
+    ) => {
+      event.preventDefault();
+
+      if (!canSubmit || submittingRef.current) return;
+
+      setError(null);
+      setConfirmOpen(true);
+    },
+    [],
+  );
+
+  // Step 2: submit the issue after the user confirms.
+  const handleConfirm = useCallback(
+    async (input: CreateStockIssueInput) => {
+      if (submittingRef.current) {
+        return {
+          success: false as const,
+          error: "A stock issue is already being processed.",
+        };
+      }
+
+      const result = await createIssue(input);
+
+      if (result.success) {
+        setConfirmOpen(false);
+      }
+
+      return result;
+    },
+    [createIssue],
+  );
+
+  const handleConfirmOpenChange = useCallback(
+    (open: boolean) => {
+      if (submittingRef.current) return;
+      setConfirmOpen(open);
+    },
+    [],
+  );
+
   return {
     location,
     variants,
@@ -203,7 +250,11 @@ export function useStockIssue() {
     submitting,
     error,
     successMessage,
+    confirmOpen,
+    setConfirmOpen: handleConfirmOpenChange,
     fetchOptions,
     createIssue,
+    handleSubmit,
+    handleConfirm,
   };
 }

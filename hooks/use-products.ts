@@ -6,58 +6,13 @@ import type {
   CatalogueProducts,
   CatalogueProductsStatus,
   CreateCatalogueProductsInput,
+  ProductListData,
+  ProductResponseData,
   UpdateCatalogueProductsInput,
   UpdateCatalogueProductsStatusInput,
+  UseProductsOptions,
 } from "@/lib/types/helper.type";
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string;
-  code?: string;
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
-interface ProductListData {
-  products: CatalogueProducts[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-interface ProductResponseData {
-  product: CatalogueProducts;
-}
-
-interface UseProductsOptions {
-  search?: string;
-  status?: CatalogueProductsStatus | "ALL";
-  category_id?: string | null;
-  brand_id?: string | null;
-  page?: number;
-  pageSize?: number;
-}
-
-function getApiErrorMessage<T>(
-  result: ApiResponse<T> | null,
-  fallback: string,
-): string {
-  return result?.error?.message ?? result?.message ?? fallback;
-}
-
-async function readApiResponse<T>(response: Response): Promise<ApiResponse<T>> {
-  try {
-    return (await response.json()) as ApiResponse<T>;
-  } catch {
-    throw new Error(
-      "The server returned an invalid response. Please try again.",
-    );
-  }
-}
+import { getApiErrorMessage, readApiResponse } from "@/lib/utils/api-error-handler";
 
 export function useProducts(options: UseProductsOptions = {}) {
   const [products, setProducts] = useState<CatalogueProducts[]>([]);

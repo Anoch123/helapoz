@@ -1,5 +1,5 @@
-import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, WARN_DAYS } from "../constants/helper-constants";
-import { CatalogueCategory, CategoryForm, Subscription, SubState } from "../types/helper.type";
+import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, LOCATION_TYPES, WARN_DAYS } from "../constants/helper-constants";
+import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, Subscription, SubState } from "../types/helper.type";
 
 export function nameInitialLetters(text: string) {
     return text.split(" ").map((w:string) => w[0]).join("");
@@ -254,4 +254,59 @@ export function getSubscriptionState(sub: Subscription, now: Date | null): SubSt
     daysLeft: diffDays,
     progress,
   };
+}
+
+export function getStatusClass(status: StockAdjustmentStatus) {
+  switch (status) {
+    case "DRAFT":
+      return "bg-amber-500/10 text-amber-700 dark:text-amber-400";
+    case "POSTED":
+      return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+    case "CANCELLED":
+      return "bg-muted text-muted-foreground";
+    default:
+      return "bg-muted text-muted-foreground";
+  }
+}
+
+export function isValidQuantityDelta(value: string) {
+  if (!/^-?\d{1,14}(\.\d{1,4})?$/.test(value.trim())) {
+    return false;
+  }
+
+  const quantity = Number(value);
+
+  return Number.isFinite(quantity) && quantity !== 0;
+}
+
+export function formatNumber(value: number) {
+  if (!Number.isFinite(value)) return "0";
+
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4,
+  });
+}
+
+export function typeLabel(type: string): string {
+  return LOCATION_TYPES.find((item) => item.value === type)?.label ?? type;
+}
+
+export function formatPrice(
+  amount: number | string,
+  currency: string,
+): string {
+  const numericAmount = Number(amount);
+
+  if (!Number.isFinite(numericAmount)) return "—";
+
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+    }).format(numericAmount);
+  } catch {
+    return `${currency} ${numericAmount.toFixed(2)}`;
+  }
 }

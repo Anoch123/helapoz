@@ -231,7 +231,7 @@ export default function PosSidebar() {
         }`}
       >
         {/* Register header: brand, terminal status, primary action */}
-        <div className="space-y-3 border-b border-slate-200 bg-gradient-to-b from-indigo-50/80 to-white p-4">
+        <div className="space-y-3 border-b border-slate-200 bg-gradient-to-b from-indigo-50/80 to-white p-3">
           <div className="flex items-center justify-between gap-2">
             {brand}
 
@@ -427,7 +427,7 @@ export default function PosSidebar() {
             </p>
           )}
 
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
+          {/* <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
               {user.isShopAdmin ? (
                 <ShieldCheck className="size-[18px]" />
@@ -457,7 +457,7 @@ export default function PosSidebar() {
                 <LogOut className="size-4" />
               )}
             </button>
-          </div>
+          </div> */}
         </div>
       </aside>
     </>

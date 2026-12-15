@@ -1,134 +1,25 @@
 
 "use client";
 
+import {
+  AddStockAdjustmentItemInput,
+  ApiResponse,
+  CreateStockAdjustmentInput,
+  CreateStockAdjustmentResponse,
+  StockAdjustmentDetail,
+  StockAdjustmentDetailItem,
+  StockAdjustmentDetailResponse,
+  StockAdjustmentListFilters,
+  StockAdjustmentListItem,
+  StockAdjustmentListResponse,
+  StockAdjustmentLocation,
+  StockAdjustmentOptions,
+  StockAdjustmentVariant,
+  UpdateStockAdjustmentItemInput,
+} from "@/lib/types/helper.type";
+
 import { useCallback, useEffect, useState } from "react";
-
-export type StockAdjustmentStatus =
-  | "DRAFT"
-  | "POSTED"
-  | "CANCELLED";
-
-export type StockAdjustmentLocation = {
-  id: string;
-  name: string;
-  location_code: string;
-};
-
-export type StockAdjustmentUnit = {
-  id: string;
-  name: string;
-  symbol: string;
-};
-
-export type StockAdjustmentVariant = {
-  id: string;
-  itemId: string;
-  itemName: string;
-  variantName: string;
-  sku: string | null;
-  baseUnit: StockAdjustmentUnit | null;
-  canAdjust: boolean;
-  unavailableReason: string | null;
-};
-
-export type StockAdjustmentOptions = {
-  location: StockAdjustmentLocation;
-  variants: StockAdjustmentVariant[];
-};
-
-export type CreateStockAdjustmentInput = {
-  reason: string;
-  notes?: string | null;
-};
-
-export type AddStockAdjustmentItemInput = {
-  variantId: string;
-  quantityDelta: string | number;
-  notes?: string | null;
-};
-
-export type UpdateStockAdjustmentItemInput = {
-  quantityDelta: string | number;
-  notes?: string | null;
-};
-
-export type StockAdjustmentListItem = {
-  id: string;
-  shop_id: string;
-  location_id: string;
-  adjustment_number: string;
-  reason: string;
-  notes: string | null;
-  status: StockAdjustmentStatus;
-  created_by: string | null;
-  posted_by: string | null;
-  posted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type StockAdjustmentDetail = {
-  id: string;
-  shop_id: string;
-  location_id: string;
-  adjustment_number: string;
-  reason: string;
-  notes: string | null;
-  status: StockAdjustmentStatus;
-  created_by: string | null;
-  posted_by: string | null;
-  posted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type StockAdjustmentDetailItem = {
-  id: string;
-  variant_id: string;
-  quantity_delta: number;
-  notes: string | null;
-  created_at: string;
-  variant: {
-    id: string;
-    item_id: string;
-    variant_name: string;
-    sku: string | null;
-    unit_id: string;
-    itemName: string;
-  } | null;
-};
-
-export type StockAdjustmentListFilters = {
-  status?: StockAdjustmentStatus;
-  locationId?: string;
-  search?: string;
-  limit?: number;
-  offset?: number;
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  code?: string;
-  data?: T;
-};
-
-type StockAdjustmentListResponse = {
-  adjustments: StockAdjustmentListItem[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-
-type StockAdjustmentDetailResponse = {
-  adjustment: StockAdjustmentDetail;
-  items: StockAdjustmentDetailItem[];
-};
-
-type CreateStockAdjustmentResponse = {
-  adjustment: unknown;
-  location: StockAdjustmentLocation;
-};
+import { toast } from "sonner";
 
 export function useStockAdjustments() {
   const [adjustments, setAdjustments] = useState<
@@ -205,6 +96,7 @@ export function useStockAdjustments() {
             : "Unable to load stock adjustments.";
 
         setError(message);
+        toast.error(message);
 
         return {
           success: false,
@@ -244,9 +136,11 @@ export function useStockAdjustments() {
           );
         }
 
-        setSuccessMessage(
-          result.message || "Stock adjustment created successfully.",
-        );
+        const message =
+          result.message || "Stock adjustment created successfully.";
+
+        setSuccessMessage(message);
+        toast.success(message);
 
         return {
           success: true,
@@ -259,6 +153,7 @@ export function useStockAdjustments() {
             : "Unable to create stock adjustment.";
 
         setError(message);
+        toast.error(message);
 
         return {
           success: false,
@@ -334,6 +229,7 @@ export function useStockAdjustmentOptions() {
           : "Unable to load stock adjustment options.";
 
       setError(message);
+      toast.error(message);
 
       return {
         success: false,
@@ -376,12 +272,14 @@ export function useStockAdjustmentDetail(
 
   const fetchAdjustment = useCallback(async () => {
     if (!adjustmentId) {
-      setError("Adjustment ID is required.");
+      const message = "Adjustment ID is required.";
+
+      setError(message);
       setLoading(false);
 
       return {
         success: false,
-        error: "Adjustment ID is required.",
+        error: message,
       };
     }
 
@@ -420,6 +318,7 @@ export function useStockAdjustmentDetail(
           : "Unable to load stock adjustment.";
 
       setError(message);
+      toast.error(message);
 
       return {
         success: false,
@@ -458,13 +357,18 @@ export function useStockAdjustmentDetail(
 
         if (!response.ok || !result.success) {
           throw new Error(
-            result.message || "Unable to complete adjustment operation.",
+            result.message ||
+              "Unable to complete adjustment operation.",
           );
         }
 
-        setSuccessMessage(
-          result.message || successText || "Operation completed successfully.",
-        );
+        const message =
+          result.message ||
+          successText ||
+          "Operation completed successfully.";
+
+        setSuccessMessage(message);
+        toast.success(message);
 
         await fetchAdjustment();
 
@@ -479,6 +383,7 @@ export function useStockAdjustmentDetail(
             : "Unable to complete adjustment operation.";
 
         setError(message);
+        toast.error(message);
 
         return {
           success: false,
@@ -557,4 +462,3 @@ export function useStockAdjustmentDetail(
     cancelAdjustment,
   };
 }
-

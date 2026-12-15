@@ -14,8 +14,8 @@ import {
   LogOut,
   Maximize2,
   Minimize2,
-  Power,
   Receipt,
+  Sparkles,
   Store,
   Timer,
   Users,
@@ -29,9 +29,11 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   accountActions,
   iconBtn,
+  menuItemCls,
   navigationItems,
   notifications,
-  shiftActions,
+  panelCls,
+  sectionLabelCls,
   subStyles,
 } from "@/lib/constants/helper-constants";
 import { MenuAction, Panel } from "@/lib/types/helper.type";
@@ -94,28 +96,7 @@ function useFullscreen() {
   return { fullscreen, toggle };
 }
 
-/* ------------------------------------------------------------------ */
-/* Shared styles                                                       */
-/* ------------------------------------------------------------------ */
-
-const panelCls =
-  "absolute right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border bg-white shadow-lg shadow-slate-900/10";
-
-const menuItemCls =
-  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
-
-const sectionLabelCls = "px-3 pb-1 pt-2 text-xs font-medium text-slate-400";
-
-/* ------------------------------------------------------------------ */
-/* Topbar                                                              */
-/* ------------------------------------------------------------------ */
-
-type PosTopbarProps = {
-  /** Called when the cashier chooses "Close register". */
-  onCloseRegister?: () => void;
-};
-
-export default function PosTopbar({ onCloseRegister }: PosTopbarProps) {
+export default function PosTopbar() {
   const pathname = usePathname();
   const { logout, isPending } = useShopLogout();
   const user = useCurrentUser();
@@ -353,28 +334,27 @@ export default function PosTopbar({ onCloseRegister }: PosTopbarProps) {
               className={`${panelCls} w-[22rem]`}
             >
               {/* Plan summary */}
-              <div className="border-b bg-slate-50 p-4">
+              <div className="bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-700 p-4 text-white">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-500">
-                      Current plan
-                    </p>
-                    <p className="truncate text-lg font-semibold tracking-tight text-slate-900">
-                      {plan?.name ?? "No active plan"}
-                    </p>
-                    {plan && (
-                      <p className="text-sm text-slate-600">
-                        {formatMoney(plan.monthlyPrice)}
-                        <span className="text-slate-400"> / month</span>
-                      </p>
-                    )}
-                  </div>
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
+                    <Sparkles className="size-3.5" />
+                    Subscription
+                  </p>
                   {subscription?.status && (
-                    <span className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[11px] font-medium capitalize text-slate-700 ring-1 ring-slate-200">
+                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold capitalize ring-1 ring-white/20">
                       {replaceUnderscoresWithSpaces(subscription.status)}
                     </span>
                   )}
                 </div>
+                <p className="mt-2 text-xl font-semibold tracking-tight">
+                  {plan?.name ?? "No active plan"}
+                </p>
+                {plan && (
+                  <p className="mt-0.5 text-sm text-indigo-100">
+                    {formatMoney(plan.monthlyPrice)}
+                    <span className="text-indigo-300"> / month</span>
+                  </p>
+                )}
               </div>
 
               {/* Status + billing progress */}
@@ -643,24 +623,6 @@ export default function PosTopbar({ onCloseRegister }: PosTopbarProps) {
                     </p>
                   )}
                 </div>
-              </div>
-
-              {/* Shift */}
-              <div className="p-2">
-                <p className={sectionLabelCls}>Shift</p>
-                {shiftActions.map(renderAction)}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-amber-700 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                  onClick={() => {
-                    onCloseRegister?.();
-                    setPanel(null);
-                  }}
-                >
-                  <Power className="size-4" />
-                  Close register
-                </button>
               </div>
 
               {/* Account */}

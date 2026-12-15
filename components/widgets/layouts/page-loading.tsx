@@ -1,69 +1,164 @@
 "use client";
 
-const BARS = [2, 1, 3, 1, 2, 3, 1, 2, 1, 3, 2];
+import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { useId } from "react";
 
 type PageLoaderProps = {
+    /** Text shown under the ring. */
     label?: string;
+    /** Optional smaller line under the label. */
+    description?: string;
     className?: string;
 };
 
 export default function PageLoader({
-    label = "Loading",
+    label = `Loading ${BASICSYSTEMDATA.appNameCapitalize}`,
+    description,
     className = "",
 }: PageLoaderProps) {
+    const gradientId = `pl-grad-${useId().replace(/:/g, "")}`;
+
     return (
         <div
             role="status"
             aria-live="polite"
-            className={`inline-flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 shadow-lg shadow-black/20 ${className}`}
+            className={`inline-flex flex-col items-center gap-5 ${className}`}
         >
-            {/* Mini receipt with barcode + scan beam */}
-            <div className="relative h-11 w-9 shrink-0 overflow-hidden rounded-[5px] bg-white px-1.5 pt-1.5">
-                <div className="mb-1 h-[3px] w-full rounded-full bg-slate-300" />
-                <div className="mb-1.5 h-[3px] w-2/3 rounded-full bg-slate-300" />
-                <div className="flex h-5 items-stretch justify-center gap-[1px]">
-                    {BARS.map((b, i) => (
-                        <span
-                            key={i}
-                            className="bg-slate-800"
-                            style={{ width: `${b}px` }}
+            <div className="relative size-24">
+                {/* wide ambient glow */}
+                <span
+                    aria-hidden="true"
+                    className="absolute -inset-4 rounded-full bg-emerald-500/10 blur-2xl"
+                />
+
+                {/* soft glow */}
+                <span
+                    aria-hidden="true"
+                    className="absolute inset-5 rounded-full bg-emerald-500/20 blur-lg"
+                />
+
+                {/* outer dashed ring (slow, reverse) */}
+                <svg
+                    viewBox="0 0 96 96"
+                    fill="none"
+                    aria-hidden="true"
+                    className="pl-spin-slow absolute inset-0 size-full"
+                >
+                    <circle
+                        cx="48"
+                        cy="48"
+                        r="46"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeDasharray="1 7"
+                        className="text-emerald-500/40"
+                    />
+                </svg>
+
+                {/* orbiting dot */}
+                <span
+                    aria-hidden="true"
+                    className="pl-orbit absolute inset-0"
+                >
+                    <span className="absolute left-1/2 top-0 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 shadow-[0_0_8px_2px_rgba(52,211,153,0.7)]" />
+                </span>
+
+                {/* main ring */}
+                <div className="absolute inset-0 m-auto size-14">
+                    <svg
+                        viewBox="0 0 48 48"
+                        fill="none"
+                        aria-hidden="true"
+                        className="pl-spin absolute inset-0 size-full"
+                    >
+                        <defs>
+                            <linearGradient
+                                id={gradientId}
+                                x1="0"
+                                y1="0"
+                                x2="48"
+                                y2="48"
+                                gradientUnits="userSpaceOnUse"
+                            >
+                                <stop offset="0" stopColor="#10b981" />
+                                <stop offset="1" stopColor="#86efac" />
+                            </linearGradient>
+                        </defs>
+
+                        <circle
+                            cx="24"
+                            cy="24"
+                            r="20"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            className="text-muted-foreground/20"
                         />
-                    ))}
+                        <circle
+                            cx="24"
+                            cy="24"
+                            r="20"
+                            stroke={`url(#${gradientId})`}
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeDasharray="56 126"
+                        />
+                    </svg>
+
+                    {/* center dot */}
+                    <span
+                        aria-hidden="true"
+                        className="absolute left-1/2 top-1/2 flex size-3 -translate-x-1/2 -translate-y-1/2"
+                    >
+                        <span className="pl-ping absolute inline-flex size-full rounded-full bg-emerald-400" />
+                        <span className="relative inline-flex size-3 rounded-full bg-emerald-500" />
+                    </span>
                 </div>
-                <span className="pl-scan absolute inset-x-0 h-[2px] bg-emerald-400 shadow-[0_0_6px_1px_rgba(52,211,153,0.9)]" />
             </div>
 
-            {/* Label + progress */}
-            <div className="flex min-w-[110px] flex-col gap-2">
-                <span className="text-xs font-semibold uppercase tracking-widest text-slate-300">
+            <div className="flex flex-col items-center gap-1.5">
+                <span className="pl-fade text-sm font-medium tracking-wide text-foreground">
                     {label}
-                    <span className="pl-dots" />
                 </span>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div className="pl-bar h-full w-1/3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-300" />
-                </div>
+
+                {/* small accent line */}
+                <span
+                    aria-hidden="true"
+                    className="h-px w-10 rounded-full bg-gradient-to-r from-transparent via-emerald-500/70 to-transparent"
+                />
+
+                {description && (
+                    <span className="mt-0.5 max-w-[240px] text-center text-xs text-muted-foreground">
+                        {description}
+                    </span>
+                )}
             </div>
 
             <style>{`
-                @keyframes pl-scan {
-                    0%, 100% { top: 4px; }
-                    50%      { top: calc(100% - 6px); }
+                @keyframes pl-spin {
+                    to { transform: rotate(360deg); }
                 }
-                @keyframes pl-bar {
-                    0%   { transform: translateX(-100%); }
-                    100% { transform: translateX(300%); }
+                @keyframes pl-spin-reverse {
+                    to { transform: rotate(-360deg); }
                 }
-                @keyframes pl-dots {
-                    0%   { content: ""; }
-                    25%  { content: "."; }
-                    50%  { content: ".."; }
-                    75%  { content: "..."; }
+                @keyframes pl-ping {
+                    0%        { transform: scale(1);   opacity: 0.6; }
+                    75%, 100% { transform: scale(2.6); opacity: 0; }
                 }
-                .pl-scan { animation: pl-scan 1.2s ease-in-out infinite; }
-                .pl-bar  { animation: pl-bar 1.4s ease-in-out infinite; }
-                .pl-dots::after { content: ""; animation: pl-dots 1.2s steps(1) infinite; }
+                @keyframes pl-fade {
+                    0%, 100% { opacity: 1; }
+                    50%      { opacity: 0.45; }
+                }
+                .pl-spin      { animation: pl-spin 1.1s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite; }
+                .pl-spin-slow { animation: pl-spin-reverse 16s linear infinite; }
+                .pl-orbit     { animation: pl-spin 3.6s linear infinite; }
+                .pl-ping      { animation: pl-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+                .pl-fade      { animation: pl-fade 1.8s ease-in-out infinite; }
                 @media (prefers-reduced-motion: reduce) {
-                    .pl-scan, .pl-bar, .pl-dots::after { animation: none !important; }
+                    .pl-spin, .pl-spin-slow, .pl-orbit, .pl-ping, .pl-fade {
+                        animation: none !important;
+                    }
+                    .pl-ping { opacity: 0; }
                 }
             `}</style>
         </div>
