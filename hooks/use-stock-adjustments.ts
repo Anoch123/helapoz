@@ -21,24 +21,36 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+type FetchOptions = {
+  silent?: boolean;
+};
+
+function getErrorMessage<T>(
+  result: ApiResponse<T>,
+  fallback: string,
+) {
+  return result.message || fallback;
+}
+
+/* -------------------------------------------------------------------------- */
+/* STOCK ADJUSTMENTS LIST                                                     */
+/* -------------------------------------------------------------------------- */
+
 export function useStockAdjustments() {
   const [adjustments, setAdjustments] = useState<
     StockAdjustmentListItem[]
   >([]);
 
   const [total, setTotal] = useState(0);
-
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] =
-    useState<string | null>(null);
-
   const fetchAdjustments = useCallback(
-    async (filters: StockAdjustmentListFilters = {}) => {
+    async (
+      filters: StockAdjustmentListFilters = {},
+      options: FetchOptions = {},
+    ) => {
       setLoading(true);
-      setError(null);
 
       try {
         const params = new URLSearchParams();
@@ -70,6 +82,9 @@ export function useStockAdjustments() {
           {
             method: "GET",
             cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
           },
         );
 
@@ -78,7 +93,10 @@ export function useStockAdjustments() {
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            result.message || "Unable to load stock adjustments.",
+            getErrorMessage(
+              result,
+              "Unable to load stock adjustments.",
+            ),
           );
         }
 
@@ -95,8 +113,9 @@ export function useStockAdjustments() {
             ? err.message
             : "Unable to load stock adjustments.";
 
-        setError(message);
-        toast.error(message);
+        if (!options.silent) {
+          toast.error(message);
+        }
 
         return {
           success: false,
@@ -111,36 +130,40 @@ export function useStockAdjustments() {
 
   const createAdjustment = useCallback(
     async (input: CreateStockAdjustmentInput) => {
+      if (submitting) {
+        return {
+          success: false,
+          error: "An adjustment is already being created.",
+        };
+      }
+
       setSubmitting(true);
-      setError(null);
-      setSuccessMessage(null);
 
       try {
-        const response = await fetch(
-          "/api/inventory/adjustments",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(input),
+        const response = await fetch("/api/inventory/adjustments", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
           },
-        );
+          body: JSON.stringify(input),
+        });
 
         const result: ApiResponse<CreateStockAdjustmentResponse> =
           await response.json();
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            result.message || "Unable to create stock adjustment.",
+            getErrorMessage(
+              result,
+              "Unable to create stock adjustment.",
+            ),
           );
         }
 
-        const message =
-          result.message || "Stock adjustment created successfully.";
-
-        setSuccessMessage(message);
-        toast.success(message);
+        toast.success(
+          result.message || "Stock adjustment created successfully.",
+        );
 
         return {
           success: true,
@@ -152,7 +175,6 @@ export function useStockAdjustments() {
             ? err.message
             : "Unable to create stock adjustment.";
 
-        setError(message);
         toast.error(message);
 
         return {
@@ -163,7 +185,7 @@ export function useStockAdjustments() {
         setSubmitting(false);
       }
     },
-    [],
+    [submitting],
   );
 
   useEffect(() => {
@@ -175,12 +197,14 @@ export function useStockAdjustments() {
     total,
     loading,
     submitting,
-    error,
-    successMessage,
     fetchAdjustments,
     createAdjustment,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* STOCK ADJUSTMENT OPTIONS                                                   */
+/* -------------------------------------------------------------------------- */
 
 export function useStockAdjustmentOptions() {
   const [location, setLocation] =
@@ -190,55 +214,62 @@ export function useStockAdjustmentOptions() {
     useState<StockAdjustmentVariant[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const fetchOptions = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const fetchOptions = useCallback(
+    async (options: FetchOptions = {}) => {
+      setLoading(true);
 
-    try {
-      const response = await fetch(
-        "/api/inventory/adjustments/options",
-        {
-          method: "GET",
-          cache: "no-store",
-        },
-      );
-
-      const result: ApiResponse<StockAdjustmentOptions> =
-        await response.json();
-
-      if (!response.ok || !result.success || !result.data) {
-        throw new Error(
-          result.message ||
-            "Unable to load stock adjustment options.",
+      try {
+        const response = await fetch(
+          "/api/inventory/adjustments/options",
+          {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+          },
         );
+
+        const result: ApiResponse<StockAdjustmentOptions> =
+          await response.json();
+
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(
+            getErrorMessage(
+              result,
+              "Unable to load stock adjustment options.",
+            ),
+          );
+        }
+
+        setLocation(result.data.location);
+        setVariants(result.data.variants);
+
+        return {
+          success: true,
+          data: result.data,
+        };
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to load stock adjustment options.";
+
+        if (!options.silent) {
+          toast.error(message);
+        }
+
+        return {
+          success: false,
+          error: message,
+        };
+      } finally {
+        setLoading(false);
       }
-
-      setLocation(result.data.location);
-      setVariants(result.data.variants);
-
-      return {
-        success: true,
-        data: result.data,
-      };
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load stock adjustment options.";
-
-      setError(message);
-      toast.error(message);
-
-      return {
-        success: false,
-        error: message,
-      };
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     void fetchOptions();
@@ -248,10 +279,13 @@ export function useStockAdjustmentOptions() {
     location,
     variants,
     loading,
-    error,
     fetchOptions,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* STOCK ADJUSTMENT DETAIL                                                    */
+/* -------------------------------------------------------------------------- */
 
 export function useStockAdjustmentDetail(
   adjustmentId: string,
@@ -266,111 +300,51 @@ export function useStockAdjustmentDetail(
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] =
-    useState<string | null>(null);
+  const fetchAdjustment = useCallback(
+    async (options: FetchOptions = {}) => {
+      if (!adjustmentId) {
+        const message = "Adjustment ID is required.";
 
-  const fetchAdjustment = useCallback(async () => {
-    if (!adjustmentId) {
-      const message = "Adjustment ID is required.";
+        if (!options.silent) {
+          toast.error(message);
+        }
 
-      setError(message);
-      setLoading(false);
+        setLoading(false);
 
-      return {
-        success: false,
-        error: message,
-      };
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(
-        `/api/inventory/adjustments/${adjustmentId}`,
-        {
-          method: "GET",
-          cache: "no-store",
-        },
-      );
-
-      const result: ApiResponse<StockAdjustmentDetailResponse> =
-        await response.json();
-
-      if (!response.ok || !result.success || !result.data) {
-        throw new Error(
-          result.message || "Unable to load stock adjustment.",
-        );
+        return {
+          success: false,
+          error: message,
+        };
       }
 
-      setAdjustment(result.data.adjustment);
-      setItems(result.data.items);
-
-      return {
-        success: true,
-        data: result.data,
-      };
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load stock adjustment.";
-
-      setError(message);
-      toast.error(message);
-
-      return {
-        success: false,
-        error: message,
-      };
-    } finally {
-      setLoading(false);
-    }
-  }, [adjustmentId]);
-
-  const performAction = useCallback(
-    async (
-      path: string,
-      method: "POST" | "PATCH" | "DELETE",
-      body?: Record<string, unknown>,
-      successText?: string,
-    ) => {
-      setSubmitting(true);
-      setError(null);
-      setSuccessMessage(null);
+      setLoading(true);
 
       try {
         const response = await fetch(
-          `/api/inventory/adjustments/${adjustmentId}${path}`,
+          `/api/inventory/adjustments/${adjustmentId}`,
           {
-            method,
-            headers: body
-              ? { "Content-Type": "application/json" }
-              : undefined,
-            body: body ? JSON.stringify(body) : undefined,
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
           },
         );
 
-        const result: ApiResponse<unknown> =
+        const result: ApiResponse<StockAdjustmentDetailResponse> =
           await response.json();
 
-        if (!response.ok || !result.success) {
+        if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            result.message ||
-              "Unable to complete adjustment operation.",
+            getErrorMessage(
+              result,
+              "Unable to load stock adjustment.",
+            ),
           );
         }
 
-        const message =
-          result.message ||
-          successText ||
-          "Operation completed successfully.";
-
-        setSuccessMessage(message);
-        toast.success(message);
-
-        await fetchAdjustment();
+        setAdjustment(result.data.adjustment);
+        setItems(result.data.items);
 
         return {
           success: true,
@@ -380,9 +354,93 @@ export function useStockAdjustmentDetail(
         const message =
           err instanceof Error
             ? err.message
+            : "Unable to load stock adjustment.";
+
+        if (!options.silent) {
+          toast.error(message);
+        }
+
+        return {
+          success: false,
+          error: message,
+        };
+      } finally {
+        setLoading(false);
+      }
+    },
+    [adjustmentId],
+  );
+
+  const performAction = useCallback(
+    async (
+      path: string,
+      method: "POST" | "PATCH" | "DELETE",
+      body?: Record<string, unknown>,
+      successText?: string,
+    ) => {
+      if (submitting) {
+        return {
+          success: false,
+          error: "An adjustment operation is already in progress.",
+        };
+      }
+
+      setSubmitting(true);
+
+      try {
+        const response = await fetch(
+          `/api/inventory/adjustments/${adjustmentId}${path}`,
+          {
+            method,
+            headers: {
+              Accept: "application/json",
+              ...(body
+                ? { "Content-Type": "application/json" }
+                : {}),
+            },
+            body: body ? JSON.stringify(body) : undefined,
+          },
+        );
+
+        const result: ApiResponse<unknown> =
+          await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            getErrorMessage(
+              result,
+              "Unable to complete adjustment operation.",
+            ),
+          );
+        }
+
+        toast.success(
+          result.message ||
+            successText ||
+            "Operation completed successfully.",
+        );
+
+        const refreshResult = await fetchAdjustment({
+          silent: true,
+        });
+
+        if (!refreshResult.success) {
+          toast.warning(
+            "The adjustment was updated, but its latest details could not be refreshed. Please refresh the page.",
+          );
+        }
+
+        return {
+          success: true,
+          data: result.data,
+          refreshSuccess: refreshResult.success,
+        };
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
             : "Unable to complete adjustment operation.";
 
-        setError(message);
         toast.error(message);
 
         return {
@@ -393,7 +451,7 @@ export function useStockAdjustmentDetail(
         setSubmitting(false);
       }
     },
-    [adjustmentId, fetchAdjustment],
+    [adjustmentId, fetchAdjustment, submitting],
   );
 
   const addItem = useCallback(
@@ -452,8 +510,6 @@ export function useStockAdjustmentDetail(
     items,
     loading,
     submitting,
-    error,
-    successMessage,
     fetchAdjustment,
     addItem,
     updateItem,

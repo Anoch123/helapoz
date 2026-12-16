@@ -1,6 +1,7 @@
 
 "use client";
 
+import { ApiResponse, CreateStockIssueInput, StockIssueLocation, StockIssueOptions, StockIssueVariant } from "@/lib/types/helper.type";
 import {
   useCallback,
   useEffect,
@@ -8,57 +9,14 @@ import {
   useState,
 } from "react";
 import type { FormEvent } from "react";
+import { toast } from "sonner";
 
-export type StockIssueUnit = {
-  id: string;
-  name: string;
-  symbol: string;
-  conversionFactor: string;
-  isBase: boolean;
-};
-
-export type StockIssueVariant = {
-  id: string;
-  itemId: string;
-  itemName: string;
-  variantName: string;
-  sku: string | null;
-  baseUnitId: string;
-  units: StockIssueUnit[];
-  canIssue: boolean;
-  issueUnavailableReason: string | null;
-};
-
-export type StockIssueLocation = {
-  id: string;
-  name: string;
-  location_code: string;
-};
-
-type StockIssueOptions = {
-  location: StockIssueLocation;
-  variants: StockIssueVariant[];
-};
-
-export type CreateStockIssueInput = {
-  variantId: string;
-  unitId: string;
-  quantity: string;
-  referenceType?: string | null;
-  referenceId?: string | null;
-  notes?: string | null;
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  message?: string;
-  code?: string;
-  data?: T;
-  error?: {
-    message?: string;
-    code?: string;
-  };
-};
+function getErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  return error instanceof Error ? error.message : fallback;
+}
 
 export function useStockIssue() {
   const [location, setLocation] =
@@ -69,62 +27,75 @@ export function useStockIssue() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] =
-    useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const submittingRef = useRef(false);
 
-  const fetchOptions = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  /* ---------------------------------------------------------------------- */
+  /* Fetch options                                                          */
+  /* ---------------------------------------------------------------------- */
 
-    try {
-      const response = await fetch("/api/inventory/issues", {
-        method: "GET",
-        cache: "no-store",
-      });
+  const fetchOptions = useCallback(
+    async (options?: { showToast?: boolean }) => {
+      const showToast = options?.showToast ?? true;
 
-      const result: ApiResponse<StockIssueOptions> =
-        await response.json();
+      setLoading(true);
 
-      if (!response.ok || !result.success || !result.data) {
-        throw new Error(
-          result.message ||
-            result.error?.message ||
-            "Unable to load stock issue options.",
+      try {
+        const response = await fetch("/api/inventory/issues", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        const result: ApiResponse<StockIssueOptions> =
+          await response.json();
+
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(
+            result.message ||
+              result.error?.message ||
+              "Unable to load stock issue options.",
+          );
+        }
+
+        setLocation(result.data.location);
+        setVariants(result.data.variants);
+
+        return { success: true as const };
+      } catch (error) {
+        const message = getErrorMessage(
+          error,
+          "Unable to load stock issue options.",
         );
+
+        if (showToast) {
+          toast.error(message);
+        }
+
+        return {
+          success: false as const,
+          error: message,
+        };
+      } finally {
+        setLoading(false);
       }
-
-      setLocation(result.data.location);
-      setVariants(result.data.variants);
-
-      return { success: true as const };
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load stock issue options.";
-
-      setError(message);
-
-      return {
-        success: false as const,
-        error: message,
-      };
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     void fetchOptions();
   }, [fetchOptions]);
 
+  /* ---------------------------------------------------------------------- */
+  /* Create stock issue                                                     */
+  /* ---------------------------------------------------------------------- */
+
   const createIssue = useCallback(
     async (input: CreateStockIssueInput) => {
       if (submittingRef.current) {
+        toast.error("A stock issue is already being processed.");
+
         return {
           success: false as const,
           error: "A stock issue is already being processed.",
@@ -133,8 +104,6 @@ export function useStockIssue() {
 
       submittingRef.current = true;
       setSubmitting(true);
-      setError(null);
-      setSuccessMessage(null);
 
       try {
         const response = await fetch("/api/inventory/issues", {
@@ -159,16 +128,17 @@ export function useStockIssue() {
           );
         }
 
-        setSuccessMessage(
+        toast.success(
           result.message || "Stock issued successfully.",
         );
 
-        // The stock issue succeeded. A refresh failure must not
-        // make the user think the issue itself failed.
-        const refreshResult = await fetchOptions();
+        // The issue has succeeded. Refreshing options is a separate operation.
+        const refreshResult = await fetchOptions({
+          showToast: false,
+        });
 
         if (!refreshResult.success) {
-          setError(
+          toast.warning(
             "Stock was issued successfully, but the latest options could not be refreshed. Please refresh the page.",
           );
         }
@@ -178,13 +148,13 @@ export function useStockIssue() {
           data: result.data,
           refreshSuccess: refreshResult.success,
         };
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to issue stock.";
+      } catch (error) {
+        const message = getErrorMessage(
+          error,
+          "Unable to issue stock.",
+        );
 
-        setError(message);
+        toast.error(message);
 
         return {
           success: false as const,
@@ -198,6 +168,10 @@ export function useStockIssue() {
     [fetchOptions],
   );
 
+  /* ---------------------------------------------------------------------- */
+  /* Form submission                                                        */
+  /* ---------------------------------------------------------------------- */
+
   // Step 1: validate the form and open the confirmation dialog.
   const handleSubmit = useCallback(
     (
@@ -206,18 +180,28 @@ export function useStockIssue() {
     ) => {
       event.preventDefault();
 
-      if (!canSubmit || submittingRef.current) return;
+      if (submittingRef.current) return;
 
-      setError(null);
+      if (!canSubmit) {
+        toast.error("Please complete the required stock issue details.");
+        return;
+      }
+
       setConfirmOpen(true);
     },
     [],
   );
 
+  /* ---------------------------------------------------------------------- */
+  /* Confirm stock issue                                                    */
+  /* ---------------------------------------------------------------------- */
+
   // Step 2: submit the issue after the user confirms.
   const handleConfirm = useCallback(
     async (input: CreateStockIssueInput) => {
       if (submittingRef.current) {
+        toast.error("A stock issue is already being processed.");
+
         return {
           success: false as const,
           error: "A stock issue is already being processed.",
@@ -235,21 +219,28 @@ export function useStockIssue() {
     [createIssue],
   );
 
+  /* ---------------------------------------------------------------------- */
+  /* Confirmation dialog                                                    */
+  /* ---------------------------------------------------------------------- */
+
   const handleConfirmOpenChange = useCallback(
     (open: boolean) => {
       if (submittingRef.current) return;
+
       setConfirmOpen(open);
     },
     [],
   );
+
+  /* ---------------------------------------------------------------------- */
+  /* Return                                                                 */
+  /* ---------------------------------------------------------------------- */
 
   return {
     location,
     variants,
     loading,
     submitting,
-    error,
-    successMessage,
     confirmOpen,
     setConfirmOpen: handleConfirmOpenChange,
     fetchOptions,

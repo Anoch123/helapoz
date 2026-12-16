@@ -647,6 +647,15 @@ export const menuItemCls =
 
 export const sectionLabelCls = "px-3 pb-1 pt-2 text-xs font-medium text-slate-400";
 
+export const secondaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50";
+
+export const primaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+
+export const emeraldButton =
+  "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-600";
+
 // VARIABLES
 export const BILLING_CYCLE_DAYS = 30; // used for the cycle progress bar
 export const WARN_DAYS = 10; // amber at or below this many days left

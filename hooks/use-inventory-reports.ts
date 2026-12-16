@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 
 export type InventoryMovementType =
   | "OPENING"
@@ -113,13 +114,6 @@ type ApiResponse<T> = {
   message?: string;
 };
 
-type PaginatedReport<T> = {
-  rows: T[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-
 const PAGE_SIZE = 20;
 
 const EMPTY_OPTIONS: ReportOptions = {
@@ -192,20 +186,12 @@ function buildQuery(
   return params.toString();
 }
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  return error instanceof Error
-    ? error.message
-    : fallback;
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 function isAbortError(error: unknown) {
-  return (
-    error instanceof Error &&
-    error.name === "AbortError"
-  );
+  return error instanceof Error && error.name === "AbortError";
 }
 
 export function useInventoryReports() {
@@ -254,17 +240,6 @@ export function useInventoryReports() {
   const [loadingBalances, setLoadingBalances] = useState(false);
   const [loadingMovements, setLoadingMovements] = useState(false);
 
-  const [optionsError, setOptionsError] =
-    useState<string | null>(null);
-
-  const [balanceError, setBalanceError] =
-    useState<string | null>(null);
-
-  const [movementError, setMovementError] =
-    useState<string | null>(null);
-
-  // Each report has its own request controller and request ID.
-  // A newer request cancels the older request.
   const optionsController = useRef<AbortController | null>(null);
   const balanceController = useRef<AbortController | null>(null);
   const movementController = useRef<AbortController | null>(null);
@@ -282,7 +257,6 @@ export function useInventoryReports() {
     optionsController.current = controller;
 
     setLoadingOptions(true);
-    setOptionsError(null);
 
     try {
       const result = await fetchReport<ReportOptions>(
@@ -304,16 +278,11 @@ export function useInventoryReports() {
       setOptions(result);
       return true;
     } catch (error) {
-      if (isAbortError(error)) {
-        return false;
-      }
+      if (isAbortError(error)) return false;
 
       if (requestId === optionsRequestId.current) {
-        setOptionsError(
-          getErrorMessage(
-            error,
-            "Unable to load report options.",
-          ),
+        toast.error(
+          getErrorMessage(error, "Unable to load report options."),
         );
       }
 
@@ -335,7 +304,6 @@ export function useInventoryReports() {
     balanceController.current = controller;
 
     setLoadingBalances(true);
-    setBalanceError(null);
 
     try {
       const query = buildQuery({
@@ -376,16 +344,11 @@ export function useInventoryReports() {
 
       return true;
     } catch (error) {
-      if (isAbortError(error)) {
-        return false;
-      }
+      if (isAbortError(error)) return false;
 
       if (requestId === balanceRequestId.current) {
-        setBalanceError(
-          getErrorMessage(
-            error,
-            "Unable to load stock balances.",
-          ),
+        toast.error(
+          getErrorMessage(error, "Unable to load stock balances."),
         );
       }
 
@@ -407,7 +370,6 @@ export function useInventoryReports() {
     movementController.current = controller;
 
     setLoadingMovements(true);
-    setMovementError(null);
 
     try {
       const query = buildQuery({
@@ -452,16 +414,11 @@ export function useInventoryReports() {
 
       return true;
     } catch (error) {
-      if (isAbortError(error)) {
-        return false;
-      }
+      if (isAbortError(error)) return false;
 
       if (requestId === movementRequestId.current) {
-        setMovementError(
-          getErrorMessage(
-            error,
-            "Unable to load stock movements.",
-          ),
+        toast.error(
+          getErrorMessage(error, "Unable to load stock movements."),
         );
       }
 
@@ -474,7 +431,6 @@ export function useInventoryReports() {
     }
   }, [movementFilters]);
 
-  // Load initial data and reload when filters change.
   useEffect(() => {
     void loadOptions();
   }, [loadOptions]);
@@ -487,7 +443,6 @@ export function useInventoryReports() {
     void loadMovements();
   }, [loadMovements]);
 
-  // Abort outstanding requests when the page unmounts.
   useEffect(() => {
     return () => {
       optionsRequestId.current += 1;
@@ -529,7 +484,13 @@ export function useInventoryReports() {
       loadMovements(),
     ]);
 
-    return results.every(Boolean);
+    const success = results.every(Boolean);
+
+    if (success) {
+      toast.success("Inventory reports refreshed.");
+    }
+
+    return success;
   }, [loadOptions, loadBalances, loadMovements]);
 
   return {
@@ -541,7 +502,6 @@ export function useInventoryReports() {
     updateBalanceFilters,
     loadBalances,
     loadingBalances,
-    balanceError,
 
     movements,
     movementPagination,
@@ -549,10 +509,8 @@ export function useInventoryReports() {
     updateMovementFilters,
     loadMovements,
     loadingMovements,
-    movementError,
 
     loadingOptions,
-    optionsError,
     loadOptions,
     refreshAll,
   };

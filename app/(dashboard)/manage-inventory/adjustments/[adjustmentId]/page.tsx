@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -19,6 +20,7 @@ import AdjustmentSummarySidebar from "@/components/widgets/inventory-management/
 import AdjustmentConfirmDialog, {
   ConfirmState,
 } from "@/components/models/adjustment-confirm-dialog";
+
 import { getStatusClass } from "@/lib/utils/helper-functions";
 import { PageSkeleton } from "@/components/widgets/layouts/page-skeleton";
 import NotFound from "@/app/not-found";
@@ -42,7 +44,6 @@ export default function StockAdjustmentDetailPage() {
   const {
     variants,
     loading: optionsLoading,
-    error: optionsError,
   } = useStockAdjustmentOptions();
 
   const [confirm, setConfirm] = useState<ConfirmState>(null);
@@ -83,23 +84,16 @@ export default function StockAdjustmentDetailPage() {
     }
   }
 
-  // Loading state
   if (loading) {
-    return (
-      <PageSkeleton />
-    );
+    return <PageSkeleton />;
   }
 
-  // Not found
   if (!adjustment) {
-    return (
-      <NotFound />
-    );
+    return <NotFound />;
   }
 
   return (
     <PageContainer>
-      {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Link
@@ -135,7 +129,6 @@ export default function StockAdjustmentDetailPage() {
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-        {/* Main column */}
         <div className="min-w-0 space-y-6">
           <AdjustmentItemsSection
             items={items}
@@ -143,7 +136,7 @@ export default function StockAdjustmentDetailPage() {
             isDraft={!!isDraft}
             submitting={submitting}
             optionsLoading={optionsLoading}
-            optionsError={optionsError}
+            optionsError={null}
             onAddItem={handleAddItem}
             onUpdateItem={handleUpdateItem}
             onRemoveItem={(itemId, name) =>
@@ -152,7 +145,6 @@ export default function StockAdjustmentDetailPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <AdjustmentSummarySidebar
           adjustment={adjustment}
           items={items}
@@ -163,7 +155,6 @@ export default function StockAdjustmentDetailPage() {
         />
       </div>
 
-      {/* Confirmation dialog */}
       <AdjustmentConfirmDialog
         confirm={confirm}
         submitting={submitting}

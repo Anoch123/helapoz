@@ -1,5 +1,6 @@
 
 import type { useCurrentUser } from "@/hooks/use-current-user";
+import { InventoryMovementType } from "@/hooks/use-inventory-reports";
 import { useStockAdjustmentDetail, useStockAdjustmentOptions } from "@/hooks/use-stock-adjustments";
 import type { LucideIcon } from "lucide-react";
 import type { AlertCircle } from "lucide-react";
@@ -970,3 +971,288 @@ export type LocationSubmitResult = {
 
 export type LocationType = "STORE" | "WAREHOUSE" | "BRANCH" | "OTHER";
 
+export type StockIssueUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+  conversionFactor: string;
+  isBase: boolean;
+};
+
+export type StockIssueVariant = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  variantName: string;
+  sku: string | null;
+  baseUnitId: string;
+  units: StockIssueUnit[];
+  canIssue: boolean;
+  issueUnavailableReason: string | null;
+};
+
+export type StockIssueLocation = {
+  id: string;
+  name: string;
+  location_code: string;
+};
+
+export type StockIssueOptions = {
+  location: StockIssueLocation;
+  variants: StockIssueVariant[];
+};
+
+export type CreateStockIssueInput = {
+  variantId: string;
+  unitId: string;
+  quantity: string;
+  referenceType?: string | null;
+  referenceId?: string | null;
+  notes?: string | null;
+};
+
+export type OpeningStockUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+  conversionFactor: string;
+  isBase: boolean;
+};
+
+export type OpeningStockVariant = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  variantName: string;
+  sku: string | null;
+  baseUnitId: string;
+  units: OpeningStockUnit[];
+  hasBaseUnit: boolean;
+  canSetOpeningStock: boolean;
+  openingStockUnavailableReason: string | null;
+};
+
+export type OpeningStockLocation = {
+  id: string;
+  name: string;
+  location_code: string;
+};
+
+export type OpeningStockOptions = {
+  location: OpeningStockLocation;
+  variants: OpeningStockVariant[];
+};
+
+export type CreateOpeningStockInput = {
+  variantId: string;
+  unitId: string;
+  quantity: string;
+  notes?: string;
+};
+
+export type LoadOptionsConfig = {
+  silent?: boolean;
+};
+
+export type StockReceiptUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+  conversionFactor: string;
+  isBase: boolean;
+};
+
+export type StockReceiptVariant = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  variantName: string;
+  sku: string | null;
+  baseUnitId: string;
+  units: StockReceiptUnit[];
+  canReceive: boolean;
+  receiptUnavailableReason: string | null;
+  currentStock: string;
+};
+
+export type StockReceiptLocation = {
+  id: string;
+  name: string;
+  location_code: string;
+};
+
+export type StockReceiptOptions = {
+  location: StockReceiptLocation;
+  variants: StockReceiptVariant[];
+};
+
+export type CreateStockReceiptInput = {
+  variantId: string;
+  unitId: string;
+  quantity: string;
+  referenceType?: string | null;
+  referenceId?: string | null;
+  notes?: string | null;
+};
+
+export type FetchOptionsConfig = {
+  silent?: boolean;
+};
+
+export type ReportTab = "BALANCES" | "MOVEMENTS";
+
+export const MOVEMENT_LABELS: Record<InventoryMovementType, string> = {
+  OPENING: "Opening Stock",
+  RECEIPT: "Stock Receipt",
+  ISSUE: "Stock Issue",
+  SALE: "Sale",
+  RETURN_IN: "Return In",
+  RETURN_OUT: "Return Out",
+  ADJUSTMENT_IN: "Adjustment In",
+  ADJUSTMENT_OUT: "Adjustment Out",
+  TRANSFER_IN: "Transfer In",
+  TRANSFER_OUT: "Transfer Out",
+};
+
+export const INCOMING_TYPES: InventoryMovementType[] = [
+  "OPENING",
+  "RECEIPT",
+  "RETURN_IN",
+  "ADJUSTMENT_IN",
+  "TRANSFER_IN",
+];
+
+export const STATUS_LABELS: Record<StockTransferStatus, string> = {
+  DRAFT: "Draft",
+  IN_TRANSIT: "In Transit",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+export const STATUS_OPTIONS = Object.keys(STATUS_LABELS) as StockTransferStatus[];
+
+export const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export type StockTransferStatus =
+  | "DRAFT"
+  | "IN_TRANSIT"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type StockTransferLocation = {
+  id: string;
+  name: string;
+  location_code: string | null;
+  is_default?: boolean;
+};
+
+export type StockTransferUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+};
+
+export type StockTransferVariant = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  variantName: string;
+  sku: string | null;
+  baseUnit: StockTransferUnit | null;
+  canTransfer: boolean;
+  unavailableReason: string | null;
+};
+
+export type StockTransferOptions = {
+  locations: StockTransferLocation[];
+  variants: StockTransferVariant[];
+};
+
+export type CreateStockTransferInput = {
+  sourceLocationId?: string;
+  destinationLocationId: string;
+  notes?: string | null;
+};
+
+export type AddStockTransferItemInput = {
+  variantId: string;
+  quantity: string | number;
+};
+
+export type UpdateStockTransferItemInput = {
+  quantity: string | number;
+};
+
+export type StockTransfer = {
+  id: string;
+  shop_id: string;
+  transfer_number: string;
+  source_location_id: string;
+  destination_location_id: string;
+  status: StockTransferStatus;
+  notes: string | null;
+  created_by: string | null;
+  shipped_by: string | null;
+  received_by: string | null;
+  shipped_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  sourceLocation?: StockTransferLocation | null;
+  destinationLocation?: StockTransferLocation | null;
+};
+
+export type StockTransferListItem = StockTransfer;
+
+export type StockTransferListResponse = {
+  transfers: StockTransferListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type StockTransferDetailItem = {
+  id: string;
+  variant_id: string;
+  quantity: number | string;
+  created_at: string;
+  variant: {
+    id: string;
+    item_id: string;
+    variant_name: string;
+    sku: string | null;
+    unit_id: string;
+    itemName: string;
+    baseUnit: StockTransferUnit | null;
+  } | null;
+};
+
+export type StockTransferDetailResponse = {
+  transfer: StockTransfer;
+  items: StockTransferDetailItem[];
+};
+
+export type StockTransferFilters = {
+  locationId?: string;
+  status?: StockTransferStatus;
+  sourceLocationId?: string;
+  destinationLocationId?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type MutationResult<T = unknown> = {
+  success: boolean;
+  data?: T;
+  error?: string;
+};
+
+export type ActionInput = {
+  path: string;
+  method: "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+};

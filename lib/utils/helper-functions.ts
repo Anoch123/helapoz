@@ -1,3 +1,4 @@
+import { StockBalanceRow } from "@/hooks/use-inventory-reports";
 import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, LOCATION_TYPES, WARN_DAYS } from "../constants/helper-constants";
 import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, Subscription, SubState } from "../types/helper.type";
 
@@ -256,14 +257,32 @@ export function getSubscriptionState(sub: Subscription, now: Date | null): SubSt
   };
 }
 
-export function getStatusClass(status: StockAdjustmentStatus) {
+export function getStatusClass(status: any) {
   switch (status) {
+    case "ACTIVE":
+    case "PAID":
+      return "bg-green-100 text-green-700";
+
+    case "PENDING":
+    case "UNPAID":
+      return "bg-yellow-100 text-yellow-700";
+
     case "DRAFT":
       return "bg-amber-500/10 text-amber-700 dark:text-amber-400";
+
     case "POSTED":
+    case "COMPLETED":
       return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+
+    case "IN_TRANSIT":
+      return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
+
     case "CANCELLED":
       return "bg-muted text-muted-foreground";
+
+    case "FAILED":
+      return "bg-red-100 text-red-700";
+
     default:
       return "bg-muted text-muted-foreground";
   }
@@ -309,4 +328,31 @@ export function formatPrice(
   } catch {
     return `${currency} ${numericAmount.toFixed(2)}`;
   }
+}
+
+export function formatQuantity(value: number | string | null | undefined) {
+  const quantity = Number(value ?? 0);
+
+  return new Intl.NumberFormat(undefined, {
+    maximumFractionDigits: 4,
+  }).format(quantity);
+}
+
+
+export function getProductName(row: {
+  product: StockBalanceRow["product"];
+  variant: StockBalanceRow["variant"];
+}) {
+  return [
+    row.product?.name ?? "Unknown product",
+    row.variant?.variant_name && row.variant.variant_name !== "Default"
+      ? row.variant.variant_name
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" - ");
+}
+
+export function getUnitLabel(row: { unit: StockBalanceRow["unit"] }) {
+  return row.unit?.symbol || row.unit?.code || "";
 }

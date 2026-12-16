@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { toast } from "sonner";
 
 /* =========================================================
    TYPES
@@ -168,6 +169,13 @@ async function parseApiResponse<T>(
   return result.data;
 }
 
+function getErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 /* =========================================================
    STOCK TRANSFER LIST
 ========================================================= */
@@ -180,16 +188,11 @@ export function useStockTransfers() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<
-    string | null
-  >(null);
 
   const fetchTransfers = useCallback(
     async (filters: StockTransferFilters = {}) => {
       try {
         setLoading(true);
-        setError(null);
 
         const params = new URLSearchParams();
 
@@ -249,13 +252,13 @@ export function useStockTransfers() {
           success: true as const,
           data,
         };
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to load stock transfers.";
+      } catch (error) {
+        const message = getErrorMessage(
+          error,
+          "Unable to load stock transfers.",
+        );
 
-        setError(message);
+        toast.error(message);
 
         return {
           success: false as const,
@@ -272,8 +275,6 @@ export function useStockTransfers() {
     async (input: CreateStockTransferInput) => {
       try {
         setSubmitting(true);
-        setError(null);
-        setSuccessMessage(null);
 
         const response = await fetch(
           "/api/inventory/transfers",
@@ -292,21 +293,19 @@ export function useStockTransfers() {
           destinationLocation: StockTransferLocation;
         }>(response);
 
-        setSuccessMessage(
-          "Stock transfer created successfully.",
-        );
+        toast.success("Stock transfer created successfully.");
 
         return {
           success: true as const,
           data,
         };
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to create stock transfer.";
+      } catch (error) {
+        const message = getErrorMessage(
+          error,
+          "Unable to create stock transfer.",
+        );
 
-        setError(message);
+        toast.error(message);
 
         return {
           success: false as const,
@@ -324,8 +323,6 @@ export function useStockTransfers() {
     total,
     loading,
     submitting,
-    error,
-    successMessage,
     fetchTransfers,
     createTransfer,
   };
@@ -343,12 +340,10 @@ export function useStockTransferOptions() {
     });
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const fetchOptions = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
 
       const response = await fetch(
         "/api/inventory/transfers/options",
@@ -369,13 +364,13 @@ export function useStockTransferOptions() {
         success: true as const,
         data,
       };
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load stock transfer options.";
+    } catch (error) {
+      const message = getErrorMessage(
+        error,
+        "Unable to load stock transfer options.",
+      );
 
-      setError(message);
+      toast.error(message);
 
       return {
         success: false as const,
@@ -393,7 +388,6 @@ export function useStockTransferOptions() {
   return {
     ...options,
     loading,
-    error,
     fetchOptions,
   };
 }
@@ -414,10 +408,6 @@ export function useStockTransferDetail(
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<
-    string | null
-  >(null);
 
   const fetchTransfer = useCallback(async () => {
     if (!transferId) {
@@ -433,7 +423,6 @@ export function useStockTransferDetail(
 
     try {
       setLoading(true);
-      setError(null);
 
       const response = await fetch(
         `/api/inventory/transfers/${transferId}`,
@@ -455,13 +444,13 @@ export function useStockTransferDetail(
         success: true as const,
         data,
       };
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load stock transfer.";
+    } catch (error) {
+      const message = getErrorMessage(
+        error,
+        "Unable to load stock transfer.",
+      );
 
-      setError(message);
+      toast.error(message);
 
       return {
         success: false as const,
@@ -472,15 +461,23 @@ export function useStockTransferDetail(
     }
   }, [transferId]);
 
+  /* -------------------------------------------------------
+     COMMON MUTATION HANDLER
+  ------------------------------------------------------- */
+
   const performAction = useCallback(
-    async <T = unknown>({
-      path,
-      method,
-      body,
-    }: ActionInput): Promise<MutationResult<T>> => {
+    async <T = unknown>(
+      {
+        path,
+        method,
+        body,
+      }: ActionInput,
+      successMessage: string,
+    ): Promise<MutationResult<T>> => {
       if (!transferId) {
         const message = "Transfer ID is required.";
-        setError(message);
+
+        toast.error(message);
 
         return {
           success: false,
@@ -490,8 +487,6 @@ export function useStockTransferDetail(
 
       try {
         setSubmitting(true);
-        setError(null);
-        setSuccessMessage(null);
 
         const response = await fetch(
           `/api/inventory/transfers/${transferId}${path}`,
@@ -517,21 +512,19 @@ export function useStockTransferDetail(
           };
         }
 
-        setSuccessMessage(
-          "Stock transfer updated successfully.",
-        );
+        toast.success(successMessage);
 
         return {
           success: true,
           data,
         };
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to complete stock transfer operation.";
+      } catch (error) {
+        const message = getErrorMessage(
+          error,
+          "Unable to complete stock transfer operation.",
+        );
 
-        setError(message);
+        toast.error(message);
 
         return {
           success: false,
@@ -544,62 +537,104 @@ export function useStockTransferDetail(
     [transferId, fetchTransfer],
   );
 
+  /* -------------------------------------------------------
+     ADD ITEM
+  ------------------------------------------------------- */
+
   const addItem = useCallback(
     (input: AddStockTransferItemInput) =>
-      performAction({
-        path: "/items",
-        method: "POST",
-        body: input,
-      }),
+      performAction(
+        {
+          path: "/items",
+          method: "POST",
+          body: input,
+        },
+        "Product added to transfer successfully.",
+      ),
     [performAction],
   );
+
+  /* -------------------------------------------------------
+     UPDATE ITEM
+  ------------------------------------------------------- */
 
   const updateItem = useCallback(
     (
       itemId: string,
       input: UpdateStockTransferItemInput,
     ) =>
-      performAction({
-        path: `/items/${itemId}`,
-        method: "PATCH",
-        body: input,
-      }),
+      performAction(
+        {
+          path: `/items/${itemId}`,
+          method: "PATCH",
+          body: input,
+        },
+        "Transfer quantity updated successfully.",
+      ),
     [performAction],
   );
+
+  /* -------------------------------------------------------
+     REMOVE ITEM
+  ------------------------------------------------------- */
 
   const removeItem = useCallback(
     (itemId: string) =>
-      performAction({
-        path: `/items/${itemId}`,
-        method: "DELETE",
-      }),
+      performAction(
+        {
+          path: `/items/${itemId}`,
+          method: "DELETE",
+        },
+        "Product removed from transfer successfully.",
+      ),
     [performAction],
   );
+
+  /* -------------------------------------------------------
+     SHIP TRANSFER
+  ------------------------------------------------------- */
 
   const shipTransfer = useCallback(
     () =>
-      performAction({
-        path: "/ship",
-        method: "POST",
-      }),
+      performAction(
+        {
+          path: "/ship",
+          method: "POST",
+        },
+        "Stock transfer shipped successfully.",
+      ),
     [performAction],
   );
+
+  /* -------------------------------------------------------
+     RECEIVE TRANSFER
+  ------------------------------------------------------- */
 
   const receiveTransfer = useCallback(
     () =>
-      performAction({
-        path: "/receive",
-        method: "POST",
-      }),
+      performAction(
+        {
+          path: "/receive",
+          method: "POST",
+        },
+        "Stock transfer received successfully.",
+      ),
     [performAction],
   );
 
+  /* -------------------------------------------------------
+     CANCEL TRANSFER
+  ------------------------------------------------------- */
+
   const cancelTransfer = useCallback(
     () =>
-      performAction({
-        path: "/cancel",
-        method: "POST",
-      }),
+      performAction(
+        {
+          path: "/cancel",
+          method: "POST",
+        },
+        "Stock transfer cancelled successfully.",
+      ),
     [performAction],
   );
 
@@ -612,8 +647,6 @@ export function useStockTransferDetail(
     items,
     loading,
     submitting,
-    error,
-    successMessage,
     fetchTransfer,
     addItem,
     updateItem,
