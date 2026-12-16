@@ -12,8 +12,6 @@ import { CatalogueBrandError } from "@/lib/services/catalogue-brand.service";
 import { ProductError } from "@/lib/services/catalogue-products.service";
 import { InventoryLocationError } from "@/lib/services/inventory-location.service";
 import { InvoiceError } from "../services/invoice.service";
-import { StockAdjustmentError } from "../services/inventory-adjustment.service";
-import { ApiResponse } from "../types/helper.type";
 
 export const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -120,15 +118,6 @@ export function handleRouteError(error: unknown) {
     );
   }
 
-  // Inventory Adjustment errors
-  if (error instanceof StockAdjustmentError) {
-    return errorResponse(
-      error.message,
-      error.code,
-      error.status,
-    );
-  }
-
   // Unexpected errors
   console.error("API request failed:", error);
 
@@ -137,21 +126,4 @@ export function handleRouteError(error: unknown) {
     "INTERNAL_SERVER_ERROR",
     500,
   );
-}
-
-export function getApiErrorMessage<T>(
-  result: ApiResponse<T> | null,
-  fallback: string,
-): string {
-  return result?.error?.message ?? result?.message ?? fallback;
-}
-
-export async function readApiResponse<T>(response: Response): Promise<ApiResponse<T>> {
-  try {
-    return (await response.json()) as ApiResponse<T>;
-  } catch {
-    throw new Error(
-      "The server returned an invalid response. Please try again.",
-    );
-  }
 }
