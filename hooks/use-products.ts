@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type {
+  ApiResponse,
   CatalogueProducts,
-  CatalogueProductsStatus,
   CreateCatalogueProductsInput,
   ProductListData,
   ProductResponseData,
@@ -12,7 +12,6 @@ import type {
   UpdateCatalogueProductsStatusInput,
   UseProductsOptions,
 } from "@/lib/types/helper.type";
-import { getApiErrorMessage, readApiResponse } from "@/lib/utils/api-error-handler";
 
 export function useProducts(options: UseProductsOptions = {}) {
   const [products, setProducts] = useState<CatalogueProducts[]>([]);
@@ -72,12 +71,14 @@ export function useProducts(options: UseProductsOptions = {}) {
           },
         );
 
-        const result = await readApiResponse<ProductListData>(response);
+        const result: ApiResponse<ProductListData> = await response.json();
 
         if (!response.ok || !result.success || !result.data) {
           throw new Error(
-            getApiErrorMessage(result, "Unable to load products."),
-          );
+          result.message ??
+            result.error?.message ??
+            "Unable to load products.",
+        );
         }
 
         setProducts(result.data.products);
@@ -125,11 +126,13 @@ export function useProducts(options: UseProductsOptions = {}) {
         body: JSON.stringify(input),
       });
 
-      const result = await readApiResponse<ProductResponseData>(response);
+      const result: ApiResponse<ProductResponseData> = await response.json();
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(result, "Unable to create product."),
+          result.message ??
+            result.error?.message ??
+            "Unable to create products.",
         );
       }
 
@@ -153,11 +156,13 @@ export function useProducts(options: UseProductsOptions = {}) {
         },
       );
 
-      const result = await readApiResponse<ProductResponseData>(response);
+      const result: ApiResponse<ProductResponseData> = await response.json();
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(result, "Unable to update product."),
+          result.message ??
+            result.error?.message ??
+            "Unable to update products.",
         );
       }
 
@@ -181,11 +186,13 @@ export function useProducts(options: UseProductsOptions = {}) {
         },
       );
 
-      const result = await readApiResponse<ProductResponseData>(response);
+      const result: ApiResponse<ProductResponseData> = await response.json();
 
       if (!response.ok || !result.success || !result.data?.product) {
         throw new Error(
-          getApiErrorMessage(result, "Unable to update product status."),
+          result.message ??
+            result.error?.message ??
+            "Unable to update product status.",
         );
       }
 
@@ -205,18 +212,20 @@ export function useProducts(options: UseProductsOptions = {}) {
       },
     );
 
-    const result = await readApiResponse<ProductResponseData>(response);
+    const result: ApiResponse<ProductResponseData> = await response.json();
 
     if (!response.ok || !result.success || !result.data?.product) {
       throw new Error(
-        getApiErrorMessage(result, "Unable to load product details."),
-      );
+          result.message ??
+            result.error?.message ??
+            "Unable to load product details.",
+        );
     }
 
     return result.data.product;
   }, []);
 
-    return {
+  return {
     products,
     total,
     page,

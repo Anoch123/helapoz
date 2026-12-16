@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { StockIssueLocation } from "@/hooks/use-stock-issue";
 import { IconSVG } from "@/components/widgets/layouts/page-kit";
+import { StockIssueLocation } from "@/lib/types/helper.type";
 import { formatNumber } from "@/lib/utils/helper-functions";
 
 export type StockIssueConfirmDialogProps = {

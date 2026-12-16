@@ -1,10 +1,7 @@
 
 "use client";
 
-import type {
-  OpeningStockUnit,
-  OpeningStockVariant,
-} from "@/hooks/use-opening-stock";
+import { OpeningStockUnit, OpeningStockVariant } from "@/lib/types/helper.type";
 
 interface OpeningStockSummaryProps {
   selectedVariant: OpeningStockVariant | undefined;
