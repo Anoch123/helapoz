@@ -1,17 +1,6 @@
-import type { StockTransfer } from "@/hooks/use-stock-transfers";
+import { StockTransfer } from "@/lib/types/helper.type";
 import { IconSVG } from "../../layouts/page-kit";
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
+import { safeFormatDate } from "@/lib/utils/helper-functions";
 
 export function StockTransferProgress({
   transfer,
@@ -86,7 +75,7 @@ export function StockTransferProgress({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {step.done
-                    ? formatDate(step.date)
+                    ? safeFormatDate(step.date)
                     : current
                       ? "Up next"
                       : "Pending"}

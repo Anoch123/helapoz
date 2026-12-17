@@ -1,5 +1,4 @@
 import type { useCurrentUser } from "@/hooks/use-current-user";
-import { InventoryMovementType } from "@/hooks/use-inventory-reports";
 import {
   useStockAdjustmentDetail,
   useStockAdjustmentOptions,
@@ -732,14 +731,12 @@ export type ProductForm = {
   tax_rate: string;
   tax_inclusive: boolean;
 
-  specifications: Record<string, string>;
+  specifications: string;
   weight: string;
 
-  dimensions: {
-    length: string;
-    width: string;
-    height: string;
-  };
+  length: string;
+  width: string;
+  height: string;
 
   warranty_period: string;
   expiry_date: string;
@@ -757,17 +754,6 @@ export type ProductViewProps = ProductRowHandlers & {
 };
 
 export type ProductStatusFilter = CatalogueProductsStatus | "ALL";
-
-export type ProductFormMutations = {
-  createProduct: (
-    input: CreateCatalogueProductsInput,
-  ) => Promise<CatalogueProducts>;
-
-  updateProduct: (
-    id: string,
-    input: UpdateCatalogueProductsInput,
-  ) => Promise<CatalogueProducts>;
-};
 
 export type ProductStatusMutations = {
   updateProductStatus: (
@@ -1439,3 +1425,222 @@ export interface InvoiceDetails {
   items: InvoiceDetailItem[];
   payments: InvoiceDetailPayment[];
 }
+
+export interface BrandListData {
+  brands: CatalogueBrand[];
+  total: number;
+}
+
+export interface BrandResponseData {
+  brand: CatalogueBrand;
+}
+
+export interface UseCatalogueBrandsOptions {
+  search?: string;
+  status?: CatalogueBrandStatus | "ALL";
+}
+
+export interface CategoryListData {
+  categories: CatalogueCategory[];
+  total: number;
+}
+
+export interface CategoryResponseData {
+  category: CatalogueCategory;
+}
+
+export interface UseCatalogueCategoriesOptions {
+  search?: string;
+  status?: CatalogueCategoryStatus | "ALL";
+  parentId?: string | null;
+}
+
+export type ConfirmState = {
+  kind: "archive" | "default";
+  location: ManagedInventoryLocation;
+} | null;
+
+export type LocationFormInput =
+  | CreateInventoryLocationInput
+  | UpdateInventoryLocationInput;
+
+export interface InventoryLocationListData {
+  locations: InventoryLocation[];
+}
+
+export interface InventoryLocationResponseData {
+  location: InventoryLocation;
+}
+
+export type InventoryMovementType =
+  | "OPENING"
+  | "RECEIPT"
+  | "ISSUE"
+  | "SALE"
+  | "RETURN_IN"
+  | "RETURN_OUT"
+  | "ADJUSTMENT_IN"
+  | "ADJUSTMENT_OUT"
+  | "TRANSFER_IN"
+  | "TRANSFER_OUT";
+
+export type InventoryReportLocation = {
+  id: string;
+  location_code: string;
+  name: string;
+  location_type: string;
+  status: "ACTIVE" | "ARCHIVED";
+  is_default: boolean;
+};
+
+export type InventoryReportUnit = {
+  id: string;
+  name: string;
+  symbol: string;
+  code: string;
+};
+
+export type InventoryReportProduct = {
+  id: string;
+  name: string;
+  item_type: string;
+  status: string;
+  track_inventory: boolean;
+};
+
+export type InventoryReportVariant = {
+  id: string;
+  item_id: string;
+  unit_id: string;
+  variant_name: string;
+  sku: string | null;
+  barcode: string | null;
+  status: string;
+};
+
+export type StockBalanceRow = {
+  id: string;
+  location: InventoryReportLocation | null;
+  product: InventoryReportProduct | null;
+  variant: InventoryReportVariant | null;
+  unit: InventoryReportUnit | null;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantityAvailable: number;
+  updatedAt: string;
+};
+
+export type StockMovementRow = {
+  id: string;
+  location: InventoryReportLocation | null;
+  product: InventoryReportProduct | null;
+  variant: InventoryReportVariant | null;
+  unit: InventoryReportUnit | null;
+  movementType: InventoryMovementType;
+  quantityDelta: number;
+  quantityBefore: number;
+  quantityAfter: number;
+  referenceType: string | null;
+  referenceId: string | null;
+  notes: string | null;
+  createdBy: string | null;
+  createdAt: string;
+};
+
+export type ReportOptions = {
+  locations: InventoryReportLocation[];
+  movementTypes: InventoryMovementType[];
+};
+
+export type Pagination = {
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type ReportFilters = {
+  locationId: string;
+  search: string;
+  page: number;
+};
+
+export type MovementFilters = ReportFilters & {
+  movementType: string;
+  variantId: string;
+  fromDate: string;
+  toDate: string;
+};
+
+export type MeasurementUnitsResponse = {
+  success: boolean;
+  data?: CatalogueMeasurementUnit[];
+  message?: string;
+};
+
+export type ProductFormErrors = Partial<Record<keyof ProductForm, string>>;
+
+export interface ProductFormMutations {
+  createProduct: (
+    input: CreateCatalogueProductsInput,
+  ) => Promise<CatalogueProducts>;
+
+  updateProduct: (
+    id: string,
+    input: UpdateCatalogueProductsInput,
+  ) => Promise<CatalogueProducts>;
+
+  getProductById: (id: string) => Promise<CatalogueProducts>;
+
+  measurementUnits: CatalogueMeasurementUnit[];
+}
+
+export type SessionStatus =
+  | "IDLE"
+  | "CHECKING"
+  | "VALID"
+  | "UNAUTHENTICATED"
+  | "ACCESS_RESTRICTED"
+  | "ERROR";
+
+export type SessionResponse = {
+  success: boolean;
+  message?: string;
+  code?: string;
+};
+
+export type VerificationResult = {
+  status: Exclude<SessionStatus, "IDLE" | "CHECKING">;
+  code: string | null;
+  message: string | null;
+};
+
+
+export type ProductFormValues = ProductForm;
+
+export type ProductVariantAttribute = {
+  attribute_name: string;
+  attribute_value: string;
+};
+
+export type ProductVariantUnit = {
+  unit_id: string;
+  conversion_factor: number;
+  is_sellable: boolean;
+  is_purchasable: boolean;
+};
+
+export type ProductVariantFormValue = {
+  id?: string;
+  variant_name: string;
+  sku: string | null;
+  barcode: string | null;
+  cost_price: number | null;
+  unit_id: string;
+  attributes: ProductVariantAttribute[];
+  additional_units: ProductVariantUnit[];
+};
+
+export type CatalogueOption = {
+  id: string;
+  name: string;
+};

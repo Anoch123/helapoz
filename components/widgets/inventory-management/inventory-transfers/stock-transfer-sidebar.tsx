@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import type { StockTransfer } from "@/hooks/use-stock-transfers";
 
 import { StockTransferProgress } from "./stock-transfer-progress";
 import { IconSVG } from "../../layouts/page-kit";
 import { emeraldButton } from "@/lib/constants/helper-constants";
+import { StockTransfer } from "@/lib/types/helper.type";
 
 type Props = {
   transfer: StockTransfer;

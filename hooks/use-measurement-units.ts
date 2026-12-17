@@ -3,13 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { CatalogueMeasurementUnit } from "@/lib/types/helper.type";
-
-type MeasurementUnitsResponse = {
-  success: boolean;
-  data?: CatalogueMeasurementUnit[];
-  message?: string;
-};
+import type { CatalogueMeasurementUnit, MeasurementUnitsResponse } from "@/lib/types/helper.type";
 
 export function useMeasurementUnits() {
   const [units, setUnits] = useState<CatalogueMeasurementUnit[]>([]);

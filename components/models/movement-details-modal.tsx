@@ -1,9 +1,8 @@
 
 "use client";
 
-import type { StockMovementRow } from "@/hooks/use-inventory-reports";
 import { secondaryButton } from "@/lib/constants/helper-constants";
-import { INCOMING_TYPES, MOVEMENT_LABELS } from "@/lib/types/helper.type";
+import { INCOMING_TYPES, MOVEMENT_LABELS, StockMovementRow } from "@/lib/types/helper.type";
 
 import {
   Dialog,

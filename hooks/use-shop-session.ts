@@ -1,27 +1,8 @@
 
 "use client";
 
+import { SessionResponse, SessionStatus, VerificationResult } from "@/lib/types/helper.type";
 import { useCallback, useRef, useState } from "react";
-
-type SessionStatus =
-  | "IDLE"
-  | "CHECKING"
-  | "VALID"
-  | "UNAUTHENTICATED"
-  | "ACCESS_RESTRICTED"
-  | "ERROR";
-
-type SessionResponse = {
-  success: boolean;
-  message?: string;
-  code?: string;
-};
-
-type VerificationResult = {
-  status: Exclude<SessionStatus, "IDLE" | "CHECKING">;
-  code: string | null;
-  message: string | null;
-};
 
 export function useShopSession() {
   const [status, setStatus] = useState<SessionStatus>("IDLE");

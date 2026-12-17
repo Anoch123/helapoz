@@ -1,4 +1,4 @@
-import type { StockTransfer } from "@/hooks/use-stock-transfers";
+import { StockTransfer } from "@/lib/types/helper.type";
 import { IconSVG } from "../../layouts/page-kit";
 
 type Props = {

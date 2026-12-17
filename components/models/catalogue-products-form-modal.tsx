@@ -23,62 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { CatalogueMeasurementUnit } from "@/lib/types/helper.type";
-
-type ProductFormValues = {
-  name: string;
-  description: string;
-  category_id: string;
-  brand_id: string;
-  product_code: string;
-  sku: string;
-  barcode: string;
-  manufacturer: string;
-  model: string;
-  purchase_price: string;
-  selling_price: string;
-  wholesale_price: string;
-  discount_type: string;
-  discount_value: string;
-  tax_rate: string;
-  tax_inclusive: boolean;
-  specifications: string;
-  weight: string;
-  length: string;
-  width: string;
-  height: string;
-  warranty_period: string;
-  expiry_date: string;
-  notes: string;
-};
-
-type ProductVariantAttribute = {
-  attribute_name: string;
-  attribute_value: string;
-};
-
-type ProductVariantUnit = {
-  unit_id: string;
-  conversion_factor: number;
-  is_sellable: boolean;
-  is_purchasable: boolean;
-};
-
-export type ProductVariantFormValue = {
-  id?: string;
-  variant_name: string;
-  sku: string | null;
-  barcode: string | null;
-  cost_price: number | null;
-  unit_id: string;
-  attributes: ProductVariantAttribute[];
-  additional_units: ProductVariantUnit[];
-};
-
-type CatalogueOption = {
-  id: string;
-  name: string;
-};
+import type { CatalogueMeasurementUnit, CatalogueOption, ProductFormValues, ProductVariantAttribute, ProductVariantFormValue, ProductVariantUnit } from "@/lib/types/helper.type";
 
 type CatalogueProductsFormModalProps = {
   open: boolean;
@@ -96,10 +41,12 @@ type CatalogueProductsFormModalProps = {
   onVariantsChange: (variants: ProductVariantFormValue[]) => void;
 
   onOpenChange: (open: boolean) => void;
+
   onFieldChange: <K extends keyof ProductFormValues>(
     field: K,
     value: ProductFormValues[K],
   ) => void;
+
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -975,31 +922,36 @@ export default function CatalogueProductsFormModal({
                 />
 
                 <div className="space-y-2">
-                  <label
-                    htmlFor="discount-type"
-                    className="text-sm font-medium"
-                  >
-                    Discount Type
-                  </label>
-                  <select
-                    id="discount-type"
-                    value={form.discount_type}
-                    onChange={(event) =>
-                      onFieldChange("discount_type", event.target.value)
-                    }
-                    disabled={disabled}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="">No discount</option>
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED">Fixed amount</option>
-                  </select>
-                  {errors.discount_type && (
-                    <p className="text-xs text-destructive">
-                      {errors.discount_type}
-                    </p>
-                  )}
-                </div>
+  <label
+    htmlFor="discount-type"
+    className="text-sm font-medium"
+  >
+    Discount Type
+  </label>
+
+  <select
+    id="discount-type"
+    value={form.discount_type}
+    onChange={(event) =>
+      onFieldChange(
+        "discount_type",
+        event.target.value as ProductFormValues["discount_type"],
+      )
+    }
+    disabled={disabled}
+    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+  >
+    <option value="">No discount</option>
+    <option value="PERCENTAGE">Percentage (%)</option>
+    <option value="FIXED">Fixed amount</option>
+  </select>
+
+  {errors.discount_type && (
+    <p className="text-xs text-destructive">
+      {errors.discount_type}
+    </p>
+  )}
+</div>
 
                 <Field
                   id="discount-value"

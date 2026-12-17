@@ -13,7 +13,6 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   useStockTransferDetail,
   useStockTransferOptions,
-  type StockTransferStatus,
 } from "@/hooks/use-stock-transfers";
 import { Banner, IconSVG, PageContainer } from "@/components/widgets/layouts/page-kit";
 import { StockTransferRoute } from "@/components/widgets/inventory-management/inventory-transfers/stock-transfer-route";
@@ -21,6 +20,7 @@ import { StockTransferItemsTable } from "@/components/widgets/inventory-manageme
 import { StockTransferSidebar } from "@/components/widgets/inventory-management/inventory-transfers/stock-transfer-sidebar";
 import { AddTransferProductSection } from "@/components/widgets/inventory-management/inventory-transfers/add-transfer-production-section";
 import { PageSkeleton } from "../../layouts/page-skeleton";
+import { StockTransferStatus } from "@/lib/types/helper.type";
 
 const statusClass: Record<StockTransferStatus, string> = {
   DRAFT: "bg-amber-500/10 text-amber-700 dark:text-amber-400",

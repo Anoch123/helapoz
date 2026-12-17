@@ -3,26 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { InventoryLocation } from "@/lib/types/helper.type";
-
-interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  code?: string;
-  error?: {
-    code: string;
-    message: string;
-  };
-}
-
-interface InventoryLocationListData {
-  locations: InventoryLocation[];
-}
-
-interface InventoryLocationResponseData {
-  location: InventoryLocation;
-}
+import type { ApiResponse, InventoryLocation, InventoryLocationListData, InventoryLocationResponseData } from "@/lib/types/helper.type";
 
 export function useInventoryLocations() {
   const [locations, setLocations] = useState<InventoryLocation[]>([]);

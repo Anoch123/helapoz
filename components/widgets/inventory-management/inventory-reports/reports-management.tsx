@@ -5,13 +5,9 @@ import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-import type { ReportTab } from "@/lib/types/helper.type";
+import type { ReportTab, StockBalanceRow, StockMovementRow } from "@/lib/types/helper.type";
 
 import { useInventoryReports } from "@/hooks/use-inventory-reports";
-import type {
-  StockBalanceRow,
-  StockMovementRow,
-} from "@/hooks/use-inventory-reports";
 
 import { ReportTabs } from "@/components/widgets/inventory-management/inventory-reports/inventory-report-tabs";
 import { StockBalancesSection } from "@/components/widgets/inventory-management/inventory-reports/stock-balances-section";

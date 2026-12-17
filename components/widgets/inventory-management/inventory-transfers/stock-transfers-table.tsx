@@ -4,11 +4,6 @@
 import Link from "next/link";
 import type { FormEvent } from "react";
 
-import type {
-  StockTransferListItem,
-  StockTransferStatus,
-} from "@/hooks/use-stock-transfers";
-
 import { IconSVG } from "@/components/widgets/layouts/page-kit";
 import {
   inputClass,
@@ -22,6 +17,8 @@ import {
 import {
   STATUS_LABELS,
   STATUS_OPTIONS,
+  StockTransferListItem,
+  StockTransferStatus,
 } from "@/lib/types/helper.type";
 import { Input } from "@/components/ui/input";
 

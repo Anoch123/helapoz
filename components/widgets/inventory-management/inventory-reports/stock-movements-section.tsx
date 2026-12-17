@@ -1,11 +1,10 @@
 "use client";
 
 import type {
-  StockMovementRow,
   useInventoryReports,
 } from "@/hooks/use-inventory-reports";
 
-import { INCOMING_TYPES, MOVEMENT_LABELS } from "@/lib/types/helper.type";
+import { INCOMING_TYPES, MOVEMENT_LABELS, StockMovementRow } from "@/lib/types/helper.type";
 
 import {
   formatQuantity,

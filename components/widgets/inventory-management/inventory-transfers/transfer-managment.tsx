@@ -6,7 +6,6 @@ import { SlidersHorizontal } from "lucide-react";
 
 import { useCurrentUser } from "@/hooks/use-current-user";
 import {
-  StockTransferStatus,
   useStockTransfers,
   useStockTransferOptions,
 } from "@/hooks/use-stock-transfers";
@@ -21,6 +20,7 @@ import { Can } from "@/components/widgets/auth/access-control";
 import { PAGE_SIZE, primaryButton } from "@/lib/constants/helper-constants";
 import { StockTransfersTable } from "@/components/widgets/inventory-management/inventory-transfers/stock-transfers-table";
 import { CreateStockTransferDialog } from "@/components/models/create-stock-transfer-dialog";
+import { StockTransferStatus } from "@/lib/types/helper.type";
 
 const INVENTORY_TRANSFER_PERMISSIONS = {
   VIEW: "inventory.transfers.view",

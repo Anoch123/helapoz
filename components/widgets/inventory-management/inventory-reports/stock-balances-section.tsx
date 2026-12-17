@@ -1,11 +1,6 @@
 
 "use client";
 
-import type {
-  StockBalanceRow,
-  useInventoryReports,
-} from "@/hooks/use-inventory-reports";
-
 import {
   formatDate,
   formatQuantity,
@@ -35,6 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useInventoryReports } from "@/hooks/use-inventory-reports";
+import { StockBalanceRow } from "@/lib/types/helper.type";
 
 type ReportsState = ReturnType<typeof useInventoryReports>;
 

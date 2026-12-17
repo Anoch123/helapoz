@@ -7,8 +7,10 @@ import { toast } from "sonner";
 
 import type {
   ApiResponse,
+  ConfirmState,
   CreateInventoryLocationInput,
   InventoryLocationPurchase,
+  LocationFormInput,
   LocationSubmitResult,
   LocationType,
   ManagedInventoryLocation,
@@ -17,15 +19,6 @@ import type {
 } from "@/lib/types/helper.type";
 
 type Tab = "active" | "archived";
-
-type ConfirmState = {
-  kind: "archive" | "default";
-  location: ManagedInventoryLocation;
-} | null;
-
-type LocationFormInput =
-  | CreateInventoryLocationInput
-  | UpdateInventoryLocationInput;
 
 async function parseResponse<T>(response: Response): Promise<T> {
   let result: ApiResponse<T>;

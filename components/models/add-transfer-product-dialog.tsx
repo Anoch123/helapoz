@@ -10,10 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-import type {
-  StockTransferVariant,
-} from "@/hooks/use-stock-transfers";
+import { StockTransferVariant } from "@/lib/types/helper.type";
 
 type Props = {
   open: boolean;

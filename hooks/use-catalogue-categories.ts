@@ -7,34 +7,11 @@ import type {
   CreateCatalogueCategoryInput,
   UpdateCatalogueCategoryInput,
   UpdateCatalogueCategoryStatusInput,
-  CatalogueCategoryStatus,
+  UseCatalogueCategoriesOptions,
+  CategoryListData,
+  ApiResponse,
+  CategoryResponseData,
 } from "@/lib/types/helper.type";
-
-interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  code?: string;
-  error?: {
-    code: string;
-    message: string;
-  };
-}
-
-interface CategoryListData {
-  categories: CatalogueCategory[];
-  total: number;
-}
-
-interface CategoryResponseData {
-  category: CatalogueCategory;
-}
-
-interface UseCatalogueCategoriesOptions {
-  search?: string;
-  status?: CatalogueCategoryStatus | "ALL";
-  parentId?: string | null;
-}
 
 export function useCatalogueCategories(
   options: UseCatalogueCategoriesOptions = {}

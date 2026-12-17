@@ -13,11 +13,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { StockTransferVariant } from "@/hooks/use-stock-transfers";
 
 import { isValidTransferQuantity } from "./stock-transfer-items-table";
 import { IconSVG } from "../../layouts/page-kit";
 import { emeraldButton } from "@/lib/constants/helper-constants";
+import { StockTransferVariant } from "@/lib/types/helper.type";
 
 type Props = {
   variants: StockTransferVariant[];

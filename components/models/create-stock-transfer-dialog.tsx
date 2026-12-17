@@ -12,8 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import type { StockTransferLocation } from "@/hooks/use-stock-transfers";
-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { StockTransferLocation } from "@/lib/types/helper.type";
 
 type CreateTransferDialogInput = {
   sourceLocationId: string;

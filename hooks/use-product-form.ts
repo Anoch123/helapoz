@@ -11,11 +11,11 @@ import type {
   CatalogueProductVariantInput,
   CreateCatalogueProductsInput,
   UpdateCatalogueProductsInput,
-} from "@/lib/types/helper.type";
-
-import type {
+  ProductForm,
+  ProductFormErrors,
+  ProductFormMutations,
   ProductVariantFormValue,
-} from "@/components/models/catalogue-products-form-modal";
+} from "@/lib/types/helper.type";
 
 import {
   createCatalogueProductsSchema,
@@ -23,50 +23,6 @@ import {
 } from "@/lib/validations/catalogue-products.schema";
 
 import { getErrorMessage } from "@/lib/utils/helper-functions";
-
-type ProductForm = {
-  name: string;
-  description: string;
-  category_id: string;
-  brand_id: string;
-  product_code: string;
-  sku: string;
-  barcode: string;
-  manufacturer: string;
-  model: string;
-  purchase_price: string;
-  selling_price: string;
-  wholesale_price: string;
-  discount_type: string;
-  discount_value: string;
-  tax_rate: string;
-  tax_inclusive: boolean;
-  specifications: string;
-  weight: string;
-  length: string;
-  width: string;
-  height: string;
-  warranty_period: string;
-  expiry_date: string;
-  notes: string;
-};
-
-type ProductFormErrors = Partial<Record<keyof ProductForm, string>>;
-
-interface ProductFormMutations {
-  createProduct: (
-    input: CreateCatalogueProductsInput,
-  ) => Promise<CatalogueProducts>;
-
-  updateProduct: (
-    id: string,
-    input: UpdateCatalogueProductsInput,
-  ) => Promise<CatalogueProducts>;
-
-  getProductById: (id: string) => Promise<CatalogueProducts>;
-
-  measurementUnits: CatalogueMeasurementUnit[];
-}
 
 const INITIAL_FORM: ProductForm = {
   name: "",

@@ -1,8 +1,6 @@
 
 "use client";
 
-import type { StockBalanceRow } from "@/hooks/use-inventory-reports";
-
 import {
   Dialog,
   DialogContent,
@@ -31,6 +29,7 @@ import {
 } from "lucide-react";
 
 import { secondaryButton } from "@/lib/constants/helper-constants";
+import { StockBalanceRow } from "@/lib/types/helper.type";
 
 interface BalanceDetailsModalProps {
   row: StockBalanceRow;

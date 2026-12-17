@@ -1,6 +1,5 @@
-import { StockBalanceRow } from "@/hooks/use-inventory-reports";
 import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, LOCATION_TYPES, WARN_DAYS } from "../constants/helper-constants";
-import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, Subscription, SubState, SystemInvoice } from "../types/helper.type";
+import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, StockBalanceRow, Subscription, SubState, SystemInvoice } from "../types/helper.type";
 
 export function nameInitialLetters(text: string) {
     return text.split(" ").map((w:string) => w[0]).join("");

@@ -3,36 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type {
+  ApiResponse,
+  BrandListData,
+  BrandResponseData,
   CatalogueBrand,
   CatalogueBrandStatus,
   CreateCatalogueBrandInput,
   UpdateCatalogueBrandInput,
   UpdateCatalogueBrandStatusInput,
+  UseCatalogueBrandsOptions,
 } from "@/lib/types/helper.type";
-
-interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  error?: {
-    code: string;
-    message: string;
-  };
-}
-
-interface BrandListData {
-  brands: CatalogueBrand[];
-  total: number;
-}
-
-interface BrandResponseData {
-  brand: CatalogueBrand;
-}
-
-interface UseCatalogueBrandsOptions {
-  search?: string;
-  status?: CatalogueBrandStatus | "ALL";
-}
 
 export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
   const [brands, setBrands] = useState<CatalogueBrand[]>([]);

@@ -1,6 +1,8 @@
 
 "use client";
 
+import { PAGE_SIZE } from "@/lib/constants/helper-constants";
+import { ApiResponse, MovementFilters, Pagination, ReportFilters, ReportOptions, StockBalanceRow, StockMovementRow } from "@/lib/types/helper.type";
 import {
   useCallback,
   useEffect,
@@ -8,113 +10,6 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
-
-export type InventoryMovementType =
-  | "OPENING"
-  | "RECEIPT"
-  | "ISSUE"
-  | "SALE"
-  | "RETURN_IN"
-  | "RETURN_OUT"
-  | "ADJUSTMENT_IN"
-  | "ADJUSTMENT_OUT"
-  | "TRANSFER_IN"
-  | "TRANSFER_OUT";
-
-export type InventoryReportLocation = {
-  id: string;
-  location_code: string;
-  name: string;
-  location_type: string;
-  status: "ACTIVE" | "ARCHIVED";
-  is_default: boolean;
-};
-
-export type InventoryReportUnit = {
-  id: string;
-  name: string;
-  symbol: string;
-  code: string;
-};
-
-export type InventoryReportProduct = {
-  id: string;
-  name: string;
-  item_type: string;
-  status: string;
-  track_inventory: boolean;
-};
-
-export type InventoryReportVariant = {
-  id: string;
-  item_id: string;
-  unit_id: string;
-  variant_name: string;
-  sku: string | null;
-  barcode: string | null;
-  status: string;
-};
-
-export type StockBalanceRow = {
-  id: string;
-  location: InventoryReportLocation | null;
-  product: InventoryReportProduct | null;
-  variant: InventoryReportVariant | null;
-  unit: InventoryReportUnit | null;
-  quantityOnHand: number;
-  quantityReserved: number;
-  quantityAvailable: number;
-  updatedAt: string;
-};
-
-export type StockMovementRow = {
-  id: string;
-  location: InventoryReportLocation | null;
-  product: InventoryReportProduct | null;
-  variant: InventoryReportVariant | null;
-  unit: InventoryReportUnit | null;
-  movementType: InventoryMovementType;
-  quantityDelta: number;
-  quantityBefore: number;
-  quantityAfter: number;
-  referenceType: string | null;
-  referenceId: string | null;
-  notes: string | null;
-  createdBy: string | null;
-  createdAt: string;
-};
-
-type ReportOptions = {
-  locations: InventoryReportLocation[];
-  movementTypes: InventoryMovementType[];
-};
-
-type Pagination = {
-  total: number;
-  limit: number;
-  offset: number;
-};
-
-type ReportFilters = {
-  locationId: string;
-  search: string;
-  page: number;
-};
-
-type MovementFilters = ReportFilters & {
-  movementType: string;
-  variantId: string;
-  fromDate: string;
-  toDate: string;
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  data?: T;
-  message?: string;
-};
-
-const PAGE_SIZE = 20;
 
 const EMPTY_OPTIONS: ReportOptions = {
   locations: [],
