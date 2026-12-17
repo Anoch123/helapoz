@@ -9,7 +9,6 @@ import {
   Plus,
   Trash2,
   Layers,
-  Ruler,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -192,9 +191,6 @@ export default function CatalogueProductsFormModal({
   onSubmit,
 }: CatalogueProductsFormModalProps) {
   const disabled = isSubmitting;
-
-  const safeMeasurementUnits = measurementUnits ?? [];
-  const safeVariants = variants ?? [];
 
   function updateVariant(
     index: number,

@@ -3,12 +3,7 @@
 import {
   ArrowUpRight,
   Clock,
-  KeyRound,
   LifeBuoy,
-  Mail,
-  MessageCircle,
-  Phone,
-  Store,
 } from "lucide-react";
 
 import {

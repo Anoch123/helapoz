@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Banknote,
   Download,
-  Plus,
   Receipt,
   ShoppingBag,
   TrendingUp,

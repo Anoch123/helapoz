@@ -2,14 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
-  AlertTriangle,
   Check,
   Copy,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
-  Lock,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -21,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
 import { buildPasswordResetSchemas, DEFAULT_MIN_PASSWORD_LENGTH } from "@/lib/validations/staff-password-reset";
 import { InlineAlert } from "@/components/widgets/layouts/page-kit";
 import { Button } from "@/components/ui/button";

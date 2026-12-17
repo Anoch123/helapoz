@@ -8,12 +8,10 @@ import {
   ChartNoAxesCombined,
   CheckCircle2,
   ClipboardList,
-  Clock,
   CreditCard,
   FolderTreeIcon,
   KeyRound,
   LayoutDashboard,
-  LockKeyhole,
   LogIn,
   LucideIcon,
   Mail,
@@ -23,7 +21,6 @@ import {
   PackageMinus,
   PackagePlus,
   Phone,
-  Printer,
   Receipt,
   ReceiptText,
   Settings,
@@ -33,11 +30,9 @@ import {
   SlidersHorizontal,
   Store,
   UserCircle,
-  UserRound,
   UserRoundX,
   Users,
   UserX,
-  Wallet,
   Warehouse,
   XCircle,
 } from "lucide-react";
@@ -52,7 +47,7 @@ import {
   LocationType,
   SystemInvoiceFilters,
 } from "../types/helper.type";
-import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
+import { AccessMessage, Tone } from "../types/helper.type";
 import { Tags } from "lucide-react";
 
 export const BASICSYSTEMDATA = {

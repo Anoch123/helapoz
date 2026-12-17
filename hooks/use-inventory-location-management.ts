@@ -132,7 +132,6 @@ export function useInventoryLocationManagement() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh().catch((error: unknown) => {
       toast.error(
         error instanceof Error

@@ -9,7 +9,6 @@ import {
   Printer,
   Receipt,
   RefreshCw,
-  Wallet,
   Wallet2,
 } from "lucide-react";
 
@@ -36,7 +35,6 @@ import { StatTile } from "../helper-components/helper-components";
 
 import {
   formatAmount,
-  formatDate,
   formatLabel,
   safeFormatDate,
 } from "@/lib/utils/helper-functions";

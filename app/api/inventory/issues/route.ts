@@ -10,14 +10,13 @@ import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
+import { isValidUuid } from "@/lib/utils/helper-functions";
+
 import {
   errorResponse,
   handleRouteError,
   NO_STORE_HEADERS,
 } from "@/lib/utils/api-error-handler";
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET() {
   try {
@@ -84,9 +83,9 @@ export async function POST(request: NextRequest) {
 
     if (
       typeof variantId !== "string" ||
-      !UUID_REGEX.test(variantId) ||
+      !isValidUuid(variantId) ||
       typeof unitId !== "string" ||
-      !UUID_REGEX.test(unitId) ||
+      !isValidUuid(unitId) ||
       (typeof quantity !== "string" &&
         typeof quantity !== "number") ||
       typeof idempotencyKey !== "string" ||
@@ -117,7 +116,7 @@ export async function POST(request: NextRequest) {
       referenceId !== undefined &&
       referenceId !== null &&
       (typeof referenceId !== "string" ||
-        !UUID_REGEX.test(referenceId))
+        !isValidUuid(referenceId))
     ) {
       return errorResponse(
         "Reference ID must be a valid UUID.",

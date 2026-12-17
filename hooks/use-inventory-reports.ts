@@ -3,6 +3,7 @@
 
 import { PAGE_SIZE } from "@/lib/constants/helper-constants";
 import { ApiResponse, MovementFilters, Pagination, ReportFilters, ReportOptions, StockBalanceRow, StockMovementRow } from "@/lib/types/helper.type";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
 import {
   useCallback,
   useEffect,
@@ -79,10 +80,6 @@ function buildQuery(
   });
 
   return params.toString();
-}
-
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }
 
 function isAbortError(error: unknown) {

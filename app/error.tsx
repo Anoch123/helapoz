@@ -23,6 +23,10 @@ function ErrorFallback({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _error = error;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _reset = reset;
   return (
     <div
       role="alert"

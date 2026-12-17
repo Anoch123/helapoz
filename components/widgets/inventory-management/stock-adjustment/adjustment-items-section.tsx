@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
 import { Banner, IconSVG } from "@/components/widgets/layouts/page-kit";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,7 +16,6 @@ import {
   AdjustmentItem,
   Direction,
   OptionsHook,
-  Variant,
 } from "@/lib/types/helper.type";
 
 import QuantityField, {

@@ -1,12 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowRight,
   Building2,
   Lightbulb,
   Loader2,
-  LogIn,
   LogOut,
   Phone,
   ShieldCheck,
@@ -24,7 +21,7 @@ import { useShopLogout } from "@/hooks/useShopLogout";
 import { useState } from "react";
 
 export default function LoginRequiredScreen({ code }: ShopAccessScreenProps) {
-  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [, setLogoutError] = useState<string | null>(null);
   const message = accessMessages[code] ?? fallbackMessage;
   const Icon = message.icon;
 

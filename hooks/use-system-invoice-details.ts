@@ -6,8 +6,6 @@ import { ApiResponse, InvoiceDetails } from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { getErrorMessage } from "@/lib/utils/helper-functions";
-
 export function useSystemInvoiceDetails(invoiceId: string) {
   const [invoice, setInvoice] = useState<SystemInvoiceDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,14 +61,12 @@ export function useSystemInvoiceDetails(invoiceId: string) {
     }
 
     if (invoiceId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchInvoice();
     } else {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Invalid invoice ID.");
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(false);
 
     return () => controller.abort();

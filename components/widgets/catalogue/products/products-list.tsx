@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 
 import {
   EmptyState,
-  LoadingState,
 } from "@/components/widgets/layouts/page-kit";
 
 import type { CatalogueProducts } from "@/lib/types/helper.type";

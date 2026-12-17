@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
 import { toast } from "sonner";
 
 async function parseApiResponse<T>(
@@ -32,13 +33,6 @@ async function parseApiResponse<T>(
   }
 
   return result.data;
-}
-
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-): string {
-  return error instanceof Error ? error.message : fallback;
 }
 
 /* =========================================================

@@ -12,9 +12,7 @@ import {
   NO_STORE_HEADERS,
 } from "@/lib/utils/api-error-handler";
 import { ShopPermissionError } from "@/lib/services/require-shop-permission.service";
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 const MAX_SEARCH_LENGTH = 100;
 const MAX_LIMIT = 100;
@@ -42,7 +40,7 @@ export async function GET(request: NextRequest) {
     const rawLimit = params.get("limit");
     const rawOffset = params.get("offset");
 
-    if (locationId && !UUID_REGEX.test(locationId)) {
+    if (locationId && !isValidUuid(locationId)) {
       return badRequest(
         "Invalid inventory location ID.",
         "INVALID_LOCATION_ID",

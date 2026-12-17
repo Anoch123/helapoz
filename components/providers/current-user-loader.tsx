@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 
 import UserProvider from "@/components/providers/user-provider";
 import PosLayout from "@/components/widgets/layouts/pos-layout";

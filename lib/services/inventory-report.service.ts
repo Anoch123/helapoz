@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 export class InventoryReportError extends Error {
   status: number;
@@ -63,10 +64,7 @@ function escapeSearch(value: string) {
 }
 
 function validateUuid(value: string, field: string) {
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-  if (!uuidRegex.test(value)) {
+  if (!isValidUuid(value)) {
     throw new InventoryReportError(
       `Invalid ${field}.`,
       400,

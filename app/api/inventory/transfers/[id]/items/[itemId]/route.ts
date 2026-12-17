@@ -32,6 +32,8 @@ export async function PATCH(
 
     if (csrfError) return csrfError;
 
+    await requireShopPermission("inventory.transfers.manage");
+
     const { id, itemId } = await params;
 
     let body: {
@@ -88,6 +90,8 @@ export async function DELETE(
     const csrfError = await validateCsrfRequest(request);
 
     if (csrfError) return csrfError;
+
+    await requireShopPermission("inventory.transfers.manage");
 
     const { id, itemId } = await params;
 

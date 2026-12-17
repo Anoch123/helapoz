@@ -728,7 +728,8 @@ export async function updateProduct(
           .filter((variant) => variant.status === "ACTIVE")
           .map(toVariantSaveInput);
 
-  const { variants: ignoredVariants, ...productUpdates } = updates;
+  const productUpdates = { ...updates };
+  delete productUpdates.variants;
 
   const admin = createAdminClient();
 

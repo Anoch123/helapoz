@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { daysUntil, formatDate, formatLabel, formatMoney, getInitials, nameInitialLetters } from "@/lib/utils/helper-functions";
+import { daysUntil, formatDate, formatLabel, formatMoney, nameInitialLetters } from "@/lib/utils/helper-functions";
 import { TabKey } from "@/lib/types/helper.type";
 import { BILLING_CYCLE_DAYS, statusTone } from "@/lib/constants/helper-constants";
 import { InfoItem, Panel, StatTile, GlassPill, BreakdownRow, EmptyState, Pill } from "../helper-components/helper-components";
@@ -84,7 +84,7 @@ export default function MyProfile() {
         (groups[p.category] ??= []).push(p);
         return groups;
       }, {});
-  }, [user.permissionDetails, query, category]);
+  }, [user, query, category]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">

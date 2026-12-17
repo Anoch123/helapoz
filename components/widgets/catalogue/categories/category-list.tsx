@@ -6,7 +6,6 @@ import { CategoryTable } from "@/components/widgets/catalogue/categories/categor
 import { Button } from "@/components/ui/button";
 import {
   EmptyState,
-  LoadingState,
 } from "@/components/widgets/layouts/page-kit";
 import type { CategoryRowHandlers } from "@/lib/types/helper.type";
 import type { CatalogueCategory } from "@/lib/types/helper.type";

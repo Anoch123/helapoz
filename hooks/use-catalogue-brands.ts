@@ -7,13 +7,11 @@ import type {
   BrandListData,
   BrandResponseData,
   CatalogueBrand,
-  CatalogueBrandStatus,
   CreateCatalogueBrandInput,
   UpdateCatalogueBrandInput,
   UpdateCatalogueBrandStatusInput,
   UseCatalogueBrandsOptions,
 } from "@/lib/types/helper.type";
-import { getErrorMessage } from "@/lib/utils/helper-functions";
 import { toast } from "sonner";
 
 export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {

@@ -12,7 +12,6 @@ import type {
   ApiResponse,
   CategoryResponseData,
 } from "@/lib/types/helper.type";
-import { getErrorMessage } from "@/lib/utils/helper-functions";
 import { toast } from "sonner";
 
 export function useCatalogueCategories(

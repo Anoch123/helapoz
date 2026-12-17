@@ -1,5 +1,5 @@
 import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, LOCATION_TYPES, WARN_DAYS } from "../constants/helper-constants";
-import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, StockBalanceRow, Subscription, SubState, SystemInvoice } from "../types/helper.type";
+import { CatalogueCategory, CategoryForm, StockBalanceRow, Subscription, SubState, SystemInvoice } from "../types/helper.type";
 
 export function nameInitialLetters(text: string) {
     return text.split(" ").map((w:string) => w[0]).join("");
@@ -124,6 +124,15 @@ export function createParentLabelResolver(categories: CatalogueCategory[]) {
     if (!category.parent_id) return "Root category";
     return byId.get(category.parent_id)?.name ?? "Parent unavailable";
   };
+}
+
+export function handleDatabaseError(
+  operation: string,
+  error: unknown,
+): never {
+  console.error(`${operation} database error:`, error);
+
+  throw new Error(`Database error during ${operation}`);
 }
 
 export function getErrorMessage(error: unknown, fallback: string) {

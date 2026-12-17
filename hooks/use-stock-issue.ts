@@ -9,14 +9,8 @@ import {
   useState,
 } from "react";
 import type { FormEvent } from "react";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
 import { toast } from "sonner";
-
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-): string {
-  return error instanceof Error ? error.message : fallback;
-}
 
 export function useStockIssue() {
   const [location, setLocation] =
