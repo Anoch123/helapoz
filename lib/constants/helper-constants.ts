@@ -50,6 +50,7 @@ import {
   SubTone,
   StockAdjustmentStatus,
   LocationType,
+  SystemInvoiceFilters,
 } from "../types/helper.type";
 import { AccessMessage, MessageConfig, Tone } from "../types/helper.type";
 import { Tags } from "lucide-react";
@@ -127,7 +128,7 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
   {
-    title: "Products",
+    title: "Manage Products",
     key: "products",
     collapsible: true,
     icon: Package,
@@ -199,8 +200,8 @@ export const navigationGroups: NavigationGroup[] = [
     icon: ShoppingCart,
     items: [
       {
-        title: "Invoices",
-        href: "/invoices",
+        title: "System Invoices",
+        href: "/system-invoices",
         icon: ReceiptText,
       },
     ],
@@ -571,19 +572,36 @@ export const TONE_DOTS: Record<Tone, string> = {
   info: "bg-primary",
 };
 
+export const DEFAULT_FILTERS: SystemInvoiceFilters = {
+  search: "",
+  status: "ALL",
+  type: "ALL",
+  dateFrom: "",
+  dateTo: "",
+};
+
 // Extend with your own status values.
 export const STATUS_TONES: Record<string, Tone> = {
   ACTIVE: "success",
   PAID: "success",
+  CONFIRMED: "success",
   COMPLETED: "success",
+  POSTED: "success",
   PENDING: "warning",
+  UNPAID: "warning",
   TRIAL: "info",
+  DRAFT: "warning",
+  PARTIALLY_PAID: "warning",
+  OVERDUE: "warning",
+  IN_TRANSIT: "info",
   INACTIVE: "neutral",
   DISABLED: "neutral",
+  CANCELLED: "neutral",
   SUSPENDED: "danger",
-  CANCELLED: "danger",
   EXPIRED: "danger",
   FAILED: "danger",
+  REJECTED: "danger",
+  VOID: "danger",
   ARCHIVED: "danger",
 };
 

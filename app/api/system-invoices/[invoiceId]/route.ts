@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { getInvoiceById } from "@/lib/services/invoice.service";
+import { getSystemInvoiceById } from "@/lib/services/system.invoice.service";
 
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
@@ -26,7 +26,7 @@ export async function GET(
   { params }: RouteContext,
 ) {
   try {
-    await requireShopPermission("invoices.view");
+    await requireShopPermission("system.invoices.view");
 
     const context = await requireShopContext();
     const { invoiceId } = await params;
@@ -39,7 +39,7 @@ export async function GET(
       );
     }
 
-    const invoice = await getInvoiceById(invoiceId);
+    const invoice = await getSystemInvoiceById(invoiceId);
 
     return NextResponse.json(
       {

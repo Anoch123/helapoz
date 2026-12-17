@@ -2,41 +2,41 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { InvoiceDetailsManagement } from "@/components/widgets/invoices/invoice-details-management";
+import { SystemInvoiceDetailsManagement } from "@/components/widgets/system-invoices/system-invoice-details-management";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 import { LoadingState, PageContainer } from "@/components/widgets/layouts/page-kit";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Invoice Details",
-  description: "View invoice details and payment history.",
+  title: "System Invoice Details",
+  description: "View system invoice details and system payment history.",
 };
 
-interface InvoiceDetailsPageProps {
+interface SystemInvoiceDetailsPageProps {
   params: Promise<{
     invoiceId: string;
   }>;
 }
 
-async function InvoiceDetailsContent({
+async function SystemInvoiceDetailsContent({
   params,
-}: InvoiceDetailsPageProps) {
+}: SystemInvoiceDetailsPageProps) {
   await connection();
 
-  await requireShopPermission("invoices.view");
+  await requireShopPermission("system.invoices.view");
 
   const { invoiceId } = await params;
 
   return (
     <PageContainer>
-      <InvoiceDetailsManagement invoiceId={invoiceId} />
+      <SystemInvoiceDetailsManagement invoiceId={invoiceId} />
     </PageContainer>
   );
 }
 
-export default function InvoiceDetailsPage(
-  props: InvoiceDetailsPageProps,
+export default function SystemInvoiceDetailsPage(
+  props: SystemInvoiceDetailsPageProps,
 ) {
   return (
     <Suspense
@@ -46,7 +46,7 @@ export default function InvoiceDetailsPage(
         </PageContainer>
       }
     >
-      <InvoiceDetailsContent {...props} />
+      <SystemInvoiceDetailsContent {...props} />
     </Suspense>
   );
 }

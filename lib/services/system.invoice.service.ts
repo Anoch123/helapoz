@@ -3,52 +3,9 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopContext } from "./require-shop-context.service";
+import { SystemInvoiceItem, SystemInvoiceListItem, SystemInvoiceListParams, SystemInvoicePayment } from "../types/helper.type";
 
-export type InvoiceStatus =
-  | "DRAFT"
-  | "PENDING"
-  | "PARTIALLY_PAID"
-  | "PAID"
-  | "OVERDUE"
-  | "VOID";
-
-export type InvoiceType =
-  | "SUBSCRIPTION"
-  | "ADDITIONAL_USERS"
-  | "ADJUSTMENT"
-  | "ADD_ON_PURCHASE";
-
-export interface InvoiceListParams {
-  search?: string;
-  status?: InvoiceStatus | "ALL";
-  type?: InvoiceType | "ALL";
-  dateFrom?: string;
-  dateTo?: string;
-  page?: number;
-  pageSize?: number;
-}
-
-export interface InvoiceListItem {
-  id: string;
-  invoice_number: string;
-  shop_id: string;
-  subscription_id: string | null;
-  invoice_type: InvoiceType;
-  status: InvoiceStatus;
-  billing_period_start: string | null;
-  billing_period_end: string | null;
-  subtotal: number;
-  discount: number;
-  total: number;
-  currency: string;
-  issued_at: string | null;
-  due_at: string | null;
-  paid_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export class InvoiceError extends Error {
+export class SystemInvoiceError extends Error {
   constructor(
     message: string,
     public readonly status: number,
@@ -59,33 +16,7 @@ export class InvoiceError extends Error {
   }
 }
 
-export interface InvoiceItem {
-  id: string;
-  invoice_id: string;
-  item_type: string;
-  description: string;
-  quantity: number;
-  unit_price: number;
-  line_total: number | null;
-  created_at: string;
-}
-
-export interface InvoicePayment {
-  id: string;
-  invoice_id: string;
-  shop_id: string;
-  amount: number;
-  payment_method: "BANK_TRANSFER" | "CASH" | "OTHER";
-  status: "PENDING" | "CONFIRMED" | "REJECTED" | "REFUNDED";
-  transaction_reference: string | null;
-  payment_date: string | null;
-  notes: string | null;
-  confirmed_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-const INVOICE_SELECT = `
+const SYSTEM_INVOICE_SELECT = `
   id,
   invoice_number,
   shop_id,
@@ -112,24 +43,24 @@ function handleDatabaseError(error: {
   details?: string;
   hint?: string;
 }): never {
-  console.error("Invoice database error:", {
+  console.error("System Invoice database error:", {
     code: error.code,
     message: error.message,
     details: error.details,
     hint: error.hint,
   });
 
-  throw new InvoiceError(
+  throw new SystemInvoiceError(
     "Unable to retrieve invoices.",
     500,
     "INVOICE_DATABASE_ERROR",
   );
 }
 
-export async function listInvoices(
-  params: InvoiceListParams = {},
+export async function listSystemInvoices(
+  params: SystemInvoiceListParams = {},
 ): Promise<{
-  invoices: InvoiceListItem[];
+  invoices: SystemInvoiceListItem[];
   total: number;
   page: number;
   pageSize: number;
@@ -149,7 +80,7 @@ export async function listInvoices(
 
   let query = admin
     .from("invoices")
-    .select(INVOICE_SELECT, { count: "exact" })
+    .select(SYSTEM_INVOICE_SELECT, { count: "exact" })
     .eq("shop_id", context.shopId)
     .order("created_at", { ascending: false })
     .range(from, to);
@@ -190,7 +121,7 @@ export async function listInvoices(
   }
 
   return {
-    invoices: (data ?? []) as unknown as InvoiceListItem[],
+    invoices: (data ?? []) as unknown as SystemInvoiceListItem[],
     total: count ?? 0,
     page: safePage,
     pageSize: safePageSize,
@@ -198,20 +129,20 @@ export async function listInvoices(
   };
 }
 
-export interface InvoiceDetails extends InvoiceListItem {
-  items: InvoiceItem[];
-  payments: InvoicePayment[];
+export interface SystemInvoiceDetails extends SystemInvoiceListItem {
+  items: SystemInvoiceItem[];
+  payments: SystemInvoicePayment[];
 }
 
-export async function getInvoiceById(
+export async function getSystemInvoiceById(
   invoiceId: string,
-): Promise<InvoiceDetails> {
+): Promise<SystemInvoiceDetails> {
   const context = await requireShopContext();
   const admin = createAdminClient();
 
   const { data: invoice, error: invoiceError } = await admin
     .from("invoices")
-    .select(INVOICE_SELECT)
+    .select(SYSTEM_INVOICE_SELECT)
     .eq("shop_id", context.shopId)
     .eq("id", invoiceId)
     .maybeSingle();
@@ -221,7 +152,7 @@ export async function getInvoiceById(
   }
 
   if (!invoice) {
-    throw new InvoiceError(
+    throw new SystemInvoiceError(
       "Invoice not found.",
       404,
       "INVOICE_NOT_FOUND",
@@ -274,8 +205,8 @@ export async function getInvoiceById(
   }
 
   return {
-    ...(invoice as unknown as InvoiceListItem),
-    items: (itemsResult.data ?? []) as unknown as InvoiceItem[],
-    payments: (paymentsResult.data ?? []) as unknown as InvoicePayment[],
+    ...(invoice as unknown as SystemInvoiceListItem),
+    items: (itemsResult.data ?? []) as unknown as SystemInvoiceItem[],
+    payments: (paymentsResult.data ?? []) as unknown as SystemInvoicePayment[],
   };
 }

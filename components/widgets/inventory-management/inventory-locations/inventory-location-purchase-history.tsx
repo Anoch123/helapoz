@@ -2,6 +2,7 @@
 "use client";
 
 import type { InventoryLocationPurchase } from "@/lib/types/helper.type";
+import { getStatusClass } from "@/lib/utils/helper-functions";
 
 interface InventoryLocationPurchaseHistoryProps {
   purchases: InventoryLocationPurchase[];
@@ -33,26 +34,6 @@ function formatDate(value: string | null | undefined) {
     month: "short",
     day: "numeric",
   }).format(date);
-}
-
-function getStatusClasses(status: string) {
-  switch (status.toUpperCase()) {
-    case "ACTIVE":
-    case "PAID":
-    case "COMPLETED":
-      return "bg-green-100 text-green-700";
-
-    case "PENDING":
-    case "UNPAID":
-      return "bg-yellow-100 text-yellow-700";
-
-    case "CANCELLED":
-    case "FAILED":
-      return "bg-red-100 text-red-700";
-
-    default:
-      return "bg-muted text-muted-foreground";
-  }
 }
 
 export function InventoryLocationPurchaseHistory({
@@ -130,7 +111,7 @@ export function InventoryLocationPurchaseHistory({
 
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClasses(
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClass(
                             status
                           )}`}
                         >

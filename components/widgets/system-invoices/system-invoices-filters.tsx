@@ -12,23 +12,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SystemInvoiceFilters, SystemInvoiceStatus, SystemInvoiceType } from "@/lib/types/helper.type";
 
-import type {
-  InvoiceFilters,
-  InvoiceStatus,
-  InvoiceType,
-} from "@/hooks/use-invoices";
-
-type InvoicesFiltersProps = {
-  filters: InvoiceFilters;
-  onFiltersChange: (updates: Partial<InvoiceFilters>) => void;
+type SystemInvoicesFiltersProps = {
+  filters: SystemInvoiceFilters;
+  onFiltersChange: (updates: Partial<SystemInvoiceFilters>) => void;
   onClearFilters: () => void;
 };
 
-export function InvoicesFilters({
+export function SystemInvoicesFilters({
   filters,
   onFiltersChange,
-}: InvoicesFiltersProps) {
+}: SystemInvoicesFiltersProps) {
   return (
     <div className="flex flex-col gap-3 border-b p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -50,7 +45,7 @@ export function InvoicesFilters({
           value={filters.status}
           onValueChange={(value) =>
             onFiltersChange({
-              status: value as InvoiceStatus | "ALL",
+              status: value as SystemInvoiceStatus | "ALL",
             })
           }
         >
@@ -76,7 +71,7 @@ export function InvoicesFilters({
           value={filters.type}
           onValueChange={(value) =>
             onFiltersChange({
-              type: value as InvoiceType | "ALL",
+              type: value as SystemInvoiceType | "ALL",
             })
           }
         >

@@ -11,7 +11,7 @@ import { CatalogueCategoryError } from "@/lib/services/catalogue-category.servic
 import { CatalogueBrandError } from "@/lib/services/catalogue-brand.service";
 import { ProductError } from "@/lib/services/catalogue-products.service";
 import { InventoryLocationError } from "@/lib/services/inventory-location.service";
-import { InvoiceError } from "../services/invoice.service";
+import { SystemInvoiceError } from "../services/system.invoice.service";
 
 export const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -110,7 +110,7 @@ export function handleRouteError(error: unknown) {
   }
 
   // Invoice errors
-  if (error instanceof InvoiceError) {
+  if (error instanceof SystemInvoiceError) {
     return errorResponse(
       error.message,
       error.code,

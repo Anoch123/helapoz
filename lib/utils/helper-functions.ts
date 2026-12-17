@@ -1,6 +1,6 @@
 import { StockBalanceRow } from "@/hooks/use-inventory-reports";
 import { BILLING_CYCLE_DAYS, CRITICAL_DAYS, DAY_MS, LOCATION_TYPES, WARN_DAYS } from "../constants/helper-constants";
-import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, Subscription, SubState } from "../types/helper.type";
+import { CatalogueCategory, CategoryForm, StockAdjustmentStatus, Subscription, SubState, SystemInvoice } from "../types/helper.type";
 
 export function nameInitialLetters(text: string) {
     return text.split(" ").map((w:string) => w[0]).join("");
@@ -72,6 +72,14 @@ export function isValidUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     value,
   );
+}
+
+export function formatAmount(value: number | string, currency: string) {
+  return new Intl.NumberFormat("en-LK", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+  }).format(Number(value) || 0);
 }
 
 export function userRoleToLabel(role: string) {
@@ -257,31 +265,64 @@ export function getSubscriptionState(sub: Subscription, now: Date | null): SubSt
   };
 }
 
-export function getStatusClass(status: any) {
+export const safeFormatDate = (date: string | null | undefined) => {
+  return date ? formatDate(date) : "—";
+};
+
+export function formatInvoiceType(type: SystemInvoice["invoice_type"]) {
+  const labels: Record<SystemInvoice["invoice_type"], string> = {
+    SUBSCRIPTION: "Subscription",
+    ADDITIONAL_USERS: "Additional Users",
+    ADJUSTMENT: "Adjustment",
+    ADD_ON_PURCHASE: "Add-on Purchase",
+  };
+
+  return labels[type];
+}
+
+export function getStatusClass(status: string) {
   switch (status) {
+    // Success
     case "ACTIVE":
     case "PAID":
-      return "bg-green-100 text-green-700";
+    case "CONFIRMED":
+    case "COMPLETED":
+      return "bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400";
 
+    // Pending / waiting
     case "PENDING":
     case "UNPAID":
-      return "bg-yellow-100 text-yellow-700";
+      return "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400";
 
+    // Draft / not finalized
     case "DRAFT":
-      return "bg-amber-500/10 text-amber-700 dark:text-amber-400";
+      return "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400";
 
-    case "POSTED":
-    case "COMPLETED":
-      return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+    // Partially completed
+    case "PARTIALLY_PAID":
+      return "bg-orange-100 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400";
 
+    // In progress
     case "IN_TRANSIT":
-      return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
+      return "bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400";
 
+    // Posted / finalized
+    case "POSTED":
+      return "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400";
+
+    // Warning
+    case "OVERDUE":
+      return "bg-orange-100 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400";
+
+    // Cancelled / neutral
     case "CANCELLED":
       return "bg-muted text-muted-foreground";
 
+    // Failed / rejected / invalid
     case "FAILED":
-      return "bg-red-100 text-red-700";
+    case "REJECTED":
+    case "VOID":
+      return "bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400";
 
     default:
       return "bg-muted text-muted-foreground";

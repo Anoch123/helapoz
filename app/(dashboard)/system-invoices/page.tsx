@@ -2,7 +2,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { InvoicesManagement } from "@/components/widgets/invoices/invoices-management";
 import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
@@ -11,34 +10,35 @@ import {
   PageContainer,
   Panel,
 } from "@/components/widgets/layouts/page-kit";
+import { SystemInvoicesManagement } from "@/components/widgets/system-invoices/system-invoices-management";
 
 export const instant = false;
 
 export const metadata = {
-  title: `Invoices | ${BASICSYSTEMDATA.appNameCapitalize}`,
+  title: `System Invoices | ${BASICSYSTEMDATA.appNameCapitalize}`,
   description: BASICSYSTEMDATA.appDescription,
 };
 
-async function InvoicesContent() {
+async function SystemInvoicesContent() {
   await connection();
 
-  await requireShopPermission("invoices.view");
+  await requireShopPermission("system.invoices.view");
 
-  return <InvoicesManagement />;
+  return <SystemInvoicesManagement />;
 }
 
-export default function InvoicesPage() {
+export default function SystemInvoicesPage() {
   return (
     <Suspense
       fallback={
         <PageContainer>
           <Panel>
-            <LoadingState label="Loading Invoices..." />
+            <LoadingState label="Loading System Invoices..." />
           </Panel>
         </PageContainer>
       }
     >
-      <InvoicesContent />
+      <SystemInvoicesContent />
     </Suspense>
   );
 }

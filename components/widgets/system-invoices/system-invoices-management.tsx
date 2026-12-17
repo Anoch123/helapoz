@@ -3,18 +3,16 @@
 
 import { ReceiptText } from "lucide-react";
 
-import { useInvoices } from "@/hooks/use-invoices";
-
-
 import {
   PageContainer,
   PageHeader,
   Panel,
 } from "@/components/widgets/layouts/page-kit";
-import { InvoicesFilters } from "./invoices-filters";
-import { InvoicesList } from "./invoices-list";
+import { SystemInvoicesFilters } from "./system-invoices-filters";
+import { SystemInvoicesList } from "./system-invoices-list";
+import { useSystemInvoices } from "@/hooks/use-system-invoices";
 
-export function InvoicesManagement() {
+export function SystemInvoicesManagement() {
   const {
     invoices,
     total,
@@ -26,7 +24,7 @@ export function InvoicesManagement() {
     updateFilters,
     clearFilters,
     goToPage,
-  } = useInvoices();
+  } = useSystemInvoices();
 
   const isFiltered =
     Boolean(filters.search.trim()) ||
@@ -51,13 +49,13 @@ export function InvoicesManagement() {
             : `${total} ${total === 1 ? "invoice" : "invoices"}`
         }
       >
-        <InvoicesFilters
+        <SystemInvoicesFilters
           filters={filters}
           onFiltersChange={updateFilters}
           onClearFilters={clearFilters}
         />
 
-        <InvoicesList
+        <SystemInvoicesList
           invoices={invoices}
           loading={loading}
           error={error}

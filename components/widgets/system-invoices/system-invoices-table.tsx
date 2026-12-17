@@ -12,41 +12,14 @@ import {
 
 import { StatusBadge } from "@/components/widgets/layouts/page-kit";
 
-import type { Invoice } from "@/hooks/use-invoices";
+import { formatAmount, formatInvoiceType, safeFormatDate } from "@/lib/utils/helper-functions";
+import { SystemInvoices } from "@/lib/types/helper.type";
 
-type InvoicesTableProps = {
-  invoices: Invoice[];
+type SystemInvoicesTableProps = {
+  invoices: SystemInvoices[];
 };
 
-function formatDate(value: string | null) {
-  if (!value) return "—";
-
-  return new Date(value).toLocaleDateString("en-LK", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function formatAmount(amount: number, currency: string) {
-  return `${currency} ${Number(amount).toLocaleString("en-LK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function formatInvoiceType(type: Invoice["invoice_type"]) {
-  const labels: Record<Invoice["invoice_type"], string> = {
-    SUBSCRIPTION: "Subscription",
-    ADDITIONAL_USERS: "Additional Users",
-    ADJUSTMENT: "Adjustment",
-    ADD_ON_PURCHASE: "Add-on Purchase",
-  };
-
-  return labels[type];
-}
-
-export function InvoicesTable({ invoices }: InvoicesTableProps) {
+export function SystemInvoicesTable({ invoices }: SystemInvoicesTableProps) {
   return (
     <div className="hidden md:block">
       <Table>
@@ -76,11 +49,11 @@ export function InvoicesTable({ invoices }: InvoicesTableProps) {
               </TableCell>
 
               <TableCell>
-                {formatDate(invoice.issued_at)}
+                {safeFormatDate(invoice.issued_at)}
               </TableCell>
 
               <TableCell>
-                {formatDate(invoice.due_at)}
+                {safeFormatDate(invoice.due_at)}
               </TableCell>
 
               <TableCell className="text-right font-medium">
@@ -93,7 +66,7 @@ export function InvoicesTable({ invoices }: InvoicesTableProps) {
 
               <TableCell className="pr-4 text-right">
                 <Link
-                  href={`/invoices/${invoice.id}`}
+                  href={`/system-invoices/${invoice.id}`}
                   className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   View Details

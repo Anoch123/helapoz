@@ -1,7 +1,10 @@
-
 import type { useCurrentUser } from "@/hooks/use-current-user";
 import { InventoryMovementType } from "@/hooks/use-inventory-reports";
-import { useStockAdjustmentDetail, useStockAdjustmentOptions } from "@/hooks/use-stock-adjustments";
+import {
+  useStockAdjustmentDetail,
+  useStockAdjustmentOptions,
+} from "@/hooks/use-stock-adjustments";
+import { useSystemInvoiceDetails } from "@/hooks/use-system-invoice-details";
 import type { LucideIcon } from "lucide-react";
 import type { AlertCircle } from "lucide-react";
 
@@ -9,12 +12,7 @@ import type { AlertCircle } from "lucide-react";
 // GENERAL
 // =====================================================
 
-export type Tone =
-  | "success"
-  | "info"
-  | "warning"
-  | "danger"
-  | "neutral";
+export type Tone = "success" | "info" | "warning" | "danger" | "neutral";
 
 export type TabKey = "overview" | "subscription" | "permissions";
 
@@ -177,8 +175,7 @@ export type CatalogueCategory = {
   updated_at: string;
 };
 
-export interface CatalogueCategoryWithChildren
-  extends CatalogueCategory {
+export interface CatalogueCategoryWithChildren extends CatalogueCategory {
   children: CatalogueCategoryWithChildren[];
 }
 
@@ -207,8 +204,7 @@ export type CatalogueCategoryInput = {
   imagePath?: string | null;
 };
 
-export type CatalogueCategoryUpdateInput =
-  Partial<CatalogueCategoryInput>;
+export type CatalogueCategoryUpdateInput = Partial<CatalogueCategoryInput>;
 
 export interface UpdateCatalogueCategoryInput {
   name?: string;
@@ -341,9 +337,7 @@ export type BrandForm = {
 };
 
 export type BrandFormMutations = {
-  createBrand: (
-    input: CreateCatalogueBrandInput,
-  ) => Promise<CatalogueBrand>;
+  createBrand: (input: CreateCatalogueBrandInput) => Promise<CatalogueBrand>;
 
   updateBrand: (
     id: string,
@@ -390,6 +384,78 @@ export type SubscriptionStatus =
   | "PAST_DUE"
   | "SUSPENDED"
   | "CANCELLED";
+
+export type SystemInvoiceStatus =
+  | "DRAFT"
+  | "PENDING"
+  | "PARTIALLY_PAID"
+  | "PAID"
+  | "OVERDUE"
+  | "VOID";
+
+export const SYSTEM_INVOICE_STATUSES: SystemInvoiceStatus[] = [
+  "DRAFT",
+  "PENDING",
+  "PARTIALLY_PAID",
+  "PAID",
+  "OVERDUE",
+  "VOID",
+];
+
+export const SYSTEM_INVOICE_TYPES: SystemInvoiceType[] = [
+  "SUBSCRIPTION",
+  "ADDITIONAL_USERS",
+  "ADJUSTMENT",
+  "ADD_ON_PURCHASE",
+];
+
+export type SystemInvoiceType =
+  | "SUBSCRIPTION"
+  | "ADDITIONAL_USERS"
+  | "ADJUSTMENT"
+  | "ADD_ON_PURCHASE";
+
+export interface SystemInvoices {
+  id: string;
+  invoice_number: string;
+  shop_id: string;
+  subscription_id: string | null;
+  invoice_type: SystemInvoiceType;
+  status: SystemInvoiceStatus;
+  billing_period_start: string | null;
+  billing_period_end: string | null;
+  subtotal: number;
+  discount: number;
+  total: number;
+  currency: string;
+  issued_at: string | null;
+  due_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SystemInvoiceFilters {
+  search: string;
+  status: SystemInvoiceStatus | "ALL";
+  type: SystemInvoiceType | "ALL";
+  dateFrom: string;
+  dateTo: string;
+}
+
+export interface SystemInvoiceListData {
+  invoices: SystemInvoice[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface UseSystemInvoicesOptions {
+  initialPage?: number;
+  pageSize?: number;
+  initialFilters?: Partial<SystemInvoiceFilters>;
+}
 
 export type SubscriptionAccessType = "ACTIVE" | "GRACE_PERIOD";
 
@@ -500,17 +566,11 @@ export type NavigationGroup = {
 // SUBSCRIPTION UI
 // =====================================================
 
-export type Subscription = ReturnType<
-  typeof useCurrentUser
->["subscription"];
+export type Subscription = ReturnType<typeof useCurrentUser>["subscription"];
 
 export type SubTone = "ok" | "warn" | "danger" | "neutral";
 
-export type Panel =
-  | "notifications"
-  | "subscription"
-  | "user"
-  | null;
+export type Panel = "notifications" | "subscription" | "user" | null;
 
 export type SubState = {
   tone: SubTone;
@@ -696,8 +756,7 @@ export type ProductViewProps = ProductRowHandlers & {
   products: CatalogueProducts[];
 };
 
-export type ProductStatusFilter =
-  CatalogueProductsStatus | "ALL";
+export type ProductStatusFilter = CatalogueProductsStatus | "ALL";
 
 export type ProductFormMutations = {
   createProduct: (
@@ -777,10 +836,7 @@ export interface CatalogueProductConfiguration {
   variants: CatalogueProductVariantInput[];
 }
 
-export type StockAdjustmentStatus =
-  | "DRAFT"
-  | "POSTED"
-  | "CANCELLED";
+export type StockAdjustmentStatus = "DRAFT" | "POSTED" | "CANCELLED";
 
 export type StockAdjustmentLocation = {
   id: string;
@@ -1129,7 +1185,9 @@ export const STATUS_LABELS: Record<StockTransferStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
-export const STATUS_OPTIONS = Object.keys(STATUS_LABELS) as StockTransferStatus[];
+export const STATUS_OPTIONS = Object.keys(
+  STATUS_LABELS,
+) as StockTransferStatus[];
 
 export const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -1256,3 +1314,128 @@ export type ActionInput = {
   method: "POST" | "PATCH" | "DELETE";
   body?: unknown;
 };
+
+export interface SystemInvoiceDetailsManagementProps {
+  invoiceId: string;
+  /** Shown at the top of the printed invoice. Optional. */
+  companyName?: string;
+}
+
+export type SystemInvoice = NonNullable<
+  ReturnType<typeof useSystemInvoiceDetails>["invoice"]
+>;
+
+export interface SystemInvoiceListParams {
+  search?: string;
+  status?: SystemInvoiceStatus | "ALL";
+  type?: SystemInvoiceType | "ALL";
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface SystemInvoiceListItem {
+  id: string;
+  invoice_number: string;
+  shop_id: string;
+  subscription_id: string | null;
+  invoice_type: SystemInvoiceType;
+  status: SystemInvoiceStatus;
+  billing_period_start: string | null;
+  billing_period_end: string | null;
+  subtotal: number;
+  discount: number;
+  total: number;
+  currency: string;
+  issued_at: string | null;
+  due_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SystemInvoiceItem {
+  id: string;
+  invoice_id: string;
+  item_type: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number | null;
+  created_at: string;
+}
+
+export interface SystemInvoicePayment {
+  id: string;
+  invoice_id: string;
+  shop_id: string;
+  amount: number;
+  payment_method: "BANK_TRANSFER" | "CASH" | "OTHER";
+  status: "PENDING" | "CONFIRMED" | "REJECTED" | "REFUNDED";
+  transaction_reference: string | null;
+  payment_date: string | null;
+  notes: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceDetailItem {
+  id: string;
+  invoice_id: string;
+  item_type: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number | null;
+  created_at: string;
+}
+
+export interface InvoiceDetailPayment {
+  id: string;
+  invoice_id: string;
+  shop_id: string;
+  amount: number;
+  payment_method: "BANK_TRANSFER" | "CASH" | "OTHER";
+  status: "PENDING" | "CONFIRMED" | "REJECTED" | "REFUNDED";
+  transaction_reference: string | null;
+  payment_date: string | null;
+  notes: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceDetails {
+  id: string;
+  invoice_number: string;
+  shop_id: string;
+  subscription_id: string | null;
+  invoice_type:
+    | "SUBSCRIPTION"
+    | "ADDITIONAL_USERS"
+    | "ADJUSTMENT"
+    | "ADD_ON_PURCHASE";
+  status:
+    | "DRAFT"
+    | "PENDING"
+    | "PARTIALLY_PAID"
+    | "PAID"
+    | "OVERDUE"
+    | "VOID";
+  billing_period_start: string | null;
+  billing_period_end: string | null;
+  subtotal: number;
+  discount: number;
+  total: number;
+  currency: string;
+  issued_at: string | null;
+  due_at: string | null;
+  paid_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  items: InvoiceDetailItem[];
+  payments: InvoiceDetailPayment[];
+}

@@ -1,92 +1,19 @@
 
 "use client";
 
+import { DEFAULT_FILTERS } from "@/lib/constants/helper-constants";
+import { ApiResponse, SystemInvoiceFilters, SystemInvoiceListData, SystemInvoices, UseSystemInvoicesOptions } from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
 
-export type InvoiceStatus =
-  | "DRAFT"
-  | "PENDING"
-  | "PARTIALLY_PAID"
-  | "PAID"
-  | "OVERDUE"
-  | "VOID";
-
-export type InvoiceType =
-  | "SUBSCRIPTION"
-  | "ADDITIONAL_USERS"
-  | "ADJUSTMENT"
-  | "ADD_ON_PURCHASE";
-
-export interface Invoice {
-  id: string;
-  invoice_number: string;
-  shop_id: string;
-  subscription_id: string | null;
-  invoice_type: InvoiceType;
-  status: InvoiceStatus;
-  billing_period_start: string | null;
-  billing_period_end: string | null;
-  subtotal: number;
-  discount: number;
-  total: number;
-  currency: string;
-  issued_at: string | null;
-  due_at: string | null;
-  paid_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface InvoiceFilters {
-  search: string;
-  status: InvoiceStatus | "ALL";
-  type: InvoiceType | "ALL";
-  dateFrom: string;
-  dateTo: string;
-}
-
-interface InvoiceListData {
-  invoices: Invoice[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  code?: string;
-  error?: {
-    message?: string;
-    code?: string;
-  };
-}
-
-interface UseInvoicesOptions {
-  initialPage?: number;
-  pageSize?: number;
-  initialFilters?: Partial<InvoiceFilters>;
-}
-
-const DEFAULT_FILTERS: InvoiceFilters = {
-  search: "",
-  status: "ALL",
-  type: "ALL",
-  dateFrom: "",
-  dateTo: "",
-};
-
-export function useInvoices(options: UseInvoicesOptions = {}) {
+export function useSystemInvoices(options: UseSystemInvoicesOptions = {}) {
   const pageSize = options.pageSize ?? 10;
 
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoices, setInvoices] = useState<SystemInvoices[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(options.initialPage ?? 1);
   const [totalPages, setTotalPages] = useState(0);
 
-  const [filters, setFilters] = useState<InvoiceFilters>({
+  const [filters, setFilters] = useState<SystemInvoiceFilters>({
     ...DEFAULT_FILTERS,
     ...options.initialFilters,
   });
@@ -100,7 +27,7 @@ export function useInvoices(options: UseInvoicesOptions = {}) {
   }, []);
 
   const updateFilters = useCallback(
-    (updates: Partial<InvoiceFilters>) => {
+    (updates: Partial<SystemInvoiceFilters>) => {
       setFilters((current) => ({
         ...current,
         ...updates,
@@ -154,7 +81,7 @@ export function useInvoices(options: UseInvoicesOptions = {}) {
         }
 
         const response = await fetch(
-          `/api/invoices?${params.toString()}`,
+          `/api/system-invoices?${params.toString()}`,
           {
             method: "GET",
             cache: "no-store",
@@ -162,7 +89,7 @@ export function useInvoices(options: UseInvoicesOptions = {}) {
           },
         );
 
-        const result: ApiResponse<InvoiceListData> =
+        const result: ApiResponse<SystemInvoiceListData> =
           await response.json();
 
         if (!response.ok || !result.success || !result.data) {

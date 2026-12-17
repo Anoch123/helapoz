@@ -7,16 +7,15 @@ import { Button } from "@/components/ui/button";
 
 import {
   EmptyState,
-  LoadingState,
 } from "@/components/widgets/layouts/page-kit";
 
-import type { Invoice } from "@/hooks/use-invoices";
-import { InvoicesTable } from "./invoices-table";
-import { InvoicesCardList } from "./invoices-card-list";
+import { SystemInvoicesTable } from "./system-invoices-table";
+import { SystemInvoicesCardList } from "./system-invoices-card-list";
+import { TableSkeleton } from "../layouts/table-skeleton";
+import { SystemInvoices } from "@/lib/types/helper.type";
 
-
-type InvoicesListProps = {
-  invoices: Invoice[];
+type SystemInvoicesListProps = {
+  invoices: SystemInvoices[];
   loading: boolean;
   error?: string | null;
   isFiltered: boolean;
@@ -26,7 +25,7 @@ type InvoicesListProps = {
   onPageChange: (page: number) => void;
 };
 
-export function InvoicesList({
+export function SystemInvoicesList({
   invoices,
   loading,
   error,
@@ -35,9 +34,10 @@ export function InvoicesList({
   page,
   totalPages,
   onPageChange,
-}: InvoicesListProps) {
+}: SystemInvoicesListProps) {
+
   if (loading) {
-    return <LoadingState label="Loading invoices..." />;
+    return <TableSkeleton />
   }
 
   if (error) {
@@ -81,8 +81,8 @@ export function InvoicesList({
 
   return (
     <div className="space-y-4">
-      <InvoicesTable invoices={invoices} />
-      <InvoicesCardList invoices={invoices} />
+      <SystemInvoicesTable invoices={invoices} />
+      <SystemInvoicesCardList invoices={invoices} />
 
       {totalPages > 1 && (
         <div className="flex flex-col items-center justify-between gap-3 border-t p-4 sm:flex-row">

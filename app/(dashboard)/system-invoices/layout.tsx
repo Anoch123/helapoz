@@ -13,16 +13,16 @@ import { connection } from "next/server";
 
 export const instant = false;
 
-type InvoicesLayoutProps = {
+type SystemInvoicesLayoutProps = {
   children: ReactNode;
 };
 
-export default async function InvoicesLayout({
+export default async function SystemInvoicesLayout({
   children,
-}: InvoicesLayoutProps) {
+}: SystemInvoicesLayoutProps) {
   try {
     await connection();
-    await requireShopPermission("invoices.view");
+    await requireShopPermission("system.invoices.view");
   } catch (error) {
     if (error instanceof ShopPermissionError) {
       return (

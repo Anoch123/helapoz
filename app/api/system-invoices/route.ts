@@ -2,10 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import {
-  listInvoices,
-  type InvoiceStatus,
-  type InvoiceType,
-} from "@/lib/services/invoice.service";
+  listSystemInvoices,
+} from "@/lib/services/system.invoice.service";
 
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
@@ -17,22 +15,7 @@ import {
 } from "@/lib/utils/api-error-handler";
 
 import { parsePositiveInteger } from "@/lib/utils/helper-functions";
-
-const INVOICE_STATUSES: InvoiceStatus[] = [
-  "DRAFT",
-  "PENDING",
-  "PARTIALLY_PAID",
-  "PAID",
-  "OVERDUE",
-  "VOID",
-];
-
-const INVOICE_TYPES: InvoiceType[] = [
-  "SUBSCRIPTION",
-  "ADDITIONAL_USERS",
-  "ADJUSTMENT",
-  "ADD_ON_PURCHASE",
-];
+import { SYSTEM_INVOICE_STATUSES, SYSTEM_INVOICE_TYPES, SystemInvoiceStatus, SystemInvoiceType } from "@/lib/types/helper.type";
 
 function isValidDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -49,7 +32,7 @@ function isValidDate(value: string): boolean {
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("invoices.view");
+    await requireShopPermission("system.invoices.view");
 
     const context = await requireShopContext();
     const searchParams = request.nextUrl.searchParams;
@@ -97,7 +80,7 @@ export async function GET(request: NextRequest) {
     if (
       status &&
       status !== "ALL" &&
-      !INVOICE_STATUSES.includes(status as InvoiceStatus)
+      !SYSTEM_INVOICE_STATUSES.includes(status as SystemInvoiceStatus)
     ) {
       return errorResponse(
         "Invalid invoice status.",
@@ -109,7 +92,7 @@ export async function GET(request: NextRequest) {
     if (
       type &&
       type !== "ALL" &&
-      !INVOICE_TYPES.includes(type as InvoiceType)
+      !SYSTEM_INVOICE_TYPES.includes(type as SystemInvoiceType)
     ) {
       return errorResponse(
         "Invalid invoice type.",
@@ -142,10 +125,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const result = await listInvoices({
+    const result = await listSystemInvoices({
       search,
-      status: status as InvoiceStatus | "ALL" | undefined,
-      type: type as InvoiceType | "ALL" | undefined,
+      status: status as SystemInvoiceStatus | "ALL" | undefined,
+      type: type as SystemInvoiceType | "ALL" | undefined,
       dateFrom,
       dateTo,
       page,

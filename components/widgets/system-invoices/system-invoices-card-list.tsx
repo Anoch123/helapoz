@@ -6,43 +6,16 @@ import { ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/widgets/layouts/page-kit";
 
-import type { Invoice } from "@/hooks/use-invoices";
+import { formatAmount, formatInvoiceType, safeFormatDate } from "@/lib/utils/helper-functions";
+import { SystemInvoices } from "@/lib/types/helper.type";
 
-type InvoicesCardListProps = {
-  invoices: Invoice[];
+type SystemInvoicesCardListProps = {
+  invoices: SystemInvoices[];
 };
 
-function formatDate(value: string | null) {
-  if (!value) return "—";
-
-  return new Date(value).toLocaleDateString("en-LK", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function formatAmount(amount: number, currency: string) {
-  return `${currency} ${Number(amount).toLocaleString("en-LK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function formatInvoiceType(type: Invoice["invoice_type"]) {
-  const labels: Record<Invoice["invoice_type"], string> = {
-    SUBSCRIPTION: "Subscription",
-    ADDITIONAL_USERS: "Additional Users",
-    ADJUSTMENT: "Adjustment",
-    ADD_ON_PURCHASE: "Add-on Purchase",
-  };
-
-  return labels[type];
-}
-
-export function InvoicesCardList({
+export function SystemInvoicesCardList({
   invoices,
-}: InvoicesCardListProps) {
+}: SystemInvoicesCardListProps) {
   return (
     <ul className="divide-y md:hidden">
       {invoices.map((invoice) => (
@@ -73,7 +46,7 @@ export function InvoicesCardList({
                 Issued Date
               </p>
               <p className="mt-1 text-sm font-medium">
-                {formatDate(invoice.issued_at)}
+                {safeFormatDate(invoice.issued_at)}
               </p>
             </div>
 
@@ -82,7 +55,7 @@ export function InvoicesCardList({
                 Due Date
               </p>
               <p className="mt-1 text-sm font-medium">
-                {formatDate(invoice.due_at)}
+                {safeFormatDate(invoice.due_at)}
               </p>
             </div>
 
@@ -98,7 +71,7 @@ export function InvoicesCardList({
 
           <div className="flex justify-end">
             <Button variant="outline" size="sm">
-              <Link href={`/invoices/${invoice.id}`}>
+              <Link href={`/system-invoices/${invoice.id}`}>
                 View Details
               </Link>
             </Button>
