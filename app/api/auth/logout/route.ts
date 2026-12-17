@@ -10,6 +10,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { handleRouteError } from "@/lib/utils/api-error-handler";
+
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
   Pragma: "no-cache",
@@ -129,16 +131,6 @@ export async function POST(request: NextRequest) {
 
     return clearShopSessionCookie(response);
   } catch (error) {
-    console.error("Logout error:", error);
-
-    const response = jsonResponse(
-      {
-        success: false,
-        message: "Unable to complete logout.",
-      },
-      500
-    );
-
-    return clearShopSessionCookie(response);
+    return clearShopSessionCookie(handleRouteError(error));
   }
 }

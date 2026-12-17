@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 
 import { authorizeShopRequest } from "@/lib/utils/api-auth";
+import { handleRouteError } from "@/lib/utils/api-error-handler";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -26,8 +27,6 @@ export async function GET() {
       return response;
     }
 
-    console.log("dsfsdfuysdfusffd");
-
     return NextResponse.json(
       {
         success: true,
@@ -47,17 +46,6 @@ export async function GET() {
       }
     );
   } catch (error) {
-    console.error("Shop session API error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to verify your shop session.",
-      },
-      {
-        status: 500,
-        headers: NO_STORE_HEADERS,
-      }
-    );
+    return handleRouteError(error);
   }
 }

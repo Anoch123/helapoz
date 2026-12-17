@@ -17,6 +17,8 @@ import {
   shopSessionConfig,
 } from "@/lib/services/shop-session.service";
 
+import { handleRouteError } from "@/lib/utils/api-error-handler";
+
 import { checkShopSubscriptionAccess } from "@/lib/services/subscription-access.service";
 import { getShopLoginPermissions } from "@/lib/services/shop-login-permissions.service";
 
@@ -458,14 +460,6 @@ export async function POST(request: NextRequest) {
     // Clear Supabase Auth session.
     await signOutSupabase();
 
-    const response = jsonResponse(
-      {
-        success: false,
-        message: "Unable to complete login. Please try again.",
-      },
-      500
-    );
-
-    return clearShopSession(response);
+    return clearShopSession(handleRouteError(error));
   }
 }

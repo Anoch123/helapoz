@@ -11,7 +11,13 @@ import { CatalogueCategoryError } from "@/lib/services/catalogue-category.servic
 import { CatalogueBrandError } from "@/lib/services/catalogue-brand.service";
 import { ProductError } from "@/lib/services/catalogue-products.service";
 import { InventoryLocationError } from "@/lib/services/inventory-location.service";
-import { SystemInvoiceError } from "../services/system.invoice.service";
+import { SystemInvoiceError } from "@/lib/services/system.invoice.service";
+import { StockTransferError } from "@/lib/services/stock-transfer.service";
+import { StockReceiptError } from "@/lib/services/stock-receipt.service";
+import { StockIssueError } from "@/lib/services/stock-issue.service";
+import { OpeningStockError } from "@/lib/services/opening-stock.service";
+import { StockAdjustmentError } from "@/lib/services/inventory-adjustment.service";
+import { InventoryReportError } from "@/lib/services/inventory-reports.service";
 
 export const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -102,6 +108,60 @@ export function handleRouteError(error: unknown) {
 
   // Inventory location errors
   if (error instanceof InventoryLocationError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Stock transfer errors
+  if (error instanceof StockTransferError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Stock receipt errors
+  if (error instanceof StockReceiptError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Stock issue errors
+  if (error instanceof StockIssueError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Opening stock errors
+  if (error instanceof OpeningStockError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Stock adjustment errors
+  if (error instanceof StockAdjustmentError) {
+    return errorResponse(
+      error.message,
+      error.code,
+      error.status,
+    );
+  }
+
+  // Inventory report errors
+  if (error instanceof InventoryReportError) {
     return errorResponse(
       error.message,
       error.code,

@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 
 import {
   requireShopContext,
-  ShopContextError,
 } from "@/lib/services/require-shop-context.service";
 
 import { getActivePermissions } from "@/lib/services/permission.service";
+import { handleRouteError } from "@/lib/utils/api-error-handler";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -38,26 +38,6 @@ export async function GET() {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    if (error instanceof ShopContextError) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: error.message,
-          code: error.code,
-        },
-        { status: error.status, headers: NO_STORE_HEADERS }
-      );
-    }
-
-    console.error("Permission catalogue API failed.");
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to retrieve permissions.",
-        code: "PERMISSION_CATALOGUE_FAILED",
-      },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
+    return handleRouteError(error);
   }
 }
