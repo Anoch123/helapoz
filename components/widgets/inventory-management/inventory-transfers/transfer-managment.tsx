@@ -67,9 +67,11 @@ export default function StockTransferManagmentPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  const validPage = Math.min(page, totalPages - 1);
+
   /* =========================================================
      FETCH REFERENCE
-  ========================================================= */
+     ========================================================= */
 
   const fetchRef = useRef(fetchTransfers);
 
@@ -79,15 +81,11 @@ export default function StockTransferManagmentPage() {
 
   /* =========================================================
      LOCATION CHANGE
-  ========================================================= */
-
-  useEffect(() => {
-    setPage(0);
-  }, [activeLocationId]);
+     ========================================================= */
 
   /* =========================================================
      FETCH TRANSFERS
-  ========================================================= */
+     ========================================================= */
 
   useEffect(() => {
     if (!activeLocationId) return;
@@ -97,23 +95,13 @@ export default function StockTransferManagmentPage() {
       status: status || undefined,
       search: activeSearch || undefined,
       limit: PAGE_SIZE,
-      offset: page * PAGE_SIZE,
+      offset: validPage * PAGE_SIZE,
     });
-  }, [activeLocationId, page, status, activeSearch, reloadKey]);
-
-  /* =========================================================
-     PAGE VALIDATION
-  ========================================================= */
-
-  useEffect(() => {
-    if (!loading && page > totalPages - 1) {
-      setPage(totalPages - 1);
-    }
-  }, [loading, page, totalPages]);
+  }, [activeLocationId, validPage, status, activeSearch, reloadKey]);
 
   /* =========================================================
      SEARCH
-  ========================================================= */
+     ========================================================= */
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,7 +118,7 @@ export default function StockTransferManagmentPage() {
 
   /* =========================================================
      FILTERS
-  ========================================================= */
+     ========================================================= */
 
   function handleStatusChange(value: string) {
     setStatus(value as StockTransferStatus | "");
@@ -139,7 +127,7 @@ export default function StockTransferManagmentPage() {
 
   /* =========================================================
      PAGINATION
-  ========================================================= */
+     ========================================================= */
 
   function handlePageChange(nextPage: number) {
     if (nextPage < 0 || nextPage >= totalPages) return;
@@ -149,7 +137,7 @@ export default function StockTransferManagmentPage() {
 
   /* =========================================================
      CREATE TRANSFER
-  ========================================================= */
+     ========================================================= */
 
   async function handleCreateTransfer(input: {
     sourceLocationId: string;
@@ -272,7 +260,7 @@ export default function StockTransferManagmentPage() {
         searchInput={searchInput}
         activeSearch={activeSearch}
         status={status}
-        page={page}
+        page={validPage}
         onSearchInputChange={setSearchInput}
         onSearch={handleSearch}
         onClearSearch={handleClearSearch}

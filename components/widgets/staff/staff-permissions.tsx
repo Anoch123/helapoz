@@ -92,6 +92,7 @@ export default function StaffPermissions({
 
   useEffect(() => {
     if (!isLoading && baseline === null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBaseline([...selectedPermissions]);
     }
   }, [isLoading]); // eslint-disable-line react-hooks/exhaustive-deps

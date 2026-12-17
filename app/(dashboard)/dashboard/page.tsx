@@ -231,7 +231,7 @@ export default function DashboardPage() {
 
         <div className="rounded-2xl border bg-background p-6 shadow-sm">
           <h3 className="font-semibold">Payment methods</h3>
-          <p className="text-sm text-muted-foreground">Share of today's orders</p>
+          <p className="text-sm text-muted-foreground">Share of today&apos;s orders</p>
 
           <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-muted">
             {payments.map((p) => (

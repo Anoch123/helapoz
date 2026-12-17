@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 type AdjustmentItemInput = {
   variantId: string;
@@ -57,12 +58,6 @@ function handleDatabaseError(error: { message?: string; code?: string }) {
     "Unable to complete the stock adjustment. Please try again.",
     500,
     "DATABASE_ERROR",
-  );
-}
-
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
   );
 }
 

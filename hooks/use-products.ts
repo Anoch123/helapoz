@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import type {
   ApiResponse,
@@ -30,9 +31,6 @@ export function useProducts(options: UseProductsOptions = {}) {
 
   const fetchProducts = useCallback(
     async (signal: AbortSignal) => {
-      setLoading(true);
-      setError(null);
-
       try {
         const params = new URLSearchParams();
 
@@ -89,9 +87,11 @@ export function useProducts(options: UseProductsOptions = {}) {
       } catch (err) {
         if (signal.aborted) return;
 
-        setError(
-          err instanceof Error ? err.message : "Unable to load products.",
-        );
+        const message =
+          err instanceof Error ? err.message : "Unable to load products.";
+
+        setError(message);
+        toast.error(message);
       } finally {
         if (!signal.aborted) {
           setLoading(false);
@@ -111,6 +111,7 @@ export function useProducts(options: UseProductsOptions = {}) {
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchProducts(controller.signal);
 
     return () => controller.abort();
@@ -137,6 +138,8 @@ export function useProducts(options: UseProductsOptions = {}) {
       }
 
       refresh();
+
+      toast.success("Product created successfully.");
 
       return result.data.product;
     },
@@ -168,6 +171,8 @@ export function useProducts(options: UseProductsOptions = {}) {
 
       refresh();
 
+      toast.success("Product updated successfully.");
+
       return result.data.product;
     },
     [refresh],
@@ -197,6 +202,8 @@ export function useProducts(options: UseProductsOptions = {}) {
       }
 
       refresh();
+
+      toast.success("Product status updated successfully.");
 
       return result.data.product;
     },

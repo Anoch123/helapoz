@@ -80,11 +80,6 @@ export default function InventoryLocationSelector({
     };
   }, [open]);
 
-  // Reset the search each time the menu closes.
-  useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
   async function handleLocationChange(locationId: string): Promise<boolean> {
     if (!locationId || locationId === activeLocation?.id || isSaving) {
       return true;

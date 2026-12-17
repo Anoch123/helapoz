@@ -14,6 +14,7 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 
 import type { CatalogueProducts } from "@/lib/types/helper.type";
+import { TableSkeleton } from "../../layouts/table-skeleton";
 
 type ProductsListProps = {
   products: CatalogueProducts[];
@@ -41,7 +42,7 @@ export function ProductsList({
   onToggleStatus,
 }: ProductsListProps) {
   if (loading) {
-    return <LoadingState label="Loading products..." />;
+    return <TableSkeleton />;
   }
 
   if (error) {

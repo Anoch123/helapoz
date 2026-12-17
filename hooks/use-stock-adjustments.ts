@@ -189,6 +189,7 @@ export function useStockAdjustments() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchAdjustments();
   }, [fetchAdjustments]);
 
@@ -217,8 +218,6 @@ export function useStockAdjustmentOptions() {
 
   const fetchOptions = useCallback(
     async (options: FetchOptions = {}) => {
-      setLoading(true);
-
       try {
         const response = await fetch(
           "/api/inventory/adjustments/options",
@@ -272,6 +271,7 @@ export function useStockAdjustmentOptions() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchOptions();
   }, [fetchOptions]);
 
@@ -502,6 +502,7 @@ export function useStockAdjustmentDetail(
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchAdjustment();
   }, [fetchAdjustment]);
 

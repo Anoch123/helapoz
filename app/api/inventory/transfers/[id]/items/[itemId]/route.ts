@@ -8,6 +8,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,

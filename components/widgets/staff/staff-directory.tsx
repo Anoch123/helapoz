@@ -128,7 +128,7 @@ export default function StaffDirectory() {
       {!isLoading && availableSeats === 0 && (
         <div>
           <p className="text-sm text-red-700 dark:text-red-400">
-            You can't add more staff members, because you've reached your limit.
+            You can&apos;t add more staff members, because you&apos;ve reached your limit.
             To add more, please contact {BASICSYSTEMDATA.appNameCapitalize}
           </p>
         </div>

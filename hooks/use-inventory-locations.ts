@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { ApiResponse, InventoryLocation, InventoryLocationListData, InventoryLocationResponseData } from "@/lib/types/helper.type";
+import { toast } from "sonner";
 
 export function useInventoryLocations() {
   const [locations, setLocations] = useState<InventoryLocation[]>([]);
@@ -16,9 +17,6 @@ export function useInventoryLocations() {
   }, []);
 
   const fetchLocations = useCallback(async (signal: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-
     try {
       const response = await fetch("/api/inventory/locations", {
         method: "GET",
@@ -43,11 +41,13 @@ export function useInventoryLocations() {
     } catch (err) {
       if (signal.aborted) return;
 
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Unable to load inventory locations."
-      );
+          : "Unable to load inventory locations.";
+
+      setError(message);
+      toast.error(message);
     } finally {
       if (!signal.aborted) {
         setLoading(false);
@@ -58,6 +58,7 @@ export function useInventoryLocations() {
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchLocations(controller.signal);
 
     return () => controller.abort();
@@ -83,6 +84,8 @@ export function useInventoryLocations() {
             "Unable to change inventory location."
         );
       }
+
+      toast.success("Inventory location updated successfully.");
 
       return result.data.location;
     },

@@ -7,6 +7,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   handleRouteError,
   NO_STORE_HEADERS,
@@ -28,6 +30,8 @@ export async function POST(
     if (csrfError) return csrfError;
 
     const { adjustmentId } = await params;
+
+    await requireShopPermission("inventory.adjustments.cancel");
 
     const result = await cancelStockAdjustment(adjustmentId);
 

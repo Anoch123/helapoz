@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -389,22 +389,6 @@ export function useProductForm({
     },
     [getProductById],
   );
-
-  useEffect(() => {
-    if (
-      isOpen &&
-      !editingProduct &&
-      variants.length === 0 &&
-      measurementUnits.length > 0
-    ) {
-      setVariants(createInitialVariants(measurementUnits));
-    }
-  }, [
-    isOpen,
-    editingProduct,
-    variants.length,
-    measurementUnits,
-  ]);
 
   const onOpenChange = useCallback(
     (next: boolean) => {

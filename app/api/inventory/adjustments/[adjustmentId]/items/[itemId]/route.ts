@@ -8,6 +8,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
@@ -29,6 +31,8 @@ export async function PATCH(
     const csrfError = await validateCsrfRequest(request);
 
     if (csrfError) return csrfError;
+
+    await requireShopPermission("inventory.adjustments.manage");
 
     const { adjustmentId, itemId } = await params;
 
@@ -116,6 +120,8 @@ export async function DELETE(
     const csrfError = await validateCsrfRequest(request);
 
     if (csrfError) return csrfError;
+
+    await requireShopPermission("inventory.adjustments.manage");
 
     const { adjustmentId, itemId } = await params;
 

@@ -15,7 +15,7 @@ export default function NotFound() {
         </h1>
 
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Sorry, the page you're looking for doesn't exist, may have been
+          Sorry, the page you&apos;re looking for doesn&apos;t exist, may have been
           moved, or is temporarily unavailable.
         </p>
 

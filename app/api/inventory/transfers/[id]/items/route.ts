@@ -7,6 +7,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
@@ -29,6 +31,8 @@ export async function POST(
     if (csrfError) return csrfError;
 
     const { id } = await params;
+
+    await requireShopPermission("inventory.transfers.manage");
 
     let body: {
       variantId?: string;

@@ -6,6 +6,10 @@ import {
 } from "@/lib/services/inventory-adjustment.service";
 
 import {
+  requireShopPermission,
+} from "@/lib/services/require-shop-permission.service";
+
+import {
   handleRouteError,
   NO_STORE_HEADERS,
 } from "@/lib/utils/api-error-handler";
@@ -21,6 +25,8 @@ export async function GET(
   { params }: RouteContext,
 ) {
   try {
+    await requireShopPermission("inventory.adjustments.view");
+
     const { adjustmentId } = await params;
 
     const data = await getStockAdjustment(adjustmentId);

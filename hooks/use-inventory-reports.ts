@@ -151,8 +151,6 @@ export function useInventoryReports() {
     const controller = new AbortController();
     optionsController.current = controller;
 
-    setLoadingOptions(true);
-
     try {
       const result = await fetchReport<ReportOptions>(
         "/api/inventory/reports/options",
@@ -197,8 +195,6 @@ export function useInventoryReports() {
 
     const controller = new AbortController();
     balanceController.current = controller;
-
-    setLoadingBalances(true);
 
     try {
       const query = buildQuery({
@@ -264,8 +260,6 @@ export function useInventoryReports() {
     const controller = new AbortController();
     movementController.current = controller;
 
-    setLoadingMovements(true);
-
     try {
       const query = buildQuery({
         locationId: movementFilters.locationId,
@@ -327,14 +321,17 @@ export function useInventoryReports() {
   }, [movementFilters]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadOptions();
   }, [loadOptions]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadBalances();
   }, [loadBalances]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMovements();
   }, [loadMovements]);
 

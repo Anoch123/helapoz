@@ -15,11 +15,9 @@ import {
   Maximize2,
   Minimize2,
   Receipt,
-  Sparkles,
   Store,
   Timer,
   Users,
-  Wifi,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
@@ -28,8 +26,8 @@ import { useShopLogout } from "@/hooks/useShopLogout";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   accountActions,
-  iconBtn,
   menuItemCls,
+  navigationGroups,
   navigationItems,
   notifications,
   panelCls,
@@ -46,6 +44,18 @@ import {
 } from "@/lib/utils/helper-functions";
 import InventoryLocationSelector from "@/components/widgets/layouts/inventory-location-selector";
 
+// Page titles come from the sidebar groups, so both always show the same name.
+// navigationItems covers routes that are not in the sidebar.
+const pageTitles = [
+  ...navigationGroups.flatMap((group) => group.items),
+  ...navigationItems,
+].sort((a, b) => b.href.length - a.href.length);
+
+const toolBtn =
+  "relative flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
+
+const divider = <span className="h-6 w-px shrink-0 bg-slate-200" aria-hidden />;
+
 /* ------------------------------------------------------------------ */
 /* Hooks                                                               */
 /* ------------------------------------------------------------------ */
@@ -54,6 +64,7 @@ import InventoryLocationSelector from "@/components/widgets/layouts/inventory-lo
 function useClock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
@@ -64,6 +75,7 @@ function useClock() {
 function useOnline() {
   const [online, setOnline] = useState(true);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnline(navigator.onLine);
     const on = () => setOnline(true);
     const off = () => setOnline(false);
@@ -117,16 +129,9 @@ export default function PosTopbar() {
   const SubIcon = subStyle.icon;
   const needsAttention = sub.tone === "warn" || sub.tone === "danger";
 
-  // Longest matching nav item wins, so nested routes resolve to their section.
-  const current = useMemo(
-    () =>
-      [...navigationItems]
-        .sort((a, b) => b.href.length - a.href.length)
-        .find(
-          (item) =>
-            pathname === item.href || pathname.startsWith(`${item.href}/`),
-        ),
-    [pathname],
+  // Longest matching route wins, so nested routes resolve to their section.
+  const current = pageTitles.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
 
   // Close panels on outside click / Escape
@@ -144,11 +149,6 @@ export default function PosTopbar() {
       document.removeEventListener("keydown", onKey);
     };
   }, []);
-
-  // Close any open panel when the route changes
-  useEffect(() => {
-    setPanel(null);
-  }, [pathname]);
 
   function togglePanel(next: Exclude<Panel, null>) {
     setPanel((p) => (p === next ? null : next));
@@ -193,7 +193,7 @@ export default function PosTopbar() {
     const Icon = a.icon;
     const body = (
       <>
-        <Icon className="size-4 text-slate-500" />
+        <Icon className="size-4 text-slate-400" />
         {a.label}
       </>
     );
@@ -231,100 +231,89 @@ export default function PosTopbar() {
   return (
     <header
       ref={rootRef}
-      className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-6 border-b bg-background/85 px-8 backdrop-blur lg:flex"
+      className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 lg:flex"
     >
-      {/* Left: page title, shop, stock location */}
-      <div className="flex min-w-0 items-center gap-5">
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold leading-tight tracking-tight">
+      {/* Left: page title and shop, then stock location */}
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="min-w-0 leading-tight">
+          <h1 className="truncate text-base font-semibold text-slate-900">
             {current?.title ?? "Dashboard"}
           </h1>
-          <p className="flex items-center gap-2 truncate text-xs text-muted-foreground">
-            {user.shop?.name && (
-              <span className="truncate font-semibold text-foreground/80">
-                {user.shop.name.toLocaleUpperCase()}
-              </span>
-            )}
+          <p className="truncate text-xs text-slate-500">
+            {user.shop?.name}
             {user.shop?.businessType && (
-              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium capitalize text-emerald-700">
-                {user.shop.businessType}
+              <span className="capitalize">
+                {" · "}
+                {replaceUnderscoresWithSpaces(user.shop.businessType)}
               </span>
             )}
           </p>
         </div>
 
-        <span className="h-8 w-px bg-border" aria-hidden />
+        {divider}
         <InventoryLocationSelector />
       </div>
 
       {/* Right: clock, status, actions */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         {/* Clock */}
-        <div
-          className="mr-2 text-right leading-tight tabular-nums"
+        <p
+          className="mr-2 hidden whitespace-nowrap text-sm tabular-nums text-slate-500 xl:block"
           aria-live="off"
         >
-          <p className="text-sm font-semibold">
+          {now
+            ? now.toLocaleDateString([], {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })
+            : " "}
+          <span className="ml-2 font-semibold text-slate-900">
             {now
               ? now.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
                 })
               : "--:--"}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {now
-              ? now.toLocaleDateString([], {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                })
-              : " "}
-          </p>
-        </div>
+          </span>
+        </p>
 
-        {/* Connection */}
+        {/* Connection: quiet when online, loud when offline */}
         <div
           role="status"
-          className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${
-            online
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
+          className={`mr-1 flex h-9 items-center gap-2 rounded-lg px-2.5 text-xs font-medium ${
+            online ? "text-slate-500" : "bg-red-600 text-white"
           }`}
         >
           {online ? (
-            <Wifi className="size-4" />
+            <span className="size-2 rounded-full bg-emerald-500" />
           ) : (
             <WifiOff className="size-4" />
           )}
-          {online ? "Online" : "Offline"}
+          <span className={online ? "sr-only xl:not-sr-only" : ""}>
+            {online ? "Online" : "Offline"}
+          </span>
         </div>
 
-        {/* Subscription */}
+        {/* Subscription: coloured only when it needs attention */}
         <div className="relative">
           <button
             type="button"
-            aria-label="Subscription details"
+            aria-label={`Subscription: ${plan?.name ?? "No plan"}, ${sub.label}`}
             aria-expanded={panel === "subscription"}
             aria-haspopup="dialog"
             onClick={() => togglePanel("subscription")}
-            className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${subStyle.chip}`}
+            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              needsAttention
+                ? subStyle.chip
+                : "border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
           >
-            <span className="relative flex size-2">
-              {sub.tone === "danger" && (
-                <span
-                  className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:animate-none ${subStyle.dot}`}
-                />
-              )}
-              <span
-                className={`relative inline-flex size-2 rounded-full ${subStyle.dot}`}
-              />
-            </span>
+            <CreditCard className="size-4" />
             <span className="max-w-[110px] truncate">
               {plan?.name ?? "No plan"}
             </span>
-            <span className="h-3.5 w-px bg-current opacity-20" />
-            <span>{sub.label}</span>
+            {needsAttention && <span>· {sub.label}</span>}
           </button>
 
           {panel === "subscription" && (
@@ -334,26 +323,21 @@ export default function PosTopbar() {
               className={`${panelCls} w-[22rem]`}
             >
               {/* Plan summary */}
-              <div className="bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-700 p-4 text-white">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-200">
-                    <Sparkles className="size-3.5" />
-                    Subscription
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold text-slate-900">
+                    {plan?.name ?? "No active plan"}
                   </p>
-                  {subscription?.status && (
-                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold capitalize ring-1 ring-white/20">
-                      {replaceUnderscoresWithSpaces(subscription.status)}
-                    </span>
+                  {plan && (
+                    <p className="text-sm text-slate-500">
+                      {formatMoney(plan.monthlyPrice)} / month
+                    </p>
                   )}
                 </div>
-                <p className="mt-2 text-xl font-semibold tracking-tight">
-                  {plan?.name ?? "No active plan"}
-                </p>
-                {plan && (
-                  <p className="mt-0.5 text-sm text-indigo-100">
-                    {formatMoney(plan.monthlyPrice)}
-                    <span className="text-indigo-300"> / month</span>
-                  </p>
+                {subscription?.status && (
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
+                    {replaceUnderscoresWithSpaces(subscription.status)}
+                  </span>
                 )}
               </div>
 
@@ -376,7 +360,7 @@ export default function PosTopbar() {
                       </span>
                     </div>
                     <div
-                      className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100"
+                      className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={100}
@@ -394,7 +378,7 @@ export default function PosTopbar() {
 
               {/* Details */}
               {subscription && (
-                <dl className="space-y-0.5 border-t p-2">
+                <dl className="border-t border-slate-200 p-2">
                   <SubRow
                     icon={CreditCard}
                     label="Access type"
@@ -449,14 +433,12 @@ export default function PosTopbar() {
           )}
         </div>
 
-        <span className="mx-1 h-8 w-px bg-border" aria-hidden />
-
         {/* Fullscreen */}
         <button
           type="button"
           aria-label={fullscreen ? "Exit full screen" : "Enter full screen"}
           onClick={toggleFullscreen}
-          className={iconBtn}
+          className={toolBtn}
         >
           {fullscreen ? (
             <Minimize2 className="size-[18px]" />
@@ -477,12 +459,12 @@ export default function PosTopbar() {
             aria-expanded={panel === "notifications"}
             aria-haspopup="dialog"
             onClick={() => togglePanel("notifications")}
-            className={`${iconBtn} ${panel === "notifications" ? "bg-muted text-foreground" : ""}`}
+            className={`${toolBtn} ${panel === "notifications" ? "bg-slate-100 text-slate-900" : ""}`}
           >
             <Bell className="size-[18px]" />
             {unreadCount > 0 && (
               <span
-                className={`absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-4 text-white ring-2 ring-background ${
+                className={`absolute right-0.5 top-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-4 text-white ring-2 ring-white ${
                   needsAttention ? subStyle.dot : "bg-indigo-600"
                 }`}
               >
@@ -497,7 +479,7 @@ export default function PosTopbar() {
               aria-label="Notifications"
               className={`${panelCls} w-80`}
             >
-              <div className="flex items-center justify-between border-b px-4 py-3">
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                 <p className="text-sm font-semibold">Notifications</p>
                 <button
                   type="button"
@@ -511,11 +493,11 @@ export default function PosTopbar() {
               </div>
 
               {allNotifications.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                <p className="px-4 py-8 text-center text-sm text-slate-500">
                   You&apos;re all caught up.
                 </p>
               ) : (
-                <ul className="max-h-96 divide-y overflow-y-auto">
+                <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
                   {allNotifications.map((n) => {
                     const read = readIds.has(n.id);
                     return (
@@ -533,14 +515,12 @@ export default function PosTopbar() {
                             className={`text-sm ${
                               read
                                 ? "font-normal text-slate-500"
-                                : "font-medium"
+                                : "font-medium text-slate-900"
                             }`}
                           >
                             {n.title}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {n.meta}
-                          </p>
+                          <p className="text-xs text-slate-500">{n.meta}</p>
                         </div>
                       </li>
                     );
@@ -551,30 +531,33 @@ export default function PosTopbar() {
           )}
         </div>
 
+        {divider}
+
         {/* Cashier menu */}
         <div className="relative">
           <button
             type="button"
+            aria-label={`Account menu for ${user.displayName}`}
             aria-expanded={panel === "user"}
             aria-haspopup="menu"
             onClick={() => togglePanel("user")}
-            className={`flex items-center gap-2.5 rounded-lg border bg-background py-1 pl-1 pr-2.5 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-              panel === "user" ? "bg-muted" : ""
+            className={`flex items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              panel === "user" ? "bg-slate-100" : ""
             }`}
           >
-            <span className="flex size-8 items-center justify-center rounded-md bg-indigo-600 text-xs font-semibold text-white">
+            <span className="flex size-8 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">
               {nameInitialLetters(user.displayName)}
             </span>
-            <span className="text-left leading-tight">
-              <span className="block text-xs font-semibold">
+            <span className="hidden text-left leading-tight xl:block">
+              <span className="block max-w-32 truncate text-sm font-semibold text-slate-900">
                 {user.displayName}
               </span>
-              <span className="block text-[11px] capitalize text-muted-foreground">
+              <span className="block text-[11px] capitalize text-slate-500">
                 {replaceUnderscoresWithSpaces(user.role)}
               </span>
             </span>
             <ChevronDown
-              className={`size-4 text-muted-foreground transition-transform ${
+              className={`size-4 text-slate-400 transition-transform ${
                 panel === "user" ? "rotate-180" : ""
               }`}
             />
@@ -583,32 +566,19 @@ export default function PosTopbar() {
           {panel === "user" && (
             <div role="menu" className={`${panelCls} w-72`}>
               {/* Identity */}
-              <div className="border-b bg-slate-50 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-11 items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white">
-                    {nameInitialLetters(user.displayName)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
-                      {user.displayName}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <span className="rounded-md bg-indigo-600/10 px-2 py-0.5 text-[11px] font-medium capitalize text-indigo-700">
-                    {replaceUnderscoresWithSpaces(user.role)}
-                  </span>
-                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium capitalize text-emerald-700">
-                    {replaceUnderscoresWithSpaces(user.membershipStatus)}
-                  </span>
-                </div>
+              <div className="p-4">
+                <p className="truncate text-sm font-semibold text-slate-900">
+                  {user.displayName}
+                </p>
+                <p className="truncate text-xs text-slate-500">{user.email}</p>
+                <p className="mt-1 text-xs capitalize text-slate-500">
+                  {replaceUnderscoresWithSpaces(user.role)}
+                  {" · "}
+                  {replaceUnderscoresWithSpaces(user.membershipStatus)}
+                </p>
 
                 {/* Shop */}
-                <div className="mt-3 space-y-1.5 rounded-lg border bg-white p-2.5 text-xs">
+                <div className="mt-3 space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-xs">
                   <p className="flex items-center gap-2 font-medium text-slate-700">
                     <Store className="size-3.5 text-slate-400" />
                     <span className="truncate">
@@ -626,13 +596,13 @@ export default function PosTopbar() {
               </div>
 
               {/* Account */}
-              <div className="border-t p-2">
+              <div className="border-t border-slate-200 p-2">
                 <p className={sectionLabelCls}>Account</p>
                 {accountActions.map(renderAction)}
               </div>
 
               {/* Logout */}
-              <div className="border-t p-2">
+              <div className="border-t border-slate-200 p-2">
                 {logoutError && (
                   <p role="alert" className="px-3 py-1 text-xs text-red-600">
                     {logoutError}
@@ -675,7 +645,7 @@ function SubRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition hover:bg-slate-50">
+    <div className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm">
       <dt className="flex items-center gap-2.5 text-slate-500">
         <Icon className="size-4 text-slate-400" />
         {label}

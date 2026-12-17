@@ -8,6 +8,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
@@ -16,6 +18,8 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
+    await requireShopPermission("inventory.adjustments.view");
+
     const searchParams = new URL(request.url).searchParams;
 
     const status = searchParams.get("status");
@@ -89,6 +93,8 @@ export async function POST(request: NextRequest) {
     const csrfError = await validateCsrfRequest(request);
 
     if (csrfError) return csrfError;
+
+    await requireShopPermission("inventory.adjustments.manage");
 
     let body: unknown;
 

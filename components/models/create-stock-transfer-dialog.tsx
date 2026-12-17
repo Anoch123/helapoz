@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -57,14 +57,6 @@ export function CreateStockTransferDialog({
   const [sourceLocationId, setSourceLocationId] = useState("");
   const [destinationLocationId, setDestinationLocationId] = useState("");
   const [notes, setNotes] = useState("");
-
-  useEffect(() => {
-    if (open) {
-      setSourceLocationId(activeLocationId ?? "");
-      setDestinationLocationId("");
-      setNotes("");
-    }
-  }, [open, activeLocationId]);
 
   const sourceIsDifferentFromActive =
     Boolean(activeLocationId) &&
@@ -124,7 +116,7 @@ export function CreateStockTransferDialog({
     sourceLocationId !== destinationLocationId;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog key={open ? "open" : "closed"} open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create stock transfer</DialogTitle>

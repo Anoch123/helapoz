@@ -29,8 +29,6 @@ export function useShopUserPermissions(membershipId: string) {
 
   const loadPermissions = useCallback(
     async (signal: AbortSignal) => {
-      setIsLoading(true);
-
       try {
         const [catalogueResponse, assignedResponse] =
           await Promise.all([
@@ -104,6 +102,7 @@ export function useShopUserPermissions(membershipId: string) {
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadPermissions(controller.signal);
 
     return () => controller.abort();

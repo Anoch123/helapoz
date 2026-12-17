@@ -13,6 +13,8 @@ import type {
   UpdateCatalogueBrandStatusInput,
   UseCatalogueBrandsOptions,
 } from "@/lib/types/helper.type";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
+import { toast } from "sonner";
 
 export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
   const [brands, setBrands] = useState<CatalogueBrand[]>([]);
@@ -27,9 +29,6 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
 
   const fetchBrands = useCallback(
     async (signal: AbortSignal) => {
-      setLoading(true);
-      setError(null);
-
       try {
         const params = new URLSearchParams();
 
@@ -60,10 +59,17 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
 
         setBrands(result.data.brands);
         setTotal(result.data.total);
+        setError(null);
       } catch (err) {
         if (signal.aborted) return;
 
-        setError(err instanceof Error ? err.message : "Unable to load brands.");
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to load brands.";
+
+        setError(message);
+        toast.error(message);
       } finally {
         if (!signal.aborted) {
           setLoading(false);
@@ -76,6 +82,7 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchBrands(controller.signal);
 
     return () => controller.abort();
@@ -96,6 +103,8 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
       }
 
       refresh();
+
+      toast.success("Brand created successfully.");
 
       return result.data.brand;
     },
@@ -120,6 +129,8 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
       }
 
       refresh();
+
+      toast.success("Brand updated successfully.");
 
       return result.data.brand;
     },
@@ -146,6 +157,8 @@ export function useCatalogueBrands(options: UseCatalogueBrandsOptions = {}) {
       }
 
       refresh();
+
+      toast.success("Brand status updated successfully.");
 
       return result.data.brand;
     },

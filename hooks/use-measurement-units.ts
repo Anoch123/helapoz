@@ -4,17 +4,15 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { CatalogueMeasurementUnit, MeasurementUnitsResponse } from "@/lib/types/helper.type";
+import { toast } from "sonner";
 
 export function useMeasurementUnits() {
-  const [units, setUnits] = useState<CatalogueMeasurementUnit[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const [units, setUnits] = useState<CatalogueMeasurementUnit[]>([]);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState<string | null>(null);
 
-  const fetchUnits = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
+const fetchUnits = useCallback(async () => {
+  try {
       const response = await fetch(
         "/api/catalogue/measurement-units",
         {
@@ -34,18 +32,20 @@ export function useMeasurementUnits() {
       }
 
       setUnits(result.data ?? []);
+      setError(null);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load measurement units.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Unable to load measurement units.";
+
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchUnits();
   }, [fetchUnits]);
 

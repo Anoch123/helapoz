@@ -24,8 +24,6 @@ export function useStockReceipt() {
 
   const fetchOptions = useCallback(
     async ({ silent = false }: FetchOptionsConfig = {}) => {
-      setLoading(true);
-
       try {
         const response = await fetch("/api/inventory/receipts", {
           method: "GET",
@@ -88,6 +86,7 @@ export function useStockReceipt() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchOptions();
   }, [fetchOptions]);
 

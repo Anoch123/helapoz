@@ -117,14 +117,15 @@ export default function VariantPicker<T extends PickerVariant>({
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        ref={triggerRef}
-        id="adjustment-variant"
-        type="button"
-        role="combobox"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        disabled={disabled}
+        <button
+          ref={triggerRef}
+          id="adjustment-variant"
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          aria-controls="adjustment-variant-list"
+          disabled={disabled}
         onClick={() => {
           setActiveIndex(0);
           setOpen((current) => !current);
@@ -199,6 +200,7 @@ export default function VariantPicker<T extends PickerVariant>({
 
           <ul
             ref={listRef}
+            id="adjustment-variant-list"
             role="listbox"
             className="max-h-64 overflow-y-auto p-1"
           >

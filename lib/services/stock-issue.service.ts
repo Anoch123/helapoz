@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 type StockIssueInput = {
   variantId: string;
@@ -35,11 +36,9 @@ export class StockIssueError extends Error {
   }
 }
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const QUANTITY_REGEX = /^\d{1,14}(\.\d{1,4})?$/;
 
 // NUMERIC(18,4): maximum 14 integer digits and 4 decimal places.
-const QUANTITY_REGEX = /^\d{1,14}(\.\d{1,4})?$/;
 
 function handleDatabaseError(error: DatabaseError): never {
   if (error.code === "23505") {
@@ -65,10 +64,6 @@ function handleDatabaseError(error: DatabaseError): never {
     500,
     "STOCK_ISSUE_DATABASE_ERROR",
   );
-}
-
-function isValidUuid(value: string) {
-  return UUID_REGEX.test(value);
 }
 
 function validateQuantity(value: string | number): string {

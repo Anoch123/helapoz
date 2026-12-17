@@ -7,23 +7,21 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
   NO_STORE_HEADERS,
 } from "@/lib/utils/api-error-handler";
 
+import { isValidUuid } from "@/lib/utils/helper-functions";
+
 type RouteContext = {
   params: Promise<{
     id: string;
   }>;
 };
-
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
 
 export async function POST(
   request: NextRequest,
@@ -35,6 +33,8 @@ export async function POST(
     if (csrfError) return csrfError;
 
     const { id } = await params;
+
+    await requireShopPermission("inventory.transfers.manage");
 
     if (!isValidUuid(id)) {
       return errorResponse(

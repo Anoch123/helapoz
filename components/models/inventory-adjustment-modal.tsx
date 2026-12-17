@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Dialog,
@@ -65,13 +65,6 @@ export default function CreateStockAdjustmentDialog({
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (open) {
-      setReason("");
-      setNotes("");
-    }
-  }, [open]);
-
   function handleOpenChange(nextOpen: boolean) {
     if (submitting) return;
 
@@ -98,7 +91,7 @@ export default function CreateStockAdjustmentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog key={open ? "open" : "closed"} open={open} onOpenChange={handleOpenChange}>
       {/* Right-hand slide-over */}
       <DialogContent className="left-auto right-0 top-0 flex h-dvh w-full max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-r-0 p-0 sm:max-w-md sm:rounded-l-2xl">
         <DialogHeader className="border-b p-6 text-left">

@@ -8,6 +8,8 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
@@ -50,6 +52,8 @@ export async function POST(request: NextRequest) {
 
       return csrfError;
     }
+
+    await requireShopPermission("inventory.opening.manage");
 
     let body: unknown;
 

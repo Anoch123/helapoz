@@ -1,9 +1,9 @@
 
 import { NextResponse } from "next/server";
 
-import {
-  getStockAdjustmentOptions,
-} from "@/lib/services/inventory-adjustment.service";
+import { getStockAdjustmentOptions } from "@/lib/services/inventory-adjustment.service";
+
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
 import {
   handleRouteError,
@@ -12,6 +12,8 @@ import {
 
 export async function GET() {
   try {
+    await requireShopPermission("inventory.adjustments.view");
+
     const data = await getStockAdjustmentOptions();
 
     return NextResponse.json(

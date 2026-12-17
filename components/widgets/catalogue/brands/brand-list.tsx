@@ -15,6 +15,7 @@ import type {
   BrandRowHandlers,
   CatalogueBrand,
 } from "@/lib/types/helper.type";
+import { TableSkeleton } from "../../layouts/table-skeleton";
 
 type BrandListProps = BrandRowHandlers & {
   brands: CatalogueBrand[];
@@ -36,7 +37,7 @@ export function BrandList({
   ...handlers
 }: BrandListProps) {
   if (loading) {
-    return <LoadingState label="Loading brands..." />;
+    return <TableSkeleton />;
   }
 
   if (error) {

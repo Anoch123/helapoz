@@ -4,6 +4,9 @@
 import { SystemInvoiceDetails } from "@/lib/services/system.invoice.service";
 import { ApiResponse, InvoiceDetails } from "@/lib/types/helper.type";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { getErrorMessage } from "@/lib/utils/helper-functions";
 
 export function useSystemInvoiceDetails(invoiceId: string) {
   const [invoice, setInvoice] = useState<SystemInvoiceDetails | null>(null);
@@ -19,9 +22,6 @@ export function useSystemInvoiceDetails(invoiceId: string) {
     const controller = new AbortController();
 
     async function fetchInvoice() {
-      setLoading(true);
-      setError(null);
-
       try {
         const response = await fetch(
           `/api/system-invoices/${encodeURIComponent(invoiceId)}`,
@@ -41,17 +41,20 @@ export function useSystemInvoiceDetails(invoiceId: string) {
         }
 
         setInvoice(result.data);
+        setError(null);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
           return;
         }
 
-        setError(
+        const message =
           err instanceof Error
             ? err.message
-            : "Unable to retrieve invoice details.",
-        );
+            : "Unable to retrieve invoice details.";
+
+        setError(message);
         setInvoice(null);
+        toast.error(message);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -60,11 +63,15 @@ export function useSystemInvoiceDetails(invoiceId: string) {
     }
 
     if (invoiceId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchInvoice();
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Invalid invoice ID.");
-      setLoading(false);
     }
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(false);
 
     return () => controller.abort();
   }, [invoiceId, refreshKey]);

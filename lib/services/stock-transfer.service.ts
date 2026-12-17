@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 type TransferStatus =
   | "DRAFT"
@@ -76,12 +77,6 @@ function handleDatabaseError(error: {
     "Unable to complete the stock transfer operation.",
     500,
     "STOCK_TRANSFER_DATABASE_ERROR",
-  );
-}
-
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
   );
 }
 

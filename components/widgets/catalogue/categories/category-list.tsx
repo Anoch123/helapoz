@@ -11,6 +11,7 @@ import {
 import type { CategoryRowHandlers } from "@/lib/types/helper.type";
 import type { CatalogueCategory } from "@/lib/types/helper.type";
 import { createParentLabelResolver } from "@/lib/utils/helper-functions";
+import { TableSkeleton } from "../../layouts/table-skeleton";
 
 type CategoryListProps = CategoryRowHandlers & {
   categories: CatalogueCategory[];
@@ -37,7 +38,7 @@ export function CategoryList({
   );
 
   if (loading) {
-    return <LoadingState label="Loading categories..." />;
+    return <TableSkeleton />;
   }
 
   if (error) {

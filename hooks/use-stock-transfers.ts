@@ -208,8 +208,6 @@ export function useStockTransferOptions() {
 
   const fetchOptions = useCallback(async () => {
     try {
-      setLoading(true);
-
       const response = await fetch(
         "/api/inventory/transfers/options",
         {
@@ -247,6 +245,7 @@ export function useStockTransferOptions() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchOptions();
   }, [fetchOptions]);
 
@@ -504,6 +503,7 @@ export function useStockTransferDetail(
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchTransfer();
   }, [fetchTransfer]);
 

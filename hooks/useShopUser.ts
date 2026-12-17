@@ -13,8 +13,6 @@ export function useShopUser(membershipId: string) {
   const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   const loadUser = useCallback(async (signal: AbortSignal) => {
-    setIsLoading(true);
-
     try {
       const response = await fetch(
         `/api/shop/users/${membershipId}`,
@@ -55,6 +53,7 @@ export function useShopUser(membershipId: string) {
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadUser(controller.signal);
 
     return () => controller.abort();

@@ -17,36 +17,41 @@ import { ACCESS_RESTRICTED_CODES, LOGIN_REQUIRED_CODES } from "@/lib/constants/h
 async function CurrentUserContent({ children }: { children: ReactNode }) {
   await connection();
 
+  let currentUser: Awaited<ReturnType<typeof getCurrentUser>> | null = null;
+  let role: ReturnType<typeof toAccessRole> | null = null;
+  let permissions: string[] = [];
+  let fetchError: unknown;
+
   try {
-    const currentUser = await getCurrentUser();
-
-    // NOTE: adjust these two fields to match your current user shape.
-    const role = toAccessRole(currentUser.role);
-    const permissions: string[] = currentUser.permissions ?? [];
-
-    return (
-      <UserProvider initialUser={currentUser}>
-        <AccessProvider role={role} permissions={permissions}>
-          <PosLayout>{children}</PosLayout>
-        </AccessProvider>
-      </UserProvider>
-    );
+    const user = await getCurrentUser();
+    currentUser = user;
+    role = toAccessRole(user.role);
+    permissions = user.permissions ?? [];
   } catch (error) {
-    if (error instanceof ShopContextError) {
-      // redirect() throws by design. It is safe here because we are in the
-      // catch block, not inside the try block above.
-      if (LOGIN_REQUIRED_CODES.includes(error.code)) {
-        return <LoginRequiredScreen code={error.code} />;
+    fetchError = error;
+  }
+
+  if (fetchError) {
+    if (fetchError instanceof ShopContextError) {
+      if (LOGIN_REQUIRED_CODES.includes(fetchError.code)) {
+        return <LoginRequiredScreen code={fetchError.code} />;
       }
 
-      if (ACCESS_RESTRICTED_CODES.includes(error.code)) {
-        return <ShopAccessScreen code={error.code} />;
+      if (ACCESS_RESTRICTED_CODES.includes(fetchError.code)) {
+        return <ShopAccessScreen code={fetchError.code} />;
       }
     }
 
-    // Unexpected errors should reach the Next.js error boundary.
-    throw error;
+    throw fetchError;
   }
+
+  return (
+    <UserProvider initialUser={currentUser!}>
+      <AccessProvider role={role!} permissions={permissions}>
+        <PosLayout>{children}</PosLayout>
+      </AccessProvider>
+    </UserProvider>
+  );
 }
 
 export default async function CurrentUserLoader({

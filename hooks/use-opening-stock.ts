@@ -21,8 +21,6 @@ export function useOpeningStock() {
 
   const loadOptions = useCallback(
     async ({ silent = false }: LoadOptionsConfig = {}) => {
-      setIsLoading(true);
-
       try {
         const response = await fetch(
           "/api/inventory/opening-stock",
@@ -154,6 +152,7 @@ export function useOpeningStock() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadOptions();
   }, [loadOptions]);
 

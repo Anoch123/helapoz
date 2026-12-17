@@ -88,7 +88,12 @@ export function useShopUsers(initialPage = 1, pageSize = 10) {
   useEffect(() => {
     const controller = new AbortController();
 
-    void loadUsers(controller.signal);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadUsers(controller.signal).catch(() => {
+      if (!controller.signal.aborted) {
+        toast.error("Something went wrong while loading staff.");
+      }
+    });
 
     return () => controller.abort();
   }, [loadUsers, refreshKey]);

@@ -12,6 +12,8 @@ import type {
   ApiResponse,
   CategoryResponseData,
 } from "@/lib/types/helper.type";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
+import { toast } from "sonner";
 
 export function useCatalogueCategories(
   options: UseCatalogueCategoriesOptions = {}
@@ -27,9 +29,6 @@ export function useCatalogueCategories(
   }, []);
 
   const fetchCategories = useCallback(async (signal: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-
     try {
       const params = new URLSearchParams();
 
@@ -73,11 +72,13 @@ export function useCatalogueCategories(
     } catch (err) {
       if (signal.aborted) return;
 
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Unable to load categories."
-      );
+          : "Unable to load categories.";
+
+      setError(message);
+      toast.error(message);
     } finally {
       if (!signal.aborted) {
         setLoading(false);
@@ -88,6 +89,7 @@ export function useCatalogueCategories(
   useEffect(() => {
     const controller = new AbortController();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchCategories(controller.signal);
 
     return () => controller.abort();
@@ -112,6 +114,8 @@ export function useCatalogueCategories(
       }
 
       refresh();
+
+      toast.success("Category created successfully.");
 
       return result.data.category;
     },
@@ -146,6 +150,8 @@ export function useCatalogueCategories(
 
       refresh();
 
+      toast.success("Category updated successfully.");
+
       return result.data.category;
     },
     [refresh]
@@ -177,6 +183,8 @@ export function useCatalogueCategories(
       }
 
       refresh();
+
+      toast.success("Category status updated successfully.");
 
       return result.data.category;
     },

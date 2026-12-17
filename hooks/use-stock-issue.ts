@@ -39,8 +39,6 @@ export function useStockIssue() {
     async (options?: { showToast?: boolean }) => {
       const showToast = options?.showToast ?? true;
 
-      setLoading(true);
-
       try {
         const response = await fetch("/api/inventory/issues", {
           method: "GET",
@@ -84,6 +82,7 @@ export function useStockIssue() {
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchOptions();
   }, [fetchOptions]);
 

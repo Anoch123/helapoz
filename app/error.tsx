@@ -1,19 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
 import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
 
 export default function ErrorBoundary({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [retrying, startTransition] = useTransition();
+  return (
+    <ErrorFallback error={error} reset={reset} />
+  );
+}
 
+function ErrorFallback({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   return (
     <div
       role="alert"
@@ -34,7 +43,7 @@ export default function ErrorBoundary({
         <span className="absolute inset-5 rounded-full border border-destructive/20" />
         <span className="absolute inset-10 rounded-full bg-destructive/10" />
         <svg
-          viewBox="0 0 24 24"
+          viewBox="M10.3 4 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z"
           fill="none"
           stroke="currentColor"
           strokeWidth={1.8}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CalendarClock,
@@ -78,9 +78,9 @@ export function SystemInvoiceDetailsManagement({
 
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
+  if (!mounted) {
     setMounted(true);
-  }, []);
+  }
 
   if (loading) {
     return <PageSkeleton />;

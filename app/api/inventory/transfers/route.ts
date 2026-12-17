@@ -8,11 +8,15 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import {
   errorResponse,
   handleRouteError,
   NO_STORE_HEADERS,
 } from "@/lib/utils/api-error-handler";
+
+import { isValidUuid } from "@/lib/utils/helper-functions";
 
 const TRANSFER_STATUSES = [
   "DRAFT",
@@ -20,12 +24,6 @@ const TRANSFER_STATUSES = [
   "COMPLETED",
   "CANCELLED",
 ] as const;
-
-function isValidUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -126,6 +124,8 @@ export async function POST(request: NextRequest) {
     const csrfError = await validateCsrfRequest(request);
 
     if (csrfError) return csrfError;
+
+    await requireShopPermission("inventory.transfers.manage");
 
     let body: {
       sourceLocationId?: string;

@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
+import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+
 import { reactivateInventoryLocation } from "@/lib/services/inventory-location.service";
 
 import {
@@ -33,6 +35,8 @@ export async function POST(
 
       return csrfError;
     }
+
+    await requireShopPermission("inventory.locations.manage");
 
     const { locationId } = await params;
 
