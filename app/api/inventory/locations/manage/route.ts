@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   getInventoryLocationManagementData,
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       return csrfError;
     }
 
-    await requireShopPermission("inventory.locations.manage");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_CREATE);
 
     let body: unknown;
 

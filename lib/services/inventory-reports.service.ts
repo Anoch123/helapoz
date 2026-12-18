@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateDate,
   validateUuid,
@@ -419,7 +420,7 @@ async function enrichInventoryRows<
 
 export async function getInventoryReportOptions() {
   const context = await requireShopPermission(
-    "inventory.reports.view",
+    HELAPOZ_PERMISSIONS.INVENTORY_REPORTS_VIEW,
   );
 
   const admin = createAdminClient();
@@ -447,7 +448,7 @@ export async function getStockBalanceReport(
   filters: ReportFilters = {},
 ) {
   const context = await requireShopPermission(
-    "inventory.reports.view",
+    HELAPOZ_PERMISSIONS.INVENTORY_REPORTS_VIEW,
   );
 
   const admin = createAdminClient();
@@ -544,7 +545,7 @@ export async function getStockMovementReport(
   filters: MovementFilters = {},
 ) {
   const context = await requireShopPermission(
-    "inventory.reports.view",
+    HELAPOZ_PERMISSIONS.INVENTORY_REPORTS_VIEW,
   );
 
   const admin = createAdminClient();

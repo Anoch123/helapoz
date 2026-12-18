@@ -7,13 +7,14 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { parsePositiveInteger } from "@/lib/utils/helper-functions";
 import { createCatalogueCategorySchema } from "@/lib/validations/catalogue-category.schema";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("products.categories.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_VIEW);
     const context = await requireShopContext();
 
     const searchParams = request.nextUrl.searchParams;
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
       return csrfError;
     }
 
-    await requireShopPermission("products.categories.add");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_ADD);
     const context = await requireShopContext();
 
     let body: unknown;

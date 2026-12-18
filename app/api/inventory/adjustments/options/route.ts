@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getStockAdjustmentOptions } from "@/lib/services/inventory-adjustment.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   handleRouteError,
@@ -12,7 +13,7 @@ import {
 
 export async function GET() {
   try {
-    await requireShopPermission("inventory.adjustments.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW);
 
     const data = await getStockAdjustmentOptions();
 

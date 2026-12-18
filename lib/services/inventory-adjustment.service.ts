@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateQuantitySigned,
   validateNotes,
@@ -132,7 +133,7 @@ async function getActiveInventoryLocation(
  * Adjustment quantities are entered in each variant's base unit.
  */
 export async function getStockAdjustmentOptions() {
-  const context = await requireShopPermission("inventory.adjustments.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
   const admin = createAdminClient();
 
@@ -219,7 +220,7 @@ export async function getStockAdjustmentOptions() {
  * Create a draft adjustment for the active inventory location.
  */
 export async function createStockAdjustment(input: CreateAdjustmentInput) {
-  const context = await requireShopPermission("inventory.adjustments.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
   const admin = createAdminClient();
 
@@ -261,7 +262,7 @@ export async function getStockAdjustments(filters: AdjustmentListFilters = {}) {
     throw new StockAdjustmentError("Search cannot exceed 100 characters.");
   }
 
-  const context = await requireShopPermission("inventory.adjustments.view");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW);
 
   const admin = createAdminClient();
 
@@ -325,7 +326,7 @@ export async function getStockAdjustments(filters: AdjustmentListFilters = {}) {
  * Get one adjustment and its items.
  */
 export async function getStockAdjustment(adjustmentId: string) {
-  const context = await requireShopPermission("inventory.adjustments.view");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW);
 
   if (!isValidUuid(adjustmentId)) {
     throw new StockAdjustmentError("Invalid adjustment ID.");
@@ -422,7 +423,7 @@ export async function addStockAdjustmentItem(
   adjustmentId: string,
   input: AdjustmentItemInput,
 ) {
-  const context = await requireShopPermission("inventory.adjustments.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
   if (!isValidUuid(adjustmentId) || !isValidUuid(input.variantId)) {
     throw new StockAdjustmentError("Invalid adjustment or variant ID.");
@@ -457,7 +458,7 @@ export async function updateStockAdjustmentItem(
     notes?: string | null;
   },
 ) {
-  const context = await requireShopPermission("inventory.adjustments.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
   if (!isValidUuid(adjustmentId) || !isValidUuid(itemId)) {
     throw new StockAdjustmentError("Invalid adjustment or item ID.");
@@ -488,7 +489,7 @@ export async function removeStockAdjustmentItem(
   adjustmentId: string,
   itemId: string,
 ) {
-  const context = await requireShopPermission("inventory.adjustments.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
   if (!isValidUuid(adjustmentId) || !isValidUuid(itemId)) {
     throw new StockAdjustmentError("Invalid adjustment or item ID.");
@@ -511,7 +512,7 @@ export async function removeStockAdjustmentItem(
  * Post an adjustment and apply its stock movements.
  */
 export async function postStockAdjustment(adjustmentId: string) {
-  const context = await requireShopPermission("inventory.adjustments.post");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_POST);
 
   if (!isValidUuid(adjustmentId)) {
     throw new StockAdjustmentError("Invalid adjustment ID.");
@@ -534,7 +535,7 @@ export async function postStockAdjustment(adjustmentId: string) {
  * Cancel a draft adjustment.
  */
 export async function cancelStockAdjustment(adjustmentId: string) {
-  const context = await requireShopPermission("inventory.adjustments.cancel");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_CANCEL);
 
   if (!isValidUuid(adjustmentId)) {
     throw new StockAdjustmentError("Invalid adjustment ID.");

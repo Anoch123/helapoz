@@ -9,6 +9,7 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   errorResponse,
@@ -32,7 +33,7 @@ export async function PATCH(
 
     if (csrfError) return csrfError;
 
-    await requireShopPermission("inventory.transfers.manage");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE);
 
     const { id, itemId } = await params;
 
@@ -91,7 +92,7 @@ export async function DELETE(
 
     if (csrfError) return csrfError;
 
-    await requireShopPermission("inventory.transfers.manage");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE);
 
     const { id, itemId } = await params;
 

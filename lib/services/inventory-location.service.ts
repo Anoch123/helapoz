@@ -6,6 +6,7 @@ import { requireShopContext } from "./require-shop-context.service";
 
 import type { InventoryLocation } from "@/lib/types/helper.type";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export class InventoryLocationError extends Error {
   constructor(
@@ -155,8 +156,6 @@ export async function setActiveInventoryLocation(
 
 
 
-const LOCATION_MANAGE_PERMISSION = "inventory.locations.manage";
-
 type InventoryLocationInput = {
   locationCode: string;
   name: string;
@@ -183,7 +182,7 @@ function validateLocationId(locationId: string): void {
 // Retrieve all inventory locations and their purchase information.
 export async function getInventoryLocationManagementData() {
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_VIEW);
 
   const admin = createAdminClient();
 
@@ -304,7 +303,7 @@ export async function requestAdditionalInventoryLocation(
   input: InventoryLocationInput,
 ) {
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_CREATE);
 
   const locationCode = input.locationCode?.trim().toUpperCase();
   const name = input.name?.trim();
@@ -383,7 +382,7 @@ export async function archiveInventoryLocation(
   validateLocationId(locationId);
 
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_STATUS);
 
   const admin = createAdminClient();
 
@@ -407,7 +406,7 @@ export async function reactivateInventoryLocation(
   validateLocationId(locationId);
 
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_STATUS);
 
   const admin = createAdminClient();
 
@@ -431,7 +430,7 @@ export async function setDefaultInventoryLocation(
   validateLocationId(locationId);
 
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_MAKE_DEFAULT_SHOP);
 
   const admin = createAdminClient();
 
@@ -460,7 +459,7 @@ export async function updateInventoryLocation(
   validateLocationId(locationId);
 
   const context = await requireShopContext();
-  await requireShopPermission(LOCATION_MANAGE_PERMISSION);
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_UPDATE);
 
   const name = input.name.trim();
 

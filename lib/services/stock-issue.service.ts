@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateQuantity,
   validateConversionFactor,
@@ -131,7 +132,7 @@ async function getActiveInventoryLocation(
 }
 
 export async function createStockIssue(input: StockIssueInput) {
-  const context = await requireShopPermission("inventory.issue");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_MANAGE);
   const admin = createAdminClient();
 
   if (!isValidUuid(input.variantId) || !isValidUuid(input.unitId)) {
@@ -325,7 +326,7 @@ export async function createStockIssue(input: StockIssueInput) {
 }
 
 export async function getStockIssueOptions() {
-  const context = await requireShopPermission("inventory.issue");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_MANAGE);
   const admin = createAdminClient();
 
   const location = await getActiveInventoryLocation(

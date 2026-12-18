@@ -8,6 +8,7 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   handleRouteError,
@@ -31,7 +32,7 @@ export async function POST(
 
     const { adjustmentId } = await params;
 
-    await requireShopPermission("inventory.adjustments.cancel");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_CANCEL);
 
     const result = await cancelStockAdjustment(adjustmentId);
 

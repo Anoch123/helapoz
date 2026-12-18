@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateQuantity,
   validateNotes,
@@ -129,7 +130,7 @@ async function getActiveLocation(
  */
 export async function getStockTransferOptions() {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_CREATE,
   );
 
   const admin = createAdminClient();
@@ -228,7 +229,7 @@ export async function createStockTransfer(
   input: CreateTransferInput,
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_CREATE,
   );
 
   const sourceLocationId =
@@ -296,7 +297,7 @@ export async function getStockTransfers(
   filters: TransferListFilters = {},
 ) {
   const context = await requireShopPermission(
-    "inventory.view",
+    HELAPOZ_PERMISSIONS.INVENTORY_VIEW,
   );
 
   const admin = createAdminClient();
@@ -460,7 +461,7 @@ export async function getStockTransfers(
  */
 export async function getStockTransfer(transferId: string) {
   const context = await requireShopPermission(
-    "inventory.view",
+    HELAPOZ_PERMISSIONS.INVENTORY_VIEW,
   );
 
   if (!isValidUuid(transferId)) {
@@ -626,7 +627,7 @@ export async function addStockTransferItem(
   input: TransferItemInput,
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ADD_PRODUCT,
   );
 
   if (
@@ -665,7 +666,7 @@ export async function updateStockTransferItem(
   input: { quantity: string | number },
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE,
   );
 
   if (
@@ -703,7 +704,7 @@ export async function removeStockTransferItem(
   itemId: string,
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE,
   );
 
   if (
@@ -737,7 +738,7 @@ export async function removeStockTransferItem(
  */
 export async function shipStockTransfer(transferId: string) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_SHIP,
   );
 
   if (!isValidUuid(transferId)) {
@@ -768,7 +769,7 @@ export async function completeStockTransfer(
   transferId: string,
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_RECEIVE,
   );
 
   if (!isValidUuid(transferId)) {
@@ -843,7 +844,7 @@ export async function cancelStockTransfer(
   transferId: string,
 ) {
   const context = await requireShopPermission(
-    "inventory.transfers.manage",
+    HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_CANCEL,
   );
 
   if (!isValidUuid(transferId)) {

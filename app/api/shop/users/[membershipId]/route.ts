@@ -12,6 +12,7 @@ import {
 import { isValidUuid } from "@/lib/utils/helper-functions";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type RouteContext = {
   params: Promise<{
@@ -29,7 +30,7 @@ export async function GET(
   { params }: RouteContext,
 ) {
   try {
-    await requireShopPermission("staff.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.STAFF_VIEW);
     const context = await requireShopContext();
 
     const { membershipId } = await params;

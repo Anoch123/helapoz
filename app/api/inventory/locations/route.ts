@@ -9,6 +9,7 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   errorResponse,
@@ -54,7 +55,7 @@ export async function PATCH(request: NextRequest) {
       return csrfError;
     }
 
-    await requireShopPermission("inventory.locations.manage");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_UPDATE);
 
     let body: unknown;
 

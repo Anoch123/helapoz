@@ -8,6 +8,7 @@ import {
 import {
   requireShopPermission,
 } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   handleRouteError,
@@ -25,7 +26,7 @@ export async function GET(
   { params }: RouteContext,
 ) {
   try {
-    await requireShopPermission("inventory.adjustments.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW);
 
     const { adjustmentId } = await params;
 

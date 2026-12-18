@@ -6,6 +6,7 @@ import {
   updateCatalogueCategory,
 } from "@/lib/services/catalogue-category.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { handleRouteError } from "@/lib/utils/api-error-handler";
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
@@ -19,7 +20,7 @@ export async function GET(
   { params }: RouteContext
 ) {
   try {
-    await requireShopPermission("products.categories.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_VIEW);
     const context = await requireShopContext();
 
     const { id } = await params;
@@ -44,7 +45,7 @@ export async function PATCH(
     const csrfError = validateCsrfRequest(request);
     if (csrfError) return csrfError;
 
-    await requireShopPermission("products.categories.update");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_UPDATE);
     const context = await requireShopContext();
 
     const { id } = await params;

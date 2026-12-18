@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateQuantity,
   multiplyDecimals,
@@ -122,7 +123,7 @@ async function getActiveInventoryLocation(
 }
 
 export async function createOpeningStock(input: CreateOpeningStockInput) {
-  const context = await requireShopPermission("inventory.opening.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_OPENING_MANAGE);
 
   const { variantId, unitId, idempotencyKey, notes } = input;
 
@@ -302,7 +303,7 @@ export async function createOpeningStock(input: CreateOpeningStockInput) {
 }
 
 export async function getOpeningStockOptions() {
-  const context = await requireShopPermission("inventory.opening.manage");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_OPENING_MANAGE);
 
   const admin = createAdminClient();
 

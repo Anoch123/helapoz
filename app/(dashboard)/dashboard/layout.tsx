@@ -8,6 +8,7 @@ import {
   requireShopPermission,
   ShopPermissionError,
 } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { ShopContextError } from "@/lib/services/require-shop-context.service";
 import { connection } from "next/server";
 
@@ -22,7 +23,7 @@ export default async function DashboardLayout({
 }: StaffLayoutProps) {
   try {
     await connection();
-    await requireShopPermission("dashboard.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.DASHBOARD_VIEW);
   } catch (error) {
     if (error instanceof ShopPermissionError) {
       return (

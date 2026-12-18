@@ -5,6 +5,7 @@ import { createCatalogueBrand,
   listCatalogueBrands,
 } from "@/lib/services/catalogue-brand.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { parsePositiveInteger } from "@/lib/utils/helper-functions";
@@ -12,7 +13,7 @@ import { createCatalogueBrandSchema } from "@/lib/validations/catalogue-brand.sc
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("products.brands.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW);
 
     const searchParams = request.nextUrl.searchParams;
 
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
       return csrfError;
     }
 
-    await requireShopPermission("products.brands.add");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_ADD);
 
     let body: unknown;
 

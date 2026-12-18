@@ -7,6 +7,7 @@ import {
 } from "@/lib/services/catalogue-products.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import {
@@ -19,7 +20,7 @@ import { parsePositiveInteger } from "@/lib/utils/helper-functions";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("products.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_VIEW);
 
     const searchParams = request.nextUrl.searchParams;
 
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
       return csrfError;
     }
 
-    await requireShopPermission("products.create");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CREATE);
 
     let body: unknown;
 

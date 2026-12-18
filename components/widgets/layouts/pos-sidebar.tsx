@@ -25,7 +25,7 @@ const navigationPermissions: Record<string, string> = {
   "/catalogue/manage-categories": HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_VIEW,
   "/catalogue/manage-brands": HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW,
 
-  "/manage-inventory/inventory-locations": HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW,
+  "/manage-inventory/inventory-locations": HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_VIEW,
   "/manage-inventory/inventory-opening-stock": HELAPOZ_PERMISSIONS.INVENTORY_OPENING_VIEW,
   "/manage-inventory/inventory-receipts": HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_VIEW,
   "/manage-inventory/inventory-issues": HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_VIEW,

@@ -15,6 +15,7 @@ import { createShopUserSchema } from "@/lib/validations/shop-user.validation";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { parsePositiveInteger } from "@/lib/utils/helper-functions";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 /**
  * GET /api/shop/users
@@ -24,7 +25,7 @@ import { requireShopPermission } from "@/lib/services/require-shop-permission.se
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("staff.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.STAFF_VIEW);
     const context = await requireShopContext();
 
     const searchParams = request.nextUrl.searchParams;
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
     // Validate CSRF before processing the request.
     const csrfError = validateCsrfRequest(request);
 
-    await requireShopPermission("staff.create");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.STAFF_CREATE);
 
     if (csrfError) {
       csrfError.headers.set(

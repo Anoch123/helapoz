@@ -3,6 +3,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import {
   validateQuantity,
   validateNotes,
@@ -157,7 +158,7 @@ async function getActiveInventoryLocation(
 export async function createStockReceipt(
   input: CreateStockReceiptInput,
 ) {
-  const context = await requireShopPermission("inventory.receive");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_ADD);
 
   const {
     variantId,
@@ -362,7 +363,7 @@ export async function createStockReceipt(
 }
 
 export async function getStockReceiptOptions() {
-  const context = await requireShopPermission("inventory.receive");
+  const context = await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_ADD);
 
   const admin = createAdminClient();
 

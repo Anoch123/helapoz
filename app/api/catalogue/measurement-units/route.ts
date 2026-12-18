@@ -7,10 +7,11 @@ import {
 } from "@/lib/services/measurement-units.service";
 import { handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export async function GET() {
   try {
-    await requireShopPermission("products.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_VIEW);
 
     const units = await listMeasurementUnits();
 

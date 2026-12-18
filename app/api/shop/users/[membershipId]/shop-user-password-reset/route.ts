@@ -11,6 +11,7 @@ import {
 
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { checkPasswordResetRateLimit } from "@/lib/services/login-rate-limit.service";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { isValidUuid } from "@/lib/utils/helper-functions";
@@ -43,7 +44,7 @@ function getClientIp(request: NextRequest): string | null {
 
 // POST: Set a new password for a Shop User in the caller's shop.
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  await requireShopPermission("staff.password.reset");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.STAFF_PASSWORD_RESET);
   const csrfError = validateCsrfRequest(request);
 
   if (csrfError) {

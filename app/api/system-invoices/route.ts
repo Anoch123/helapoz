@@ -7,6 +7,7 @@ import {
 
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   errorResponse,
@@ -32,7 +33,7 @@ function isValidDate(value: string): boolean {
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("system.invoices.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.SYSTEM_INVOICES_VIEW);
 
     const context = await requireShopContext();
     const searchParams = request.nextUrl.searchParams;

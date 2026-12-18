@@ -9,6 +9,7 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import {
   errorResponse,
@@ -18,7 +19,7 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
-    await requireShopPermission("inventory.adjustments.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW);
 
     const searchParams = new URL(request.url).searchParams;
 
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
 
     if (csrfError) return csrfError;
 
-    await requireShopPermission("inventory.adjustments.manage");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE);
 
     let body: unknown;
 

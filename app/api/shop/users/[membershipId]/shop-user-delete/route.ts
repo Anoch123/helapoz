@@ -12,6 +12,7 @@ import {
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { isValidUuid } from "@/lib/utils/helper-functions";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { errorResponse, handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 
 type RouteContext = {
@@ -31,7 +32,7 @@ export async function DELETE(
   { params }: RouteContext,
 ) {
   try {
-    await requireShopPermission("staff.remove");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.STAFF_REMOVE);
     const csrfError = validateCsrfRequest(request);
 
     if (csrfError) {

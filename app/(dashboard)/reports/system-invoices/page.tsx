@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
 import {
@@ -22,7 +22,7 @@ export const metadata = {
 async function SystemInvoicesContent() {
   await connection();
 
-  await requireShopPermission("system.invoices.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.SYSTEM_INVOICES_VIEW);
 
   return <SystemInvoicesManagement />;
 }

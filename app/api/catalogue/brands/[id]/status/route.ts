@@ -7,6 +7,7 @@ import {
 import {
   requireShopPermission,
 } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { requireShopContext } from "@/lib/services/require-shop-context.service";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 import { handleRouteError } from "@/lib/utils/api-error-handler";
@@ -23,7 +24,7 @@ export async function PATCH(
     const csrfError = validateCsrfRequest(request);
     if (csrfError) return csrfError;
 
-    await requireShopPermission("products.brands.update.status");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_UPDATE_STATUS);
     const context = await requireShopContext();
 
     const { id } = await params;

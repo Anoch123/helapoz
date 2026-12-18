@@ -7,6 +7,7 @@ import {
 } from "@/lib/services/catalogue-products.service";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { validateCsrfRequest } from "@/lib/services/csrf.service";
 
 import {
@@ -24,7 +25,7 @@ export async function GET(
   { params }: RouteContext,
 ) {
   try {
-    await requireShopPermission("products.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_VIEW);
 
     const { id } = await params;
 
@@ -61,7 +62,7 @@ export async function PATCH(
       return csrfError;
     }
 
-    await requireShopPermission("products.update");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_UPDATE);
 
     const { id } = await params;
 

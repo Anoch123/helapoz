@@ -11,7 +11,7 @@ import {
 import BrandManagement from "@/components/widgets/catalogue/brands/brand-management";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export const instant = false;
 
@@ -23,7 +23,7 @@ export const metadata = {
 async function ManageBrandContent() {
   await connection();
 
-  await requireShopPermission("products.brands.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW);
 
   return <BrandManagement />;
 }
