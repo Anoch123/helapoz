@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Tone } from "@/lib/types/helper.type";
 import { STATUS_TONES, TONE_DOTS, TONE_STYLES, WIDTHS } from "@/lib/constants/helper-constants";
+import { PageSkeleton } from "./page-skeleton";
 
 /* -------------------------------------------------------------------------- */
 /*  PageContainer: outer shell every signed-in page sits in                    */
@@ -464,7 +465,7 @@ export function DataState({
   };
   children: ReactNode;
 }) {
-  if (isLoading) return <LoadingState label={loadingLabel} />;
+  if (isLoading) return <PageSkeleton />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
   if (isEmpty) return <EmptyState {...empty} />;
   return <>{children}</>;

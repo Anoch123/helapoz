@@ -1,14 +1,48 @@
 
 "use client";
 
-import { ApiResponse, CreateStockReceiptInput, FetchOptionsConfig, StockReceiptLocation, StockReceiptOptions, StockReceiptVariant } from "@/lib/types/helper.type";
+import {
+  ApiResponse,
+  CreateStockReceiptInput,
+  FetchOptionsConfig,
+  StockReceiptLocation,
+  StockReceiptOptions,
+  StockReceiptVariant,
+} from "@/lib/types/helper.type";
+
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
+
 import { toast } from "sonner";
+import { createStockReceiptSchema } from "@/lib/validations/stock-receipt.schema";
+
+export type StockReceiptFieldErrors = Partial<
+  Record<
+    | "variantId"
+    | "unitId"
+    | "quantity"
+    | "referenceType"
+    | "referenceId"
+    | "notes",
+    string
+  >
+>;
+
+export type CreateStockReceiptResult =
+  | {
+      success: true;
+      data: unknown;
+      refreshSuccess: boolean;
+    }
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: StockReceiptFieldErrors;
+    };
 
 export function useStockReceipt() {
   const [location, setLocation] =
@@ -91,11 +125,73 @@ export function useStockReceipt() {
   }, [fetchOptions]);
 
   const createReceipt = useCallback(
-    async (input: CreateStockReceiptInput) => {
+    async (
+      input: CreateStockReceiptInput,
+    ): Promise<CreateStockReceiptResult> => {
       if (submittingRef.current) {
         return {
-          success: false as const,
+          success: false,
           error: "A stock receipt is already being processed.",
+        };
+      }
+
+      // Validate form values.
+      const validation = createStockReceiptSchema.safeParse(input);
+
+      if (!validation.success) {
+        const fieldErrors: StockReceiptFieldErrors = {};
+
+        for (const issue of validation.error.issues) {
+          const field = issue.path[0];
+
+          if (
+            field === "variantId" ||
+            field === "unitId" ||
+            field === "quantity" ||
+            field === "referenceType" ||
+            field === "referenceId" ||
+            field === "notes"
+          ) {
+            fieldErrors[field] ??= issue.message;
+          }
+        }
+
+        return {
+          success: false,
+          error: "Please correct the highlighted fields.",
+          fieldErrors,
+        };
+      }
+
+      const parsed = validation.data;
+
+      // Validate product availability.
+      const selectedVariant = variants.find(
+        (variant) => variant.id === parsed.variantId,
+      );
+
+      if (!selectedVariant) {
+        return {
+          success: false,
+          error: "The selected product is unavailable.",
+          fieldErrors: {
+            variantId: "Please select an available product.",
+          },
+        };
+      }
+
+      // Validate that the selected unit belongs to this variant.
+      const selectedUnit = selectedVariant.units.find(
+        (unit) => unit.id === parsed.unitId,
+      );
+
+      if (!selectedUnit) {
+        return {
+          success: false,
+          error: "The selected unit is unavailable.",
+          fieldErrors: {
+            unitId: "Please select a valid unit for this product.",
+          },
         };
       }
 
@@ -103,13 +199,22 @@ export function useStockReceipt() {
       setSubmitting(true);
 
       try {
+        const payload: CreateStockReceiptInput = {
+          variantId: parsed.variantId,
+          unitId: parsed.unitId,
+          quantity: parsed.quantity,
+          referenceType: parsed.referenceType || null,
+          referenceId: parsed.referenceId || null,
+          notes: parsed.notes || null,
+        };
+
         const response = await fetch("/api/inventory/receipts", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            ...input,
+            ...payload,
             idempotencyKey: crypto.randomUUID(),
           }),
         });
@@ -129,7 +234,6 @@ export function useStockReceipt() {
           result.message || "Stock received successfully.",
         );
 
-        // Refresh options without displaying a second notification.
         const refreshResult = await fetchOptions({
           silent: true,
         });
@@ -141,7 +245,7 @@ export function useStockReceipt() {
         }
 
         return {
-          success: true as const,
+          success: true,
           data: result.data,
           refreshSuccess: refreshResult.success,
         };
@@ -154,7 +258,7 @@ export function useStockReceipt() {
         toast.error(message);
 
         return {
-          success: false as const,
+          success: false,
           error: message,
         };
       } finally {
@@ -162,7 +266,7 @@ export function useStockReceipt() {
         setSubmitting(false);
       }
     },
-    [fetchOptions],
+    [fetchOptions, variants],
   );
 
   return {

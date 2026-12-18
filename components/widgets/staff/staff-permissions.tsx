@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { useShopUserPermissions } from "@/hooks/useShopUserPermissions";
 import { Can } from "../auth/access-control";
 import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
+import { PageSkeleton } from "../layouts/page-skeleton";
 
 type StaffPermissionsProps = {
   membershipId: string;
@@ -185,11 +186,7 @@ export default function StaffPermissions({
   /* ---- states ---- */
   if (isLoading) {
     return (
-      <PageContainer>
-        <Panel>
-          <LoadingState label="Loading permissions..." />
-        </Panel>
-      </PageContainer>
+      <PageSkeleton />
     );
   }
 

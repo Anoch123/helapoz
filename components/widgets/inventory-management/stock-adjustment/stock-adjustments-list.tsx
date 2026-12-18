@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import {
   inputClass,
   PAGE_SIZE,
+  pagerClass,
   STATUS_FILTERS,
 } from "@/lib/constants/helper-constants";
 
@@ -57,9 +58,6 @@ function groupByMonth(items: Adjustment[]) {
 
   return groups;
 }
-
-const pagerClass =
-  "inline-flex size-9 items-center justify-center rounded-full border bg-card transition hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
 
 export default function StockAdjustmentsList({
   adjustments,
@@ -199,7 +197,7 @@ export default function StockAdjustmentsList({
                     return (
                       <li key={adjustment.id}>
                         <Link
-                          href={`/manage-inventory/adjustments/${adjustment.id}`}
+                          href={`/manage-inventory/inventory-adjustments/${adjustment.id}`}
                           className="group flex items-center gap-3 rounded-xl border bg-card p-3 transition hover:border-emerald-600/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:gap-4"
                         >
                           <time

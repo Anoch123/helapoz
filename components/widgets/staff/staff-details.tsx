@@ -35,6 +35,7 @@ import { Can } from "../auth/access-control";
 import { userRoleToLabel } from "@/lib/utils/helper-functions";
 import { Badge } from "@/components/ui/badge";
 import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
+import { PageSkeleton } from "../layouts/page-skeleton";
 
 type StaffDetailsProps = {
   membershipId: string;
@@ -75,11 +76,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
 
   if (isLoading) {
     return (
-      <PageContainer>
-        <Panel>
-          <LoadingState label="Loading staff details..." />
-        </Panel>
-      </PageContainer>
+      <PageSkeleton />
     );
   }
 

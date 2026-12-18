@@ -669,6 +669,9 @@ export const primaryButton =
 export const emeraldButton =
   "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-600";
 
+export const pagerClass =
+  "inline-flex size-9 items-center justify-center rounded-full border bg-card transition hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
+
 // VARIABLES
 export const BILLING_CYCLE_DAYS = 30; // used for the cycle progress bar
 export const WARN_DAYS = 10; // amber at or below this many days left
@@ -768,6 +771,7 @@ export const HELAPOZ_PERMISSIONS = {
     INVENTORY_TRANSFERS_CANCEL: "inventory.transfers.cancel",
     INVENTORY_TRANSFERS_RECEIVE: "inventory.transfers.receive",
     INVENTORY_TRANSFERS_ITEMS_UPDATE: "inventory.transfers.products.update",
+    INVENTORY_TRANSFERS_ITEMS_DELETE: "inventory.transfers.products.delete",
 
     // Inventory Reports - Completed
     INVENTORY_REPORTS_VIEW: "inventory.reports.view",

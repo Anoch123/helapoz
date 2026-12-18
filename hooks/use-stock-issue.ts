@@ -1,16 +1,81 @@
 
 "use client";
 
-import { ApiResponse, CreateStockIssueInput, StockIssueLocation, StockIssueOptions, StockIssueVariant } from "@/lib/types/helper.type";
+import {
+  ApiResponse,
+  CreateStockIssueInput,
+  StockIssueLocation,
+  StockIssueOptions,
+  StockIssueVariant,
+} from "@/lib/types/helper.type";
+
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
+
 import type { FormEvent } from "react";
+
 import { getErrorMessage } from "@/lib/utils/helper-functions";
+import { createStockIssueSchema } from "@/lib/validations/stock-issue.schema";
 import { toast } from "sonner";
+
+export type StockIssueFieldErrors = Partial<
+  Record<
+    | "variantId"
+    | "unitId"
+    | "quantity"
+    | "referenceType"
+    | "referenceId"
+    | "notes",
+    string
+  >
+>;
+
+export type StockIssueValidationResult =
+  | { success: true }
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: StockIssueFieldErrors;
+    };
+
+export type CreateStockIssueResult =
+  | {
+      success: true;
+      data: unknown;
+      refreshSuccess: boolean;
+    }
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: StockIssueFieldErrors;
+    };
+
+function getFieldErrors(
+  issues: { path: PropertyKey[]; message: string }[],
+): StockIssueFieldErrors {
+  const fieldErrors: StockIssueFieldErrors = {};
+
+  for (const issue of issues) {
+    const field = issue.path[0];
+
+    if (
+      field === "variantId" ||
+      field === "unitId" ||
+      field === "quantity" ||
+      field === "referenceType" ||
+      field === "referenceId" ||
+      field === "notes"
+    ) {
+      fieldErrors[field] ??= issue.message;
+    }
+  }
+
+  return fieldErrors;
+}
 
 export function useStockIssue() {
   const [location, setLocation] =
@@ -81,17 +146,84 @@ export function useStockIssue() {
   }, [fetchOptions]);
 
   /* ---------------------------------------------------------------------- */
+  /* Validate issue                                                         */
+  /* ---------------------------------------------------------------------- */
+
+  const validateIssue = useCallback(
+    (input: CreateStockIssueInput): StockIssueValidationResult => {
+      const validation = createStockIssueSchema.safeParse(input);
+
+      if (!validation.success) {
+        return {
+          success: false,
+          error: "Please correct the highlighted fields.",
+          fieldErrors: getFieldErrors(validation.error.issues),
+        };
+      }
+
+      const parsed = validation.data;
+
+      const selectedVariant = variants.find(
+        (variant) => variant.id === parsed.variantId,
+      );
+
+      if (!selectedVariant || !selectedVariant.canIssue) {
+        return {
+          success: false,
+          error: "The selected product is unavailable for issuing.",
+          fieldErrors: {
+            variantId: "Please select an available product.",
+          },
+        };
+      }
+
+      const selectedUnit = selectedVariant.units.find(
+        (unit) => unit.id === parsed.unitId,
+      );
+
+      if (!selectedUnit) {
+        return {
+          success: false,
+          error: "The selected issue unit is unavailable.",
+          fieldErrors: {
+            unitId: "Please select a valid unit for this product.",
+          },
+        };
+      }
+
+      return { success: true };
+    },
+    [variants],
+  );
+
+  /* ---------------------------------------------------------------------- */
   /* Create stock issue                                                     */
   /* ---------------------------------------------------------------------- */
 
   const createIssue = useCallback(
-    async (input: CreateStockIssueInput) => {
+    async (
+      input: CreateStockIssueInput,
+    ): Promise<CreateStockIssueResult> => {
       if (submittingRef.current) {
-        toast.error("A stock issue is already being processed.");
-
         return {
-          success: false as const,
+          success: false,
           error: "A stock issue is already being processed.",
+        };
+      }
+
+      const validation = validateIssue(input);
+
+      if (!validation.success) {
+        return validation;
+      }
+
+      const parsed = createStockIssueSchema.safeParse(input);
+
+      if (!parsed.success) {
+        return {
+          success: false,
+          error: "Please correct the highlighted fields.",
+          fieldErrors: getFieldErrors(parsed.error.issues),
         };
       }
 
@@ -105,7 +237,9 @@ export function useStockIssue() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            ...input,
+            ...parsed.data,
+            referenceId: parsed.data.referenceId || null,
+            notes: parsed.data.notes || null,
             idempotencyKey: crypto.randomUUID(),
           }),
         });
@@ -125,7 +259,6 @@ export function useStockIssue() {
           result.message || "Stock issued successfully.",
         );
 
-        // The issue has succeeded. Refreshing options is a separate operation.
         const refreshResult = await fetchOptions({
           showToast: false,
         });
@@ -137,7 +270,7 @@ export function useStockIssue() {
         }
 
         return {
-          success: true as const,
+          success: true,
           data: result.data,
           refreshSuccess: refreshResult.success,
         };
@@ -150,7 +283,7 @@ export function useStockIssue() {
         toast.error(message);
 
         return {
-          success: false as const,
+          success: false,
           error: message,
         };
       } finally {
@@ -158,43 +291,47 @@ export function useStockIssue() {
         setSubmitting(false);
       }
     },
-    [fetchOptions],
+    [fetchOptions, validateIssue],
   );
 
   /* ---------------------------------------------------------------------- */
   /* Form submission                                                        */
   /* ---------------------------------------------------------------------- */
 
-  // Step 1: validate the form and open the confirmation dialog.
   const handleSubmit = useCallback(
     (
       event: FormEvent<HTMLFormElement>,
-      canSubmit: boolean,
-    ) => {
+      input: CreateStockIssueInput,
+    ): StockIssueValidationResult => {
       event.preventDefault();
 
-      if (submittingRef.current) return;
+      if (submittingRef.current) {
+        return {
+          success: false,
+          error: "A stock issue is already being processed.",
+        };
+      }
 
-      if (!canSubmit) {
-        toast.error("Please complete the required stock issue details.");
-        return;
+      const validation = validateIssue(input);
+
+      if (!validation.success) {
+        return validation;
       }
 
       setConfirmOpen(true);
+
+      return { success: true };
     },
-    [],
+    [validateIssue],
   );
 
   /* ---------------------------------------------------------------------- */
   /* Confirm stock issue                                                    */
   /* ---------------------------------------------------------------------- */
 
-  // Step 2: submit the issue after the user confirms.
   const handleConfirm = useCallback(
     async (input: CreateStockIssueInput) => {
       if (submittingRef.current) {
-        toast.error("A stock issue is already being processed.");
-
         return {
           success: false as const,
           error: "A stock issue is already being processed.",
@@ -225,10 +362,6 @@ export function useStockIssue() {
     [],
   );
 
-  /* ---------------------------------------------------------------------- */
-  /* Return                                                                 */
-  /* ---------------------------------------------------------------------- */
-
   return {
     location,
     variants,
@@ -238,6 +371,7 @@ export function useStockIssue() {
     setConfirmOpen: handleConfirmOpenChange,
     fetchOptions,
     createIssue,
+    validateIssue,
     handleSubmit,
     handleConfirm,
   };

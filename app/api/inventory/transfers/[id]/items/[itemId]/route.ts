@@ -92,7 +92,7 @@ export async function DELETE(
 
     if (csrfError) return csrfError;
 
-    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE);
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_DELETE);
 
     const { id, itemId } = await params;
 

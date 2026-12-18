@@ -317,7 +317,7 @@ export function StockTransfersTable({
 
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link
-                          href={`/manage-inventory/transfers/${transfer.id}`}
+                          href={`/manage-inventory/inventory-transfers/${transfer.id}`}
                           className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-400"
                         >
                           View details

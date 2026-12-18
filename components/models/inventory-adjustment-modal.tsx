@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,13 +10,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 type Props = {
   open: boolean;
   submitting: boolean;
+  fieldErrors: {
+    reason?: string;
+    notes?: string;
+  };
   onOpenChange: (open: boolean) => void;
+  onClearFieldError: (field: "reason" | "notes") => void;
+  onClearErrors: () => void;
   onCreate: (input: {
     reason: string;
     notes: string | null;
@@ -42,9 +50,14 @@ function FieldHeader({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <label htmlFor={htmlFor} className="text-sm font-medium leading-none">
+      <label
+        htmlFor={htmlFor}
+        className="text-sm font-medium leading-none"
+      >
         {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {required && (
+          <span className="ml-0.5 text-destructive">*</span>
+        )}
       </label>
 
       {counter && (
@@ -59,7 +72,10 @@ function FieldHeader({
 export default function CreateStockAdjustmentDialog({
   open,
   submitting,
+  fieldErrors,
   onOpenChange,
+  onClearFieldError,
+  onClearErrors,
   onCreate,
 }: Props) {
   const [reason, setReason] = useState("");
@@ -68,41 +84,65 @@ export default function CreateStockAdjustmentDialog({
   function handleOpenChange(nextOpen: boolean) {
     if (submitting) return;
 
+    if (!nextOpen) {
+      onClearErrors();
+    }
+
     onOpenChange(nextOpen);
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
-    const trimmedReason = reason.trim();
-
-    if (!trimmedReason || submitting) return;
+    if (submitting) return;
 
     const success = await onCreate({
-      reason: trimmedReason,
-      notes: notes.trim() || null,
+      reason,
+      notes: notes || null,
     });
 
     if (success) {
       setReason("");
       setNotes("");
+      onClearErrors();
       onOpenChange(false);
     }
   }
 
+  function handleReasonChange(value: string) {
+    setReason(value);
+    onClearFieldError("reason");
+  }
+
+  function handleNotesChange(value: string) {
+    setNotes(value);
+    onClearFieldError("notes");
+  }
+
   return (
-    <Dialog key={open ? "open" : "closed"} open={open} onOpenChange={handleOpenChange}>
-      {/* Right-hand slide-over */}
+    <Dialog
+      key={open ? "open" : "closed"}
+      open={open}
+      onOpenChange={handleOpenChange}
+    >
       <DialogContent className="left-auto right-0 top-0 flex h-dvh w-full max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-r-0 p-0 sm:max-w-md sm:rounded-l-2xl">
         <DialogHeader className="border-b p-6 text-left">
-          <DialogTitle className="text-xl">New adjustment</DialogTitle>
+          <DialogTitle className="text-xl">
+            New adjustment
+          </DialogTitle>
 
           <DialogDescription>
             Saved as a draft. Your stock changes only when you post it.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
           <div className="flex-1 space-y-6 overflow-y-auto p-6">
             {/* Reason */}
             <div className="space-y-2">
@@ -120,7 +160,7 @@ export default function CreateStockAdjustmentDialog({
                     type="button"
                     aria-pressed={reason === option}
                     disabled={submitting}
-                    onClick={() => setReason(option)}
+                    onClick={() => handleReasonChange(option)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
                       reason === option
                         ? "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -135,13 +175,26 @@ export default function CreateStockAdjustmentDialog({
               <Input
                 id="adjustment-reason"
                 value={reason}
-                onChange={(event) => setReason(event.target.value)}
+                onChange={(event) =>
+                  handleReasonChange(event.target.value)
+                }
                 maxLength={200}
-                required
                 autoFocus
                 disabled={submitting}
                 placeholder="Or write your own"
+                aria-invalid={!!fieldErrors.reason}
+                className={
+                  fieldErrors.reason
+                    ? "border-destructive focus-visible:ring-destructive"
+                    : ""
+                }
               />
+
+              {fieldErrors.reason && (
+                <p className="text-sm text-destructive">
+                  {fieldErrors.reason}
+                </p>
+              )}
             </div>
 
             {/* Notes */}
@@ -155,13 +208,26 @@ export default function CreateStockAdjustmentDialog({
               <Textarea
                 id="adjustment-notes"
                 value={notes}
-                onChange={(event) => setNotes(event.target.value)}
+                onChange={(event) =>
+                  handleNotesChange(event.target.value)
+                }
                 rows={4}
                 maxLength={1000}
                 disabled={submitting}
                 placeholder="Add any extra information (optional)"
-                className="resize-none"
+                aria-invalid={!!fieldErrors.notes}
+                className={`resize-none ${
+                  fieldErrors.notes
+                    ? "border-destructive focus-visible:ring-destructive"
+                    : ""
+                }`}
               />
+
+              {fieldErrors.notes && (
+                <p className="text-sm text-destructive">
+                  {fieldErrors.notes}
+                </p>
+              )}
             </div>
           </div>
 
@@ -177,7 +243,7 @@ export default function CreateStockAdjustmentDialog({
 
             <button
               type="submit"
-              disabled={submitting || !reason.trim()}
+              disabled={submitting}
               className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-emerald-600 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Creating..." : "Create draft"}

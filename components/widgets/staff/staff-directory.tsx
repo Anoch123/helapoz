@@ -108,7 +108,7 @@ export default function StaffDirectory() {
       <Can permissions={HELAPOZ_PERMISSIONS.STAFF_CREATE}>
         <Button
           onClick={staffForm.openCreate}
-          className="shadow-md shadow-primary/25"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
         >
           <Plus />
           Add Staff

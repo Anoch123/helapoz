@@ -1,14 +1,42 @@
 
 "use client";
 
-import { ActionInput, AddStockTransferItemInput, ApiResponse, CreateStockTransferInput, MutationResult, StockTransfer, StockTransferDetailItem, StockTransferDetailResponse, StockTransferFilters, StockTransferListItem, StockTransferListResponse, StockTransferLocation, StockTransferOptions, UpdateStockTransferItemInput } from "@/lib/types/helper.type";
 import {
   useCallback,
   useEffect,
   useState,
 } from "react";
+
+import {
+  ActionInput,
+  AddStockTransferItemInput,
+  ApiResponse,
+  CreateStockTransferInput,
+  MutationResult,
+  StockTransfer,
+  StockTransferDetailItem,
+  StockTransferDetailResponse,
+  StockTransferFilters,
+  StockTransferListItem,
+  StockTransferListResponse,
+  StockTransferLocation,
+  StockTransferOptions,
+  UpdateStockTransferItemInput,
+} from "@/lib/types/helper.type";
+
 import { getErrorMessage } from "@/lib/utils/helper-functions";
 import { toast } from "sonner";
+
+import { createStockTransferSchema } from "@/lib/validations/stock-transfer.schema";
+
+import {
+  addStockTransferItemSchema,
+  updateStockTransferItemSchema,
+} from "@/lib/validations/stock-transfer-item.schema";
+
+/* =========================================================
+   API RESPONSE HANDLER
+========================================================= */
 
 async function parseApiResponse<T>(
   response: Response,
@@ -130,8 +158,28 @@ export function useStockTransfers() {
     [],
   );
 
+  /* -------------------------------------------------------
+     CREATE TRANSFER
+  ------------------------------------------------------- */
+
   const createTransfer = useCallback(
     async (input: CreateStockTransferInput) => {
+      const validation =
+        createStockTransferSchema.safeParse(input);
+
+      if (!validation.success) {
+        const message =
+          validation.error.issues[0]?.message ??
+          "Please check the transfer details.";
+
+        toast.error(message);
+
+        return {
+          success: false as const,
+          error: message,
+        };
+      }
+
       try {
         setSubmitting(true);
 
@@ -142,7 +190,10 @@ export function useStockTransfers() {
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify(input),
+            body: JSON.stringify({
+              ...validation.data,
+              notes: validation.data.notes || null,
+            }),
           },
         );
 
@@ -152,7 +203,9 @@ export function useStockTransfers() {
           destinationLocation: StockTransferLocation;
         }>(response);
 
-        toast.success("Stock transfer created successfully.");
+        toast.success(
+          "Stock transfer created successfully.",
+        );
 
         return {
           success: true as const,
@@ -267,6 +320,10 @@ export function useStockTransferDetail(
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  /* -------------------------------------------------------
+     FETCH TRANSFER
+  ------------------------------------------------------- */
+
   const fetchTransfer = useCallback(async () => {
     if (!transferId) {
       setTransfer(null);
@@ -355,7 +412,9 @@ export function useStockTransferDetail(
                   "Content-Type": "application/json",
                 }
               : undefined,
-            body: body ? JSON.stringify(body) : undefined,
+            body: body
+              ? JSON.stringify(body)
+              : undefined,
           },
         );
 
@@ -400,15 +459,32 @@ export function useStockTransferDetail(
   ------------------------------------------------------- */
 
   const addItem = useCallback(
-    (input: AddStockTransferItemInput) =>
-      performAction(
+    (input: AddStockTransferItemInput) => {
+      const validation =
+        addStockTransferItemSchema.safeParse(input);
+
+      if (!validation.success) {
+        const message =
+          validation.error.issues[0]?.message ??
+          "Please check the product and quantity.";
+
+        toast.error(message);
+
+        return Promise.resolve({
+          success: false as const,
+          error: message,
+        });
+      }
+
+      return performAction(
         {
           path: "/items",
           method: "POST",
-          body: input,
+          body: validation.data,
         },
         "Product added to transfer successfully.",
-      ),
+      );
+    },
     [performAction],
   );
 
@@ -420,15 +496,43 @@ export function useStockTransferDetail(
     (
       itemId: string,
       input: UpdateStockTransferItemInput,
-    ) =>
-      performAction(
+    ) => {
+      if (!itemId.trim()) {
+        const message = "Transfer item ID is required.";
+
+        toast.error(message);
+
+        return Promise.resolve({
+          success: false as const,
+          error: message,
+        });
+      }
+
+      const validation =
+        updateStockTransferItemSchema.safeParse(input);
+
+      if (!validation.success) {
+        const message =
+          validation.error.issues[0]?.message ??
+          "Please enter a valid transfer quantity.";
+
+        toast.error(message);
+
+        return Promise.resolve({
+          success: false as const,
+          error: message,
+        });
+      }
+
+      return performAction(
         {
           path: `/items/${itemId}`,
           method: "PATCH",
-          body: input,
+          body: validation.data,
         },
         "Transfer quantity updated successfully.",
-      ),
+      );
+    },
     [performAction],
   );
 
@@ -437,14 +541,26 @@ export function useStockTransferDetail(
   ------------------------------------------------------- */
 
   const removeItem = useCallback(
-    (itemId: string) =>
-      performAction(
+    (itemId: string) => {
+      if (!itemId.trim()) {
+        const message = "Transfer item ID is required.";
+
+        toast.error(message);
+
+        return Promise.resolve({
+          success: false as const,
+          error: message,
+        });
+      }
+
+      return performAction(
         {
           path: `/items/${itemId}`,
           method: "DELETE",
         },
         "Product removed from transfer successfully.",
-      ),
+      );
+    },
     [performAction],
   );
 
@@ -495,6 +611,10 @@ export function useStockTransferDetail(
       ),
     [performAction],
   );
+
+  /* -------------------------------------------------------
+     INITIAL FETCH
+  ------------------------------------------------------- */
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

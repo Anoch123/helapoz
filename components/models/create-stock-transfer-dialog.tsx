@@ -1,7 +1,10 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+
+import { createStockTransferSchema } from "@/lib/validations/stock-transfer.schema";
 
 import {
   Dialog,
@@ -12,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +32,12 @@ type CreateTransferDialogInput = {
   sourceLocationId: string;
   destinationLocationId: string;
   notes?: string | null;
+};
+
+type FieldErrors = {
+  sourceLocationId?: string;
+  destinationLocationId?: string;
+  notes?: string;
 };
 
 type Props = {
@@ -48,22 +57,23 @@ export function CreateStockTransferDialog({
   open,
   onOpenChange,
   activeLocationId,
-  activeLocationName,
   locations,
   loading,
   submitting,
   onSubmit,
 }: Props) {
-  const [sourceLocationId, setSourceLocationId] = useState("");
+  const [sourceLocationId, setSourceLocationId] = useState(
+    activeLocationId ?? "",
+  );
+
   const [destinationLocationId, setDestinationLocationId] = useState("");
   const [notes, setNotes] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
-  const sourceIsDifferentFromActive =
-    Boolean(activeLocationId) &&
-    Boolean(sourceLocationId) &&
-    sourceLocationId !== activeLocationId;
+  const source = locations.find(
+    (location) => location.id === sourceLocationId,
+  );
 
-  const source = locations.find((location) => location.id === sourceLocationId);
   const destination = locations.find(
     (location) => location.id === destinationLocationId,
   );
@@ -72,37 +82,78 @@ export function CreateStockTransferDialog({
     return `${location.name}${location.is_default ? " (Default)" : ""}`;
   }
 
+  function clearFieldError(field: keyof FieldErrors) {
+    setFieldErrors((previous) => ({
+      ...previous,
+      [field]: undefined,
+    }));
+  }
+
+  // Keep the source location synchronized with the active top-bar location.
+  useEffect(() => {
+    if (!open) return;
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSourceLocationId(activeLocationId ?? "");
+    setDestinationLocationId("");
+    setNotes("");
+    setFieldErrors({});
+  }, [open, activeLocationId]);
+
   function handleOpenChange(nextOpen: boolean) {
     if (submitting) return;
+
+    if (!nextOpen) {
+      setSourceLocationId(activeLocationId ?? "");
+      setDestinationLocationId("");
+      setNotes("");
+      setFieldErrors({});
+    }
+
     onOpenChange(nextOpen);
   }
 
-  function handleSourceChange(value: string) {
-    setSourceLocationId(value);
-
-    if (value === destinationLocationId) {
-      setDestinationLocationId("");
-    }
+  function handleDestinationChange(value: string) {
+    setDestinationLocationId(value);
+    clearFieldError("destinationLocationId");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (
-      !sourceLocationId ||
-      !destinationLocationId ||
-      sourceLocationId === destinationLocationId
-    ) {
+    const validation = createStockTransferSchema.safeParse({
+      sourceLocationId,
+      destinationLocationId,
+      notes,
+    });
+
+    if (!validation.success) {
+      const errors: FieldErrors = {};
+
+      validation.error.issues.forEach((issue) => {
+        const field = issue.path[0] as keyof FieldErrors;
+
+        if (!errors[field]) {
+          errors[field] = issue.message;
+        }
+      });
+
+      setFieldErrors(errors);
       return;
     }
 
+    setFieldErrors({});
+
     const result = await onSubmit({
-      sourceLocationId,
-      destinationLocationId,
-      notes: notes.trim() || null,
+      ...validation.data,
+      notes: validation.data.notes || null,
     });
 
     if (result.success) {
+      setSourceLocationId(activeLocationId ?? "");
+      setDestinationLocationId("");
+      setNotes("");
+      setFieldErrors({});
       onOpenChange(false);
     }
   }
@@ -110,59 +161,64 @@ export function CreateStockTransferDialog({
   const canSubmit =
     !submitting &&
     !loading &&
-    locations.length >= 2 &&
-    Boolean(sourceLocationId) &&
-    Boolean(destinationLocationId) &&
-    sourceLocationId !== destinationLocationId;
+    locations.length >= 2;
 
   return (
-    <Dialog key={open ? "open" : "closed"} open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create stock transfer</DialogTitle>
+
           <DialogDescription>
-            Create a draft transfer between two active inventory locations. You
-            can add products before shipping it.
+            Create a draft transfer from your currently selected inventory
+            location to another active location. You can add products before
+            shipping it.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           {/* SOURCE LOCATION */}
           <div className="space-y-2">
-            <Label htmlFor="source-location">From (source location)</Label>
+            <Label htmlFor="source-location">
+              From (source location)
+            </Label>
 
             <Select
               value={sourceLocationId}
-              onValueChange={(value) => handleSourceChange(value ?? "")}
-              disabled={loading || submitting}
+              disabled
             >
-              <SelectTrigger id="source-location" className="w-full">
-                <SelectValue placeholder="Select source location">
+              <SelectTrigger
+                id="source-location"
+                className={`w-full ${
+                  fieldErrors.sourceLocationId
+                    ? "border-destructive focus:ring-destructive"
+                    : ""
+                }`}
+                aria-invalid={Boolean(fieldErrors.sourceLocationId)}
+              >
+                <SelectValue placeholder="No active location selected">
                   {source ? locationLabel(source) : undefined}
                 </SelectValue>
               </SelectTrigger>
 
               <SelectContent>
-                {locations.map((location) => (
-                  <SelectItem key={location.id} value={location.id}>
-                    {locationLabel(location)}
+                {source && (
+                  <SelectItem value={source.id}>
+                    {locationLabel(source)}
                   </SelectItem>
-                ))}
+                )}
               </SelectContent>
             </Select>
 
-            {sourceIsDifferentFromActive && (
-              <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
-                <AlertTitle>Different source location selected</AlertTitle>
-                <AlertDescription className="text-inherit">
-                  Your current top-bar location is{" "}
-                  <strong>{activeLocationName || "not available"}</strong>, but
-                  this transfer will remove stock from{" "}
-                  <strong>{source?.name ?? "the selected source"}</strong>.
-                  Please verify the source before continuing.
-                </AlertDescription>
-              </Alert>
+            {fieldErrors.sourceLocationId && (
+              <p className="text-sm text-destructive">
+                {fieldErrors.sourceLocationId}
+              </p>
             )}
+
+            <p className="text-xs text-muted-foreground">
+              This is your currently selected top-bar inventory location.
+            </p>
           </div>
 
           {/* TRANSFER DIRECTION */}
@@ -191,10 +247,20 @@ export function CreateStockTransferDialog({
 
             <Select
               value={destinationLocationId}
-              onValueChange={(value) => setDestinationLocationId(value ?? "")}
-              disabled={loading || submitting}
+              onValueChange={(value) =>
+                handleDestinationChange(value ?? "")
+              }
+              disabled={loading || submitting || !sourceLocationId}
             >
-              <SelectTrigger id="destination-location" className="w-full">
+              <SelectTrigger
+                id="destination-location"
+                className={`w-full ${
+                  fieldErrors.destinationLocationId
+                    ? "border-destructive focus:ring-destructive"
+                    : ""
+                }`}
+                aria-invalid={Boolean(fieldErrors.destinationLocationId)}
+              >
                 <SelectValue placeholder="Select destination location">
                   {destination ? locationLabel(destination) : undefined}
                 </SelectValue>
@@ -202,7 +268,9 @@ export function CreateStockTransferDialog({
 
               <SelectContent>
                 {locations
-                  .filter((location) => location.id !== sourceLocationId)
+                  .filter(
+                    (location) => location.id !== sourceLocationId,
+                  )
                   .map((location) => (
                     <SelectItem key={location.id} value={location.id}>
                       {locationLabel(location)}
@@ -210,6 +278,12 @@ export function CreateStockTransferDialog({
                   ))}
               </SelectContent>
             </Select>
+
+            {fieldErrors.destinationLocationId && (
+              <p className="text-sm text-destructive">
+                {fieldErrors.destinationLocationId}
+              </p>
+            )}
           </div>
 
           {/* NOTES */}
@@ -224,13 +298,27 @@ export function CreateStockTransferDialog({
             <Textarea
               id="transfer-notes"
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                clearFieldError("notes");
+              }}
               rows={3}
               maxLength={1000}
               disabled={submitting}
               placeholder="Additional transfer information..."
-              className="resize-none"
+              className={`resize-none ${
+                fieldErrors.notes
+                  ? "border-destructive focus-visible:ring-destructive"
+                  : ""
+              }`}
+              aria-invalid={Boolean(fieldErrors.notes)}
             />
+
+            {fieldErrors.notes && (
+              <p className="text-sm text-destructive">
+                {fieldErrors.notes}
+              </p>
+            )}
 
             <p className="text-right text-xs tabular-nums text-muted-foreground">
               {notes.length}/1000
@@ -238,11 +326,20 @@ export function CreateStockTransferDialog({
           </div>
 
           {/* LOCATION VALIDATION */}
+          {!loading && !sourceLocationId && (
+            <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
+              <AlertDescription className="text-inherit">
+                Please select an active inventory location from the top bar
+                before creating a transfer.
+              </AlertDescription>
+            </Alert>
+          )}
+
           {locations.length < 2 && !loading && (
             <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
               <AlertDescription className="text-inherit">
-                At least two active inventory locations are required to create a
-                transfer.
+                At least two active inventory locations are required to create
+                a transfer.
               </AlertDescription>
             </Alert>
           )}

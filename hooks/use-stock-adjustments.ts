@@ -21,8 +21,22 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  createStockAdjustmentSchema,
+} from "@/lib/validations/stock-adjustment.schema";
+
+import {
+  addStockAdjustmentItemSchema,
+  updateStockAdjustmentItemSchema,
+} from "@/lib/validations/stock-adjustment-item.schema";
+
 type FetchOptions = {
   silent?: boolean;
+};
+
+type StockAdjustmentFieldErrors = {
+  reason?: string;
+  notes?: string;
 };
 
 function getErrorMessage<T>(
@@ -44,6 +58,27 @@ export function useStockAdjustments() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  const [fieldErrors, setFieldErrors] =
+    useState<StockAdjustmentFieldErrors>({});
+
+  const clearFieldError = useCallback(
+    (field: keyof StockAdjustmentFieldErrors) => {
+      setFieldErrors((current) => {
+        if (!current[field]) return current;
+
+        const next = { ...current };
+        delete next[field];
+
+        return next;
+      });
+    },
+    [],
+  );
+
+  const clearFieldErrors = useCallback(() => {
+    setFieldErrors({});
+  }, []);
 
   const fetchAdjustments = useCallback(
     async (
@@ -129,12 +164,33 @@ export function useStockAdjustments() {
   );
 
   const createAdjustment = useCallback(
-    async (input: CreateStockAdjustmentInput) => {
+    async (input: CreateStockAdjustmentInput): Promise<boolean> => {
       if (submitting) {
-        return {
-          success: false,
-          error: "An adjustment is already being created.",
-        };
+        return false;
+      }
+
+      setFieldErrors({});
+
+      const validation =
+        createStockAdjustmentSchema.safeParse(input);
+
+      if (!validation.success) {
+        const errors: StockAdjustmentFieldErrors = {};
+
+        for (const issue of validation.error.issues) {
+          const field = issue.path[0];
+
+          if (
+            (field === "reason" || field === "notes") &&
+            !errors[field]
+          ) {
+            errors[field] = issue.message;
+          }
+        }
+
+        setFieldErrors(errors);
+
+        return false;
       }
 
       setSubmitting(true);
@@ -146,7 +202,10 @@ export function useStockAdjustments() {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify(input),
+          body: JSON.stringify({
+            reason: validation.data.reason,
+            notes: validation.data.notes || null,
+          }),
         });
 
         const result: ApiResponse<CreateStockAdjustmentResponse> =
@@ -162,13 +221,13 @@ export function useStockAdjustments() {
         }
 
         toast.success(
-          result.message || "Stock adjustment created successfully.",
+          result.message ||
+            "Stock adjustment created successfully.",
         );
 
-        return {
-          success: true,
-          data: result.data,
-        };
+        setFieldErrors({});
+
+        return true;
       } catch (err) {
         const message =
           err instanceof Error
@@ -177,10 +236,7 @@ export function useStockAdjustments() {
 
         toast.error(message);
 
-        return {
-          success: false,
-          error: message,
-        };
+        return false;
       } finally {
         setSubmitting(false);
       }
@@ -198,6 +254,9 @@ export function useStockAdjustments() {
     total,
     loading,
     submitting,
+    fieldErrors,
+    clearFieldError,
+    clearFieldErrors,
     fetchAdjustments,
     createAdjustment,
   };
@@ -455,21 +514,57 @@ export function useStockAdjustmentDetail(
   );
 
   const addItem = useCallback(
-    (input: AddStockAdjustmentItemInput) =>
-      performAction("/items", "POST", input),
+    async (input: AddStockAdjustmentItemInput) => {
+      const validation =
+        addStockAdjustmentItemSchema.safeParse(input);
+
+      if (!validation.success) {
+        const message = validation.error.issues[0]?.message ||
+          "Please check the adjustment item details.";
+
+        toast.error(message);
+
+        return {
+          success: false,
+          error: message,
+        };
+      }
+
+      return performAction(
+        "/items",
+        "POST",
+        validation.data,
+      );
+    },
     [performAction],
   );
 
   const updateItem = useCallback(
-    (
+    async (
       itemId: string,
       input: UpdateStockAdjustmentItemInput,
-    ) =>
-      performAction(
+    ) => {
+      const validation =
+        updateStockAdjustmentItemSchema.safeParse(input);
+
+      if (!validation.success) {
+        const message = validation.error.issues[0]?.message ||
+          "Please check the adjustment item details.";
+
+        toast.error(message);
+
+        return {
+          success: false,
+          error: message,
+        };
+      }
+
+      return performAction(
         `/items/${itemId}`,
         "PATCH",
-        input,
-      ),
+        validation.data,
+      );
+    },
     [performAction],
   );
 

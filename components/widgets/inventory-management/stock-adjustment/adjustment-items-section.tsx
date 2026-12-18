@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Can } from "@/components/widgets/auth/access-control";
 
-import { isValidQuantityDelta } from "@/lib/utils/helper-functions";
 import {
   AdjustmentHook,
   AdjustmentItem,
@@ -18,9 +17,15 @@ import {
   OptionsHook,
 } from "@/lib/types/helper.type";
 
+import {
+  addStockAdjustmentItemSchema,
+  updateStockAdjustmentItemSchema,
+} from "@/lib/validations/stock-adjustment-item.schema";
+
 import QuantityField, {
   toSigned,
 } from "./components/quantity-field";
+
 import VariantPicker from "./components/variant-picker";
 import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
@@ -44,6 +49,12 @@ type Props = {
     },
   ) => Promise<{ success: boolean }>;
   onRemoveItem: (itemId: string, name: string) => void;
+};
+
+type ItemFieldErrors = {
+  variantId?: string;
+  quantityDelta?: string;
+  notes?: string;
 };
 
 const UP_TONE =
@@ -70,6 +81,7 @@ export default function AdjustmentItemsSection({
   const [direction, setDirection] = useState<Direction>("increase");
   const [magnitude, setMagnitude] = useState("");
   const [itemNotes, setItemNotes] = useState("");
+  const [addErrors, setAddErrors] = useState<ItemFieldErrors>({});
 
   // Edit item state
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -77,6 +89,7 @@ export default function AdjustmentItemsSection({
     useState<Direction>("increase");
   const [editMagnitude, setEditMagnitude] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [editErrors, setEditErrors] = useState<ItemFieldErrors>({});
 
   const availableVariants = useMemo(() => {
     const existingVariantIds = new Set(
@@ -94,14 +107,8 @@ export default function AdjustmentItemsSection({
   );
 
   const quantityDelta = toSigned(direction, magnitude);
-  const deltaIsValid = isValidQuantityDelta(quantityDelta);
-  const deltaHasError =
-    magnitude.trim() !== "" && !deltaIsValid;
 
   const editDelta = toSigned(editDirection, editMagnitude);
-  const editIsValid = isValidQuantityDelta(editDelta);
-  const editHasError =
-    editMagnitude.trim() !== "" && !editIsValid;
 
   const increases = items.filter(
     (item) => Number(item.quantity_delta) > 0,
@@ -115,6 +122,41 @@ export default function AdjustmentItemsSection({
     } — ${item.variant?.variant_name || "Unknown variant"}`;
   }
 
+  function getFieldErrors(
+    issues: { path: PropertyKey[]; message: string }[],
+  ): ItemFieldErrors {
+    const errors: ItemFieldErrors = {};
+
+    for (const issue of issues) {
+      const field = issue.path[0];
+
+      if (
+        (field === "variantId" ||
+          field === "quantityDelta" ||
+          field === "notes") &&
+        !errors[field]
+      ) {
+        errors[field] = issue.message;
+      }
+    }
+
+    return errors;
+  }
+
+  function clearAddError(field: keyof ItemFieldErrors) {
+    setAddErrors((current) => ({
+      ...current,
+      [field]: undefined,
+    }));
+  }
+
+  function clearEditError(field: keyof ItemFieldErrors) {
+    setEditErrors((current) => ({
+      ...current,
+      [field]: undefined,
+    }));
+  }
+
   function startEditing(item: AdjustmentItem) {
     const value = String(item.quantity_delta);
 
@@ -124,12 +166,14 @@ export default function AdjustmentItemsSection({
     );
     setEditMagnitude(value.replace(/^-/, ""));
     setEditNotes(item.notes ?? "");
+    setEditErrors({});
   }
 
   function cancelEditing() {
     setEditingItemId(null);
     setEditMagnitude("");
     setEditNotes("");
+    setEditErrors({});
   }
 
   async function handleAddItem(
@@ -137,19 +181,29 @@ export default function AdjustmentItemsSection({
   ) {
     event.preventDefault();
 
-    if (!variantId || !deltaIsValid || submitting) return;
+    if (submitting) return;
 
-    const result = await onAddItem({
+    const result = addStockAdjustmentItemSchema.safeParse({
       variantId,
       quantityDelta,
       notes: itemNotes.trim() || null,
     });
 
-    if (result.success) {
+    if (!result.success) {
+      setAddErrors(getFieldErrors(result.error.issues));
+      return;
+    }
+
+    setAddErrors({});
+
+    const response = await onAddItem(result.data);
+
+    if (response.success) {
       setVariantId("");
       setDirection("increase");
       setMagnitude("");
       setItemNotes("");
+      setAddErrors({});
     }
   }
 
@@ -159,14 +213,23 @@ export default function AdjustmentItemsSection({
   ) {
     event.preventDefault();
 
-    if (!editIsValid || submitting) return;
+    if (submitting) return;
 
-    const result = await onUpdateItem(itemId, {
+    const result = updateStockAdjustmentItemSchema.safeParse({
       quantityDelta: editDelta,
       notes: editNotes.trim() || null,
     });
 
-    if (result.success) {
+    if (!result.success) {
+      setEditErrors(getFieldErrors(result.error.issues));
+      return;
+    }
+
+    setEditErrors({});
+
+    const response = await onUpdateItem(itemId, result.data);
+
+    if (response.success) {
       cancelEditing();
     }
   }
@@ -230,6 +293,7 @@ export default function AdjustmentItemsSection({
                 return (
                   <li key={item.id}>
                     <form
+                      noValidate
                       onSubmit={(event) =>
                         handleUpdateItem(event, item.id)
                       }
@@ -251,15 +315,20 @@ export default function AdjustmentItemsSection({
                           unit={baseUnit?.symbol}
                           disabled={submitting}
                           autoFocus
-                          invalid={editHasError}
-                          onDirectionChange={setEditDirection}
-                          onMagnitudeChange={setEditMagnitude}
+                          invalid={!!editErrors.quantityDelta}
+                          onDirectionChange={(value) => {
+                            setEditDirection(value);
+                            clearEditError("quantityDelta");
+                          }}
+                          onMagnitudeChange={(value) => {
+                            setEditMagnitude(value);
+                            clearEditError("quantityDelta");
+                          }}
                         />
 
-                        {editHasError && (
+                        {editErrors.quantityDelta && (
                           <p className="text-xs text-destructive">
-                            Enter a number above 0, with up to 14
-                            digits and 4 decimal places.
+                            {editErrors.quantityDelta}
                           </p>
                         )}
                       </div>
@@ -272,14 +341,26 @@ export default function AdjustmentItemsSection({
                         <Textarea
                           id={`edit-notes-${item.id}`}
                           value={editNotes}
-                          onChange={(event) =>
-                            setEditNotes(event.target.value)
-                          }
+                          onChange={(event) => {
+                            setEditNotes(event.target.value);
+                            clearEditError("notes");
+                          }}
                           rows={2}
                           maxLength={1000}
                           disabled={submitting}
-                          className="resize-none"
+                          aria-invalid={!!editErrors.notes}
+                          className={`resize-none ${
+                            editErrors.notes
+                              ? "border-destructive focus-visible:ring-destructive"
+                              : ""
+                          }`}
                         />
+
+                        {editErrors.notes && (
+                          <p className="text-xs text-destructive">
+                            {editErrors.notes}
+                          </p>
+                        )}
                       </div>
 
                       <div className="flex justify-end gap-2">
@@ -294,7 +375,7 @@ export default function AdjustmentItemsSection({
 
                         <Button
                           type="submit"
-                          disabled={submitting || !editIsValid}
+                          disabled={submitting}
                           className="bg-emerald-600 text-white hover:bg-emerald-700"
                         >
                           {submitting
@@ -429,6 +510,7 @@ export default function AdjustmentItemsSection({
               </div>
             ) : (
               <form
+                noValidate
                 onSubmit={handleAddItem}
                 className="mt-5 space-y-5"
               >
@@ -444,8 +526,16 @@ export default function AdjustmentItemsSection({
                     onChange={(id) => {
                       setVariantId(id);
                       setMagnitude("");
+                      clearAddError("variantId");
+                      clearAddError("quantityDelta");
                     }}
                   />
+
+                  {addErrors.variantId && (
+                    <p className="text-xs text-destructive">
+                      {addErrors.variantId}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -459,30 +549,38 @@ export default function AdjustmentItemsSection({
                     magnitude={magnitude}
                     unit={selectedVariant?.baseUnit?.symbol}
                     disabled={submitting}
-                    invalid={deltaHasError}
-                    onDirectionChange={setDirection}
-                    onMagnitudeChange={setMagnitude}
+                    invalid={!!addErrors.quantityDelta}
+                    onDirectionChange={(value) => {
+                      setDirection(value);
+                      clearAddError("quantityDelta");
+                    }}
+                    onMagnitudeChange={(value) => {
+                      setMagnitude(value);
+                      clearAddError("quantityDelta");
+                    }}
                   />
 
-                  <p
-                    className={`text-xs ${
-                      deltaHasError
-                        ? "text-destructive"
-                        : deltaIsValid
+                  {addErrors.quantityDelta ? (
+                    <p className="text-xs text-destructive">
+                      {addErrors.quantityDelta}
+                    </p>
+                  ) : (
+                    <p
+                      className={`text-xs ${
+                        quantityDelta && Number(quantityDelta) !== 0
                           ? direction === "increase"
                             ? "text-emerald-700 dark:text-emerald-400"
                             : "text-destructive"
                           : "text-muted-foreground"
-                    }`}
-                  >
-                    {deltaHasError
-                      ? "Enter a number above 0, with up to 14 digits and 4 decimal places."
-                      : deltaIsValid
+                      }`}
+                    >
+                      {quantityDelta && Number(quantityDelta) !== 0
                         ? direction === "increase"
                           ? `This will increase stock by ${previewNumber}.`
                           : `This will decrease stock by ${previewNumber}.`
                         : "Enter how many units to add or remove."}
-                  </p>
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -496,23 +594,33 @@ export default function AdjustmentItemsSection({
                   <Textarea
                     id="adjustment-item-notes"
                     value={itemNotes}
-                    onChange={(event) =>
-                      setItemNotes(event.target.value)
-                    }
+                    onChange={(event) => {
+                      setItemNotes(event.target.value);
+                      clearAddError("notes");
+                    }}
                     rows={2}
                     maxLength={1000}
                     disabled={submitting}
+                    aria-invalid={!!addErrors.notes}
                     placeholder="e.g. Found 3 extra boxes during the count"
-                    className="resize-none"
+                    className={`resize-none ${
+                      addErrors.notes
+                        ? "border-destructive focus-visible:ring-destructive"
+                        : ""
+                    }`}
                   />
+
+                  {addErrors.notes && (
+                    <p className="text-xs text-destructive">
+                      {addErrors.notes}
+                    </p>
+                  )}
                 </div>
 
                 <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE}>
                   <Button
                     type="submit"
-                    disabled={
-                      submitting || !variantId || !deltaIsValid
-                    }
+                    disabled={submitting}
                     className="h-11 w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto sm:px-6"
                   >
                     <IconSVG>

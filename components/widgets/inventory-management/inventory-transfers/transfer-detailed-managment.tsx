@@ -103,7 +103,7 @@ export default function StockTransferDetailedManagmentPage() {
             It may have been removed, or the link is incorrect.
           </p>
           <Link
-            href="/manage-inventory/transfers"
+            href="/manage-inventory/inventory-transfers"
             className="mt-5 inline-flex rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
           >
             Back to stock transfers
@@ -127,7 +127,7 @@ export default function StockTransferDetailedManagmentPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Link
-            href="/manage-inventory/transfers"
+            href="/manage-inventory/inventory-transfers"
             className="inline-flex items-center gap-1 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <IconSVG className="size-3.5">

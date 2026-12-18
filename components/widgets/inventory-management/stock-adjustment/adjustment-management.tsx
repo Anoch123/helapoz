@@ -1,10 +1,14 @@
+
 "use client";
 
 import { useState } from "react";
 
 import { useStockAdjustments } from "@/hooks/use-stock-adjustments";
 
-import { HELAPOZ_PERMISSIONS, PAGE_SIZE } from "@/lib/constants/helper-constants";
+import {
+  HELAPOZ_PERMISSIONS,
+  PAGE_SIZE,
+} from "@/lib/constants/helper-constants";
 
 import {
   IconSVG,
@@ -24,6 +28,9 @@ export default function StockAdjustmentsManagement() {
     total,
     loading,
     submitting,
+    fieldErrors,
+    clearFieldError,
+    clearFieldErrors,
     fetchAdjustments,
     createAdjustment,
   } = useStockAdjustments();
@@ -85,9 +92,9 @@ export default function StockAdjustmentsManagement() {
     reason: string;
     notes: string | null;
   }): Promise<boolean> {
-    const result = await createAdjustment(input);
+    const success = await createAdjustment(input);
 
-    if (!result.success) return false;
+    if (!success) return false;
 
     setPage(0);
 
@@ -96,11 +103,22 @@ export default function StockAdjustmentsManagement() {
     return true;
   }
 
+  function handleCreateDialogOpenChange(open: boolean) {
+    setShowCreateForm(open);
+
+    if (!open) {
+      clearFieldErrors();
+    }
+  }
+
   const addButton = (
     <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE}>
       <button
         type="button"
-        onClick={() => setShowCreateForm(true)}
+        onClick={() => {
+          clearFieldErrors();
+          setShowCreateForm(true);
+        }}
         className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
       >
         <IconSVG>
@@ -128,7 +146,10 @@ export default function StockAdjustmentsManagement() {
         activeSearch={activeSearch}
         status={status}
         page={page}
-        onCreateClick={() => setShowCreateForm(true)}
+        onCreateClick={() => {
+          clearFieldErrors();
+          setShowCreateForm(true);
+        }}
         onSearch={handleSearch}
         onClearSearch={handleClearSearch}
         onStatusChange={handleStatusChange}
@@ -140,7 +161,10 @@ export default function StockAdjustmentsManagement() {
         <CreateStockAdjustmentDialog
           open={showCreateForm}
           submitting={submitting}
-          onOpenChange={setShowCreateForm}
+          fieldErrors={fieldErrors}
+          onOpenChange={handleCreateDialogOpenChange}
+          onClearFieldError={clearFieldError}
+          onClearErrors={clearFieldErrors}
           onCreate={handleCreate}
         />
       </Can>
