@@ -25,12 +25,7 @@ import { useCategoryStatus } from "@/hooks/use-category-status";
 import { getSelectableParents } from "@/lib/utils/helper-functions";
 
 import { Can } from "../../auth/access-control";
-
-const CATEGORY_PERMISSIONS = {
-  ADD: "products.categories.add",
-  UPDATE: "products.categories.update",
-  STATUS: "products.categories.update.status",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export default function CategoryManagement() {
   const filters = useCategoryFilters();
@@ -60,7 +55,7 @@ export default function CategoryManagement() {
   });
 
   const addButton = (
-    <Can permissions={CATEGORY_PERMISSIONS.ADD}>
+    <Can permissions={HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_ADD}>
       <Button onClick={categoryForm.openCreate} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700">
         <Plus className="mr-2 h-4 w-4" />
         Add Category
@@ -119,8 +114,8 @@ export default function CategoryManagement() {
         onOpenChange={categoryForm.onOpenChange}
         onFieldChange={categoryForm.setField}
         onSubmit={categoryForm.submit}
-        canAddPermission={CATEGORY_PERMISSIONS.ADD}
-        canUpdatePermission={CATEGORY_PERMISSIONS.UPDATE}
+        canAddPermission={HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_ADD}
+        canUpdatePermission={HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_UPDATE}
       />
 
       {/* Archive / Reactivate Category */}
@@ -131,7 +126,7 @@ export default function CategoryManagement() {
         isSubmitting={Boolean(categoryStatus.processingId)}
         onOpenChange={categoryStatus.onOpenChange}
         onConfirm={categoryStatus.confirm}
-        canUpdateStatusPermission={CATEGORY_PERMISSIONS.STATUS}
+        canUpdateStatusPermission={HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_UPDATE_STATUS}
       />
     </PageContainer>
   );

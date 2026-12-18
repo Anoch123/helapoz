@@ -6,15 +6,7 @@ import {
 import { formatDate, typeLabel } from "@/lib/utils/helper-functions";
 import { TypeIcon } from "../../layouts/page-kit";
 import { Can } from "../../auth/access-control";
-
-const INVENTORY_LOCATIONS_PERMISSIONS = {
-  VIEW: "inventory.locations.view",
-  ADD: "inventory.locations.create",
-  PURCHASE_HISTORY: "inventory.locations.view.purchase.history",
-  UPDATE: "inventory.locations.update",
-  MAKE_SHOP_DEFAULT: "inventory.locations.make.default.shop",
-  UPDATE_STATUS: "inventory.locations.status",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export function InventoryLocationCard({
   location,
@@ -110,7 +102,7 @@ export function InventoryLocationCard({
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.UPDATE}>
+        <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_UPDATE}>
           {isActive && (
             <button
               type="button"
@@ -123,7 +115,7 @@ export function InventoryLocationCard({
           )}
         </Can>
 
-        <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.MAKE_SHOP_DEFAULT}>
+        <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_MAKE_DEFAULT_SHOP}>
           {isActive && !location.isDefault && (
             <button
               type="button"
@@ -136,7 +128,7 @@ export function InventoryLocationCard({
           )}
         </Can>
 
-        <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.UPDATE_STATUS}>
+        <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_STATUS}>
           {isActive && !location.isDefault && (
             <button
               type="button"
@@ -148,7 +140,7 @@ export function InventoryLocationCard({
             </button>
           )}
         </Can>
-        <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.UPDATE_STATUS}>
+        <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_STATUS}>
           {!isActive && (
             <button
               type="button"

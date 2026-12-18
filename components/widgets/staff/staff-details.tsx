@@ -34,6 +34,7 @@ import { useShopUser } from "@/hooks/useShopUser";
 import { Can } from "../auth/access-control";
 import { userRoleToLabel } from "@/lib/utils/helper-functions";
 import { Badge } from "@/components/ui/badge";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type StaffDetailsProps = {
   membershipId: string;
@@ -132,7 +133,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
             Edit Profile
           </Button> */}
 
-          <Can permissions="staff.password.reset">
+          <Can permissions={HELAPOZ_PERMISSIONS.STAFF_PASSWORD_RESET}>
             <Button variant="outline" onClick={() => setResetOpen(true)}>
               <KeyRound />
               Reset Password
@@ -219,7 +220,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
               </div>
             </Panel> */}
 
-            <Can permissions="staff.permissions.view">
+            <Can permissions={HELAPOZ_PERMISSIONS.STAFF_PERMISSIONS_VIEW}>
               <Panel
                 title="Staff Permissions"
                 description="Control which POS features this staff member can access."
@@ -237,7 +238,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
               </Panel>
             </Can>
 
-            <Can permissions="staff.status.manage">
+            <Can permissions={HELAPOZ_PERMISSIONS.STAFF_STATUS_MANAGE}>
               {isSuspended ? (
                 <Panel
                   title="Account Suspended"
@@ -273,7 +274,7 @@ export default function StaffDetails({ membershipId }: StaffDetailsProps) {
               )}
             </Can>
 
-            <Can permissions="staff.remove">
+            <Can permissions={HELAPOZ_PERMISSIONS.STAFF_REMOVE}>
               {user.isPaidUser ? (
                 <ConfirmDanger
                   title="Remove Staff Member"

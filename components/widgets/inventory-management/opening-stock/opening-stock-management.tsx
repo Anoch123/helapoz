@@ -14,15 +14,10 @@ import { OpeningStockStep } from "@/components/widgets/inventory-management/open
 import VariantPicker from "@/components/widgets/inventory-management/stock-adjustment/components/variant-picker";
 import { OpeningStockLocationCard } from "@/components/widgets/inventory-management/opening-stock/opening-stock-location-card";
 import { OpeningStockSummary } from "@/components/widgets/inventory-management/opening-stock/opening-stock-summary";
-import { inputClass } from "@/lib/constants/helper-constants";
+import { HELAPOZ_PERMISSIONS, inputClass } from "@/lib/constants/helper-constants";
 import { Can } from "@/components/widgets/auth/access-control";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-
-const INVENTORY_OPENING_STOCK_PERMISSIONS = {
-  VIEW: "inventory.opening.view",
-  ADD: "inventory.opening.manage",
-} as const;
 
 export default function StockOpeningStockManagmentPage() {
   const {
@@ -112,7 +107,7 @@ export default function StockOpeningStockManagmentPage() {
           className="rounded-xl border bg-card p-5 md:p-7"
         >
           {/* STEP 1: PRODUCT */}
-          <Can permissions={INVENTORY_OPENING_STOCK_PERMISSIONS.VIEW}>
+          <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_OPENING_VIEW}>
             <OpeningStockStep
               number={1}
               title="Choose a product"
@@ -240,7 +235,7 @@ export default function StockOpeningStockManagmentPage() {
               Opening stock is added to your inventory as the starting balance.
             </p>
 
-            <Can permissions={INVENTORY_OPENING_STOCK_PERMISSIONS.ADD}>
+            <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_OPENING_MANAGE}>
               <button
                 type="submit"
                 disabled={!canSubmit}

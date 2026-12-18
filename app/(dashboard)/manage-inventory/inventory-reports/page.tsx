@@ -8,7 +8,7 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { StockReportsManagmentPage } from "@/components/widgets/inventory-management/inventory-reports/reports-management";
 
 export const instant = false;
@@ -21,7 +21,7 @@ export const metadata = {
 async function ManageInventoryReportsContent() {
   await connection();
 
-  await requireShopPermission("inventory.reports.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_REPORTS_VIEW);
 
   return <StockReportsManagmentPage />;
 }

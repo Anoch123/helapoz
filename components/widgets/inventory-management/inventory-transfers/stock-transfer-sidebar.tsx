@@ -2,8 +2,9 @@ import { Button } from "@/components/ui/button";
 
 import { StockTransferProgress } from "./stock-transfer-progress";
 import { IconSVG } from "../../layouts/page-kit";
-import { emeraldButton } from "@/lib/constants/helper-constants";
+import { emeraldButton, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { StockTransfer } from "@/lib/types/helper.type";
+import { Can } from "../../auth/access-control";
 
 type Props = {
   transfer: StockTransfer;
@@ -102,19 +103,25 @@ export function StockTransferSidebar({
         <div className="mt-4 flex flex-col gap-2">
           {canManageDraft && (
             <>
-              <Button
-                type="button"
-                onClick={onShip}
-                disabled={submitting || itemCount === 0}
-                className={emeraldButton}
+              <Can
+                permissions={
+                  HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_SHIP
+                }
               >
-                <IconSVG>
-                  <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
-                  <circle cx="7" cy="18" r="1.6" />
-                  <circle cx="17" cy="18" r="1.6" />
-                </IconSVG>
-                {submitting ? "Processing..." : "Ship transfer"}
-              </Button>
+                <Button
+                  type="button"
+                  onClick={onShip}
+                  disabled={submitting || itemCount === 0}
+                  className={emeraldButton}
+                >
+                  <IconSVG>
+                    <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
+                    <circle cx="7" cy="18" r="1.6" />
+                    <circle cx="17" cy="18" r="1.6" />
+                  </IconSVG>
+                  {submitting ? "Processing..." : "Ship transfer"}
+                </Button>
+              </Can>
 
               {itemCount === 0 && (
                 <p className="text-center text-xs text-muted-foreground">
@@ -122,30 +129,40 @@ export function StockTransferSidebar({
                 </p>
               )}
 
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={onCancel}
-                disabled={submitting}
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              <Can
+                permissions={
+                  HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_CANCEL
+                }
               >
-                Cancel transfer
-              </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={onCancel}
+                  disabled={submitting}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  Cancel transfer
+                </Button>
+              </Can>
             </>
           )}
 
           {canReceive && (
-            <Button
-              type="button"
-              onClick={onReceive}
-              disabled={submitting}
-              className={emeraldButton}
+            <Can
+              permissions={HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_RECEIVE}
             >
-              <IconSVG>
-                <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
-              </IconSVG>
-              {submitting ? "Processing..." : "Receive transfer"}
-            </Button>
+              <Button
+                type="button"
+                onClick={onReceive}
+                disabled={submitting}
+                className={emeraldButton}
+              >
+                <IconSVG>
+                  <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+                </IconSVG>
+                {submitting ? "Processing..." : "Receive transfer"}
+              </Button>
+            </Can>
           )}
 
           {isCompleted && (

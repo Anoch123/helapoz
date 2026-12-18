@@ -10,19 +10,20 @@ import {
 } from "@/lib/services/require-shop-permission.service";
 import { ShopContextError } from "@/lib/services/require-shop-context.service";
 import { connection } from "next/server";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export const instant = false;
 
-type InventoryReceiptsLayoutProps = {
+type InventoryOpeningStockLayoutProps = {
   children: ReactNode;
 };
 
-export default async function InventoryReceiptsLayout({
+export default async function InventoryOpeningStockLayout({
   children,
-}: InventoryReceiptsLayoutProps) {
+}: InventoryOpeningStockLayoutProps) {
   try {
     await connection();
-    await requireShopPermission("inventory.receipts.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_OPENING_VIEW);
   } catch (error) {
     if (error instanceof ShopPermissionError) {
       return (

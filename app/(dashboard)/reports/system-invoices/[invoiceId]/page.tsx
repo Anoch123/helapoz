@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { SystemInvoiceDetailsManagement } from "@/components/widgets/system-invoices/system-invoice-details-management";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 import { LoadingState, PageContainer } from "@/components/widgets/layouts/page-kit";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export const instant = false;
 
@@ -24,7 +25,7 @@ async function SystemInvoiceDetailsContent({
 }: SystemInvoiceDetailsPageProps) {
   await connection();
 
-  await requireShopPermission("system.invoices.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.SYSTEM_INVOICES_VIEW);
 
   const { invoiceId } = await params;
 

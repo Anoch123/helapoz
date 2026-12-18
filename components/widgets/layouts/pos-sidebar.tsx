@@ -10,6 +10,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 
 import {
   BASICSYSTEMDATA,
+  HELAPOZ_PERMISSIONS,
   navigationGroups,
 } from "@/lib/constants/helper-constants";
 
@@ -17,24 +18,22 @@ const NEW_SALE_HREF = "/pos";
 
 // Map navigation routes to their database permission keys.
 const navigationPermissions: Record<string, string> = {
-  "/dashboard": "dashboard.view",
-  "/manage-staff": "staff.view",
+  "/dashboard": HELAPOZ_PERMISSIONS.DASHBOARD_VIEW,
+  "/manage-staff": HELAPOZ_PERMISSIONS.STAFF_VIEW,
 
-  "/catalogue/manage-products": "products.view",
-  "/catalogue/manage-categories": "products.categories.view",
-  "/catalogue/manage-brands": "products.brands.view",
+  "/catalogue/manage-products": HELAPOZ_PERMISSIONS.PRODUCTS_VIEW,
+  "/catalogue/manage-categories": HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_VIEW,
+  "/catalogue/manage-brands": HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW,
 
-  "/manage-inventory/locations": "inventory.locations.manage",
-  "/manage-inventory/opening-stock": "inventory.opening.manage",
-  "/manage-inventory/receipts": "inventory.receive",
-  "/manage-inventory/issues": "inventory.issues.manage",
-  "/manage-inventory/adjustments": "inventory.adjustments.view",
-  "/manage-inventory/transfers": "inventory.view",
-  "/manage-inventory/reports": "inventory.reports.view",
+  "/manage-inventory/inventory-locations": HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_VIEW,
+  "/manage-inventory/inventory-opening-stock": HELAPOZ_PERMISSIONS.INVENTORY_OPENING_VIEW,
+  "/manage-inventory/inventory-receipts": HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_VIEW,
+  "/manage-inventory/inventory-issues": HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_VIEW,
+  "/manage-inventory/inventory-adjustments": HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_VIEW,
+  "/manage-inventory/inventory-transfers": HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_VIEW,
+  "/manage-inventory/inventory-reports": HELAPOZ_PERMISSIONS.INVENTORY_REPORTS_VIEW,
 
-  "/sales": "sales.view",
-  "/invoices": "invoices.view",
-  "/system-invoices": "invoices.view",
+  "/reports/system-invoices": HELAPOZ_PERMISSIONS.SYSTEM_INVOICES_VIEW,
 };
 
 export default function PosSidebar() {

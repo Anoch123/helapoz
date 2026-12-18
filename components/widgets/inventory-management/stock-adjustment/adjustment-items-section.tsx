@@ -22,10 +22,7 @@ import QuantityField, {
   toSigned,
 } from "./components/quantity-field";
 import VariantPicker from "./components/variant-picker";
-
-const INVENTORY_ADJUSTMENT_PERMISSIONS = {
-  ADD: "inventory.adjustments.manage",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type Props = {
   items: AdjustmentHook["items"];
@@ -510,7 +507,7 @@ export default function AdjustmentItemsSection({
                   />
                 </div>
 
-                <Can permissions={INVENTORY_ADJUSTMENT_PERMISSIONS.ADD}>
+                <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE}>
                   <Button
                     type="submit"
                     disabled={

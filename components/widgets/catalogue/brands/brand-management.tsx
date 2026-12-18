@@ -23,12 +23,7 @@ import { useBrandStatus } from "@/hooks/use-brand-status";
 import { Can } from "../../auth/access-control";
 import { useCatalogueBrandFilters } from "@/hooks/use-catalogue-brand-filters";
 import BrandStatusModal from "./brand-status-modal";
-
-const BRAND_PERMISSIONS = {
-  ADD: "products.brands.add",
-  UPDATE: "products.brands.update",
-  STATUS: "products.brands.update.status",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export default function BrandManagement() {
   const filters = useCatalogueBrandFilters();
@@ -58,7 +53,7 @@ export default function BrandManagement() {
   });
 
   const addButton = (
-    <Can permissions={BRAND_PERMISSIONS.ADD}>
+    <Can permissions={HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_ADD}>
       <Button onClick={brandForm.openCreate} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700">
         <Plus className="mr-2 h-4 w-4" />
         Add Brand
@@ -113,8 +108,8 @@ export default function BrandManagement() {
         onOpenChange={brandForm.onOpenChange}
         onFieldChange={brandForm.setField}
         onSubmit={brandForm.submit}
-        canAddPermission={BRAND_PERMISSIONS.ADD}
-        canUpdatePermission={BRAND_PERMISSIONS.UPDATE}
+        canAddPermission={HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_ADD}
+        canUpdatePermission={HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_UPDATE}
       />
 
       {/* Archive / Reactivate Brand */}
@@ -125,7 +120,7 @@ export default function BrandManagement() {
         isSubmitting={Boolean(brandStatus.processingId)}
         onOpenChange={brandStatus.onOpenChange}
         onConfirm={brandStatus.confirm}
-        canUpdateStatusPermission={BRAND_PERMISSIONS.STATUS}
+        canUpdateStatusPermission={HELAPOZ_PERMISSIONS.PRODUCTS_BRANDS_UPDATE_STATUS}
       />
     </PageContainer>
   );

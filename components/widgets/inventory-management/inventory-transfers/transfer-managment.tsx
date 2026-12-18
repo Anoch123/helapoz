@@ -17,29 +17,16 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 
 import { Can } from "@/components/widgets/auth/access-control";
-import { PAGE_SIZE, primaryButton } from "@/lib/constants/helper-constants";
+import { HELAPOZ_PERMISSIONS, PAGE_SIZE, primaryButton } from "@/lib/constants/helper-constants";
 import { StockTransfersTable } from "@/components/widgets/inventory-management/inventory-transfers/stock-transfers-table";
 import { CreateStockTransferDialog } from "@/components/models/create-stock-transfer-dialog";
 import { StockTransferStatus } from "@/lib/types/helper.type";
-
-const INVENTORY_TRANSFER_PERMISSIONS = {
-  VIEW: "inventory.transfers.view",
-  ADD: "inventory.transfers.add_product",
-  CREATE: "inventory.transfers.create",
-  SHIP: "inventory.transfers.ship",
-  CANCEL: "inventory.transfers.cancel",
-  RECEIVE: "inventory.transfers.receive",
-} as const;
 
 export default function StockTransferManagmentPage() {
   const currentUser = useCurrentUser();
 
   const activeLocation = currentUser.activeInventoryLocation ?? null;
   const activeLocationId = activeLocation?.id ?? "";
-
-  /* =========================================================
-     HOOKS
-  ========================================================= */
 
   const {
     transfers,
@@ -51,10 +38,6 @@ export default function StockTransferManagmentPage() {
   } = useStockTransfers();
 
   const { locations, loading: optionsLoading } = useStockTransferOptions();
-
-  /* =========================================================
-     PAGE STATE
-  ========================================================= */
 
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -69,23 +52,11 @@ export default function StockTransferManagmentPage() {
 
   const validPage = Math.min(page, totalPages - 1);
 
-  /* =========================================================
-     FETCH REFERENCE
-     ========================================================= */
-
   const fetchRef = useRef(fetchTransfers);
 
   useEffect(() => {
     fetchRef.current = fetchTransfers;
   }, [fetchTransfers]);
-
-  /* =========================================================
-     LOCATION CHANGE
-     ========================================================= */
-
-  /* =========================================================
-     FETCH TRANSFERS
-     ========================================================= */
 
   useEffect(() => {
     if (!activeLocationId) return;
@@ -116,28 +87,16 @@ export default function StockTransferManagmentPage() {
     setPage(0);
   }
 
-  /* =========================================================
-     FILTERS
-     ========================================================= */
-
   function handleStatusChange(value: string) {
     setStatus(value as StockTransferStatus | "");
     setPage(0);
   }
-
-  /* =========================================================
-     PAGINATION
-     ========================================================= */
 
   function handlePageChange(nextPage: number) {
     if (nextPage < 0 || nextPage >= totalPages) return;
 
     setPage(nextPage);
   }
-
-  /* =========================================================
-     CREATE TRANSFER
-     ========================================================= */
 
   async function handleCreateTransfer(input: {
     sourceLocationId: string;
@@ -157,12 +116,8 @@ export default function StockTransferManagmentPage() {
     return result;
   }
 
-  /* =========================================================
-     ACTIONS
-  ========================================================= */
-
   const createButton = (
-    <Can permissions={INVENTORY_TRANSFER_PERMISSIONS.ADD}>
+    <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_CREATE}>
       <button
         type="button"
         onClick={() => setShowCreateDialog(true)}

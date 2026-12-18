@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils/helper-functions";
 
 import { IconSVG } from "@/components/widgets/layouts/page-kit";
 import { Can } from "../../auth/access-control";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type AdjustmentHook = ReturnType<typeof useStockAdjustmentDetail>;
 
@@ -20,13 +21,6 @@ type Props = {
   onPost: () => void;
   onCancel: () => void;
 };
-
-const INVENTORY_ADJUSTMENT_PERMISSIONS = {
-  VIEW: "inventory.adjustments.view",
-  ADD: "inventory.adjustments.manage",
-  POST: "inventory.adjustments.post",
-  CANCEL: "inventory.adjustments.cancel",
-} as const;
 
 export default function AdjustmentSummarySidebar({
   adjustment,
@@ -110,7 +104,7 @@ export default function AdjustmentSummarySidebar({
           </p>
 
           <div className="mt-4 flex flex-col gap-2">
-            <Can permissions={INVENTORY_ADJUSTMENT_PERMISSIONS.POST}>
+            <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_POST}>
               <button
                 type="button"
                 onClick={onPost}
@@ -131,7 +125,7 @@ export default function AdjustmentSummarySidebar({
               )}
             </Can>
 
-            <Can permissions={INVENTORY_ADJUSTMENT_PERMISSIONS.CANCEL}>
+            <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_CANCEL}>
               <button
                 type="button"
                 onClick={onCancel}

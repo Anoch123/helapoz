@@ -5,7 +5,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IconSVG } from "../../layouts/page-kit";
-import { StockTransferDetailItem, UpdateStockTransferItemInput } from "@/lib/types/helper.type";
+import {
+  StockTransferDetailItem,
+  UpdateStockTransferItemInput,
+} from "@/lib/types/helper.type";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
+import { Can } from "../../auth/access-control";
 
 type Props = {
   items: StockTransferDetailItem[];
@@ -161,30 +166,36 @@ export function StockTransferItemsTable({
                     {canManageDraft && (
                       <td className="whitespace-nowrap px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void save(item.id)}
-                            disabled={submitting || !changed || invalid}
-                            className="text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400"
+                          <Can
+                            permissions={
+                              HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ITEMS_UPDATE
+                            }
                           >
-                            Save
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onRemove(item.id, name)}
-                            disabled={submitting}
-                            aria-label={`Remove ${name}`}
-                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            <IconSVG>
-                              <path d="M4 7h16M10 11v6M14 11v6" />
-                              <path d="M6 7l1 13h10l1-13M9 7V4h6v3" />
-                            </IconSVG>
-                          </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void save(item.id)}
+                              disabled={submitting || !changed || invalid}
+                              className="text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400"
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => onRemove(item.id, name)}
+                              disabled={submitting}
+                              aria-label={`Remove ${name}`}
+                              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <IconSVG>
+                                <path d="M4 7h16M10 11v6M14 11v6" />
+                                <path d="M6 7l1 13h10l1-13M9 7V4h6v3" />
+                              </IconSVG>
+                            </Button>
+                          </Can>
                         </div>
                       </td>
                     )}

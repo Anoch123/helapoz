@@ -10,6 +10,7 @@ import {
 } from "@/lib/services/require-shop-permission.service";
 import { ShopContextError } from "@/lib/services/require-shop-context.service";
 import { connection } from "next/server";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export const instant = false;
 
@@ -22,7 +23,7 @@ export default async function ManageCategoriesLayout({
 }: ManageCategoriesLayoutProps) {
   try {
     await connection();
-    await requireShopPermission("products.categories.view");
+    await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_CATEGORIES_VIEW);
   } catch (error) {
     if (error instanceof ShopPermissionError) {
       return (

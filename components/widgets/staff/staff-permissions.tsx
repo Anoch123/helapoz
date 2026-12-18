@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useShopUserPermissions } from "@/hooks/useShopUserPermissions";
 import { Can } from "../auth/access-control";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type StaffPermissionsProps = {
   membershipId: string;
@@ -495,7 +496,7 @@ export default function StaffPermissions({
 
       {/* Sticky save bar: phones/tablets only, appears when something changed */}
       {isDirty && (
-        <Can permissions="staff.permissions.manage">
+        <Can permissions={HELAPOZ_PERMISSIONS.STAFF_PERMISSIONS_MANAGE}>
           <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 pt-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
             <div className="mx-auto flex max-w-xl items-center gap-2">
               <Button

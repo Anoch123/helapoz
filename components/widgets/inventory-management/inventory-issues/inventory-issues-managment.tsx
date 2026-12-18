@@ -36,11 +36,7 @@ import {
 
 import StockIssueConfirmDialog from "@/components/models/stock-issue-confirm-dialog";
 import { Can } from "@/components/widgets/auth/access-control";
-
-const INVENTORY_ISSUES_PERMISSIONS = {
-  VIEW: "inventory.issue.view",
-  ISSUE_STOCK: "inventory.issue.manage",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 const ISSUE_REASONS = [
   {
@@ -237,7 +233,7 @@ export default function StockIssuesManagmentPage() {
               title="Choose a product"
               hint="Open the list and search by name, variant or SKU."
             >
-              <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+              <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_MANAGE}>
                 <VariantPicker
                   variants={availableVariants}
                   value={variantId}
@@ -433,7 +429,7 @@ export default function StockIssuesManagmentPage() {
                 The issued quantity is removed from stock at this location.
               </p>
 
-              <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+              <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_MANAGE}>
                 <button
                   type="submit"
                   disabled={!canSubmit}
@@ -561,7 +557,7 @@ export default function StockIssuesManagmentPage() {
         </div>
       )}
 
-      <Can permissions={INVENTORY_ISSUES_PERMISSIONS.ISSUE_STOCK}>
+      <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ISSUE_MANAGE}>
         {/* CONFIRMATION DIALOG */}
         <StockIssueConfirmDialog
           open={confirmOpen}

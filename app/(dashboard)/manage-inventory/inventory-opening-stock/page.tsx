@@ -9,7 +9,7 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import StockOpeningStockManagmentPage from "@/components/widgets/inventory-management/opening-stock/opening-stock-management";
 
 export const instant = false;
@@ -22,7 +22,7 @@ export const metadata = {
 async function ManageInventoryOpeningStockContent() {
   await connection();
 
-  await requireShopPermission("inventory.opening.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.INVENTORY_OPENING_VIEW);
 
   return <StockOpeningStockManagmentPage />;
 }

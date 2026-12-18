@@ -16,8 +16,9 @@ import {
 
 import { isValidTransferQuantity } from "./stock-transfer-items-table";
 import { IconSVG } from "../../layouts/page-kit";
-import { emeraldButton } from "@/lib/constants/helper-constants";
+import { emeraldButton, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { StockTransferVariant } from "@/lib/types/helper.type";
+import { Can } from "../../auth/access-control";
 
 type Props = {
   variants: StockTransferVariant[];
@@ -114,16 +115,18 @@ export function AddTransferProductSection({
               />
             </div>
 
-            <Button
-              type="submit"
-              disabled={submitting || !selected || !valid}
-              className={emeraldButton}
-            >
-              <IconSVG>
-                <path d="M12 5v14M5 12h14" />
-              </IconSVG>
-              Add product
-            </Button>
+            <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_TRANSFERS_ADD_PRODUCT}>
+              <Button
+                type="submit"
+                disabled={submitting || !selected || !valid}
+                className={emeraldButton}
+              >
+                <IconSVG>
+                  <path d="M12 5v14M5 12h14" />
+                </IconSVG>
+                Add product
+              </Button>
+            </Can>
           </div>
 
           {showError && (

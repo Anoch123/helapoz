@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useStockAdjustments } from "@/hooks/use-stock-adjustments";
 
-import { PAGE_SIZE } from "@/lib/constants/helper-constants";
+import { HELAPOZ_PERMISSIONS, PAGE_SIZE } from "@/lib/constants/helper-constants";
 
 import {
   IconSVG,
@@ -17,13 +17,6 @@ import CreateStockAdjustmentDialog from "@/components/models/inventory-adjustmen
 import { Can } from "@/components/widgets/auth/access-control";
 import { SlidersHorizontal } from "lucide-react";
 import { StockAdjustmentStatus } from "@/lib/types/helper.type";
-
-const INVENTORY_ADJUSTMENT_PERMISSIONS = {
-  VIEW: "inventory.adjustments.view",
-  ADD: "inventory.adjustments.manage",
-  POST: "inventory.adjustments.post",
-  CANCEL: "inventory.adjustments.cancel",
-} as const;
 
 export default function StockAdjustmentsManagement() {
   const {
@@ -104,7 +97,7 @@ export default function StockAdjustmentsManagement() {
   }
 
   const addButton = (
-    <Can permissions={INVENTORY_ADJUSTMENT_PERMISSIONS.ADD}>
+    <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE}>
       <button
         type="button"
         onClick={() => setShowCreateForm(true)}
@@ -143,7 +136,7 @@ export default function StockAdjustmentsManagement() {
         onSearchInputChange={setSearchInput}
       />
 
-      <Can permissions={INVENTORY_ADJUSTMENT_PERMISSIONS.ADD}>
+      <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_ADJUSTMENTS_MANAGE}>
         <CreateStockAdjustmentDialog
           open={showCreateForm}
           submitting={submitting}

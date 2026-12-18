@@ -35,7 +35,7 @@ import { formatDate } from "@/lib/utils/helper-functions";
 import { cn } from "@/lib/utils";
 import { ViewMode } from "@/lib/types/helper.type";
 import { Avatar, LegendDot } from "@/components/ui/icons";
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 import { useStaffForm } from "@/hooks/useStaffForm";
 import StaffFormModal from "@/components/models/staff-form-modal";
 import { Badge } from "@/components/ui/badge";
@@ -105,7 +105,7 @@ export default function StaffDirectory() {
   // SHOP_ADMIN passes automatically; other roles need the "staff.create" key.
   const addButton =
     availableSeats > 0 ? (
-      <Can permissions="staff.create">
+      <Can permissions={HELAPOZ_PERMISSIONS.STAFF_CREATE}>
         <Button
           onClick={staffForm.openCreate}
           className="shadow-md shadow-primary/25"
@@ -375,7 +375,7 @@ export default function StaffDirectory() {
                 : "Create your first Shop User to get started.",
             action:
               !query && statusFilter === "all" ? (
-                <Can permissions="staff.create">
+                <Can permissions={HELAPOZ_PERMISSIONS.STAFF_CREATE}>
                   <Button
                     size="sm"
                     onClick={() => router.push("/manage-staff/new")}

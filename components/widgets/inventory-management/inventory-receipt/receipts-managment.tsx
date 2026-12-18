@@ -15,7 +15,7 @@ import { PageSkeleton } from "@/components/widgets/layouts/page-skeleton";
 import VariantPicker from "@/components/widgets/inventory-management/stock-adjustment/components/variant-picker";
 
 import { Input } from "@/components/ui/input";
-import { inputClass } from "@/lib/constants/helper-constants";
+import { HELAPOZ_PERMISSIONS, inputClass } from "@/lib/constants/helper-constants";
 import { StockReceiptStep } from "@/components/widgets/inventory-management/inventory-receipt/stock-receipt-step";
 import { StockReceiptDetails } from "@/components/widgets/inventory-management/inventory-receipt/stock-receipt-details";
 import { StockReceiptLocationCard } from "@/components/widgets/inventory-management/inventory-receipt/stock-receipt-location-card";
@@ -23,11 +23,6 @@ import { StockReceiptSummary } from "@/components/widgets/inventory-management/i
 import { Can } from "@/components/widgets/auth/access-control";
 
 const QUANTITY_PATTERN = /^\d{1,14}(\.\d{1,4})?$/;
-
-const INVENTORY_RECEIPTS_PERMISSIONS = {
-  VIEW: "inventory.receipts.view",
-  ADD: "inventory.receipts.add",
-} as const;
 
 function isValidQuantity(value: string) {
   if (!QUANTITY_PATTERN.test(value)) {
@@ -171,7 +166,7 @@ export default function StockReceiptsManagmentPage() {
             className="rounded-xl border bg-card p-5 md:p-7"
           >
             {/* STEP 1: PRODUCT */}
-            <Can permissions={INVENTORY_RECEIPTS_PERMISSIONS.ADD}>
+            <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_ADD}>
               <StockReceiptStep
                 number={1}
                 title="Choose a product"
@@ -302,7 +297,7 @@ export default function StockReceiptsManagmentPage() {
                 location.
               </p>
 
-              <Can permissions={INVENTORY_RECEIPTS_PERMISSIONS.ADD}>
+              <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_RECEIPTS_ADD}>
                 <button
                   type="submit"
                   disabled={!canSubmit}

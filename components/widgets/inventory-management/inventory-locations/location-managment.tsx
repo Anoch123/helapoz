@@ -26,13 +26,7 @@ import {
 } from "@/components/widgets/layouts/page-kit";
 
 import { Can } from "@/components/widgets/auth/access-control";
-
-const INVENTORY_LOCATIONS_PERMISSIONS = {
-  ADD: "inventory.locations.create",
-  PURCHASE_HISTORY: "inventory.locations.view.purchase.history",
-  UPDATE: "inventory.locations.update",
-  UPDATE_STATUS: "inventory.locations.status",
-} as const;
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export default function StockLocationsManagmentPage() {
   const currentUser = useCurrentUser();
@@ -103,7 +97,7 @@ export default function StockLocationsManagmentPage() {
   };
 
   const addButton = (
-    <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.ADD}>
+    <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_CREATE}>
       <button
         type="button"
         onClick={openCreateForm}
@@ -163,11 +157,11 @@ export default function StockLocationsManagmentPage() {
         />
       </section>
 
-      <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.PURCHASE_HISTORY}>
+      <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_PURCHASE_HISTORY_VIEW}>
         <InventoryLocationPurchaseHistory purchases={purchases} />
       </Can>
 
-      <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.ADD}>
+      <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_CREATE}>
         <InventoryLocationFormDialog
           open={showForm}
           editing={!!editingLocationId}
@@ -192,7 +186,7 @@ export default function StockLocationsManagmentPage() {
         />
       </Can>
 
-      <Can permissions={INVENTORY_LOCATIONS_PERMISSIONS.UPDATE_STATUS}>
+      <Can permissions={HELAPOZ_PERMISSIONS.INVENTORY_LOCATIONS_STATUS}>
         <InventoryLocationConfirmDialog
           kind={confirm?.kind ?? null}
           location={confirm?.location ?? null}
