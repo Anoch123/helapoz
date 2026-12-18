@@ -59,7 +59,7 @@ export default function BrandManagement() {
 
   const addButton = (
     <Can permissions={BRAND_PERMISSIONS.ADD}>
-      <Button onClick={brandForm.openCreate}>
+      <Button onClick={brandForm.openCreate} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700">
         <Plus className="mr-2 h-4 w-4" />
         Add Brand
       </Button>

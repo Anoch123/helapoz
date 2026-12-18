@@ -3,6 +3,10 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
+import {
+  validateDate,
+  validateUuid,
+} from "@/lib/utils/helper-functions";
 
 export class InventoryReportError extends Error {
   constructor(
@@ -78,42 +82,6 @@ function normalizePagination(
   };
 }
 
-function validateUuid(value: string, field: string) {
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-  if (!uuidRegex.test(value)) {
-    throw new InventoryReportError(
-      `Invalid ${field}.`,
-      400,
-      "INVALID_FILTER",
-    );
-  }
-}
-
-function validateDate(value: string, field: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new InventoryReportError(
-      `Invalid ${field}. Use YYYY-MM-DD.`,
-      400,
-      "INVALID_DATE",
-    );
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`);
-
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== value
-  ) {
-    throw new InventoryReportError(
-      `Invalid ${field}.`,
-      400,
-      "INVALID_DATE",
-    );
-  }
-}
-
 function normalizeSearch(value?: string): string | null {
   if (!value) return null;
 
@@ -152,6 +120,14 @@ function handleDatabaseError(
   );
 }
 
+function makeDateError(message: string): InventoryReportError {
+  return new InventoryReportError(message, 400, "INVALID_DATE");
+}
+
+function makeFilterError(message: string): InventoryReportError {
+  return new InventoryReportError(message, 400, "INVALID_FILTER");
+}
+
 async function validateLocation(
   admin: ReturnType<typeof createAdminClient>,
   shopId: string,
@@ -159,7 +135,7 @@ async function validateLocation(
 ) {
   if (!locationId) return;
 
-  validateUuid(locationId, "location ID");
+  validateUuid(locationId, "location ID", makeFilterError);
 
   const { data, error } = await admin
     .from("inventory_locations")
@@ -588,6 +564,7 @@ export async function getStockMovementReport(
     validateUuid(
       filters.variantId,
       "variant ID",
+      makeFilterError,
     );
   }
 
@@ -608,6 +585,7 @@ export async function getStockMovementReport(
     validateDate(
       filters.fromDate,
       "from date",
+      makeDateError,
     );
   }
 
@@ -615,6 +593,7 @@ export async function getStockMovementReport(
     validateDate(
       filters.toDate,
       "to date",
+      makeDateError,
     );
   }
 

@@ -3,7 +3,12 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
-import { isValidUuid } from "@/lib/utils/helper-functions";
+import {
+  validateQuantity,
+  validateNotes,
+  validateLocationIds,
+  isValidUuid,
+} from "@/lib/utils/helper-functions";
 
 type TransferStatus =
   | "DRAFT"
@@ -80,66 +85,16 @@ function handleDatabaseError(error: {
   );
 }
 
-function validateQuantity(value: string | number): string {
-  const quantity = String(value).trim();
-
-  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(quantity)) {
-    throw new StockTransferError(
-      "Enter a valid transfer quantity.",
-    );
-  }
-
-  const [integer = "0", fraction = ""] = quantity.split(".");
-
-  if (!/[1-9]/.test(quantity)) {
-    throw new StockTransferError(
-      "Transfer quantity must be greater than zero.",
-    );
-  }
-
-  if (fraction.length > 4) {
-    throw new StockTransferError(
-      "Transfer quantity cannot have more than 4 decimal places.",
-    );
-  }
-
-  if (integer.replace(/^0+/, "").length > 14) {
-    throw new StockTransferError(
-      "Transfer quantity is too large.",
-    );
-  }
-
-  return quantity;
+function makeError(message: string): StockTransferError {
+  return new StockTransferError(message, 400, "INVALID_QUANTITY");
 }
 
-function validateNotes(notes?: string | null) {
-  if (notes && notes.length > 1000) {
-    throw new StockTransferError(
-      "Notes cannot exceed 1000 characters.",
-    );
-  }
-
-  return notes?.trim() || null;
+function makeNotesError(message: string): StockTransferError {
+  return new StockTransferError(message, 400, "INVALID_NOTES");
 }
 
-function validateLocationIds(
-  sourceLocationId: string,
-  destinationLocationId: string,
-) {
-  if (
-    !isValidUuid(sourceLocationId) ||
-    !isValidUuid(destinationLocationId)
-  ) {
-    throw new StockTransferError(
-      "Invalid source or destination inventory location.",
-    );
-  }
-
-  if (sourceLocationId === destinationLocationId) {
-    throw new StockTransferError(
-      "Source and destination locations must be different.",
-    );
-  }
+function makeLocationError(message: string): StockTransferError {
+  return new StockTransferError(message, 400, "VALIDATION_ERROR");
 }
 
 async function getActiveLocation(
@@ -291,9 +246,10 @@ export async function createStockTransfer(
   validateLocationIds(
     sourceLocationId,
     input.destinationLocationId,
+    makeLocationError,
   );
 
-  const notes = validateNotes(input.notes);
+  const notes = validateNotes(input.notes, makeNotesError);
   const admin = createAdminClient();
 
   const [sourceLocation, destinationLocation] =
@@ -682,7 +638,7 @@ export async function addStockTransferItem(
     );
   }
 
-  const quantity = validateQuantity(input.quantity);
+  const quantity = validateQuantity(input.quantity, makeError);
   const admin = createAdminClient();
 
   const { data, error } = await admin.rpc(
@@ -721,7 +677,7 @@ export async function updateStockTransferItem(
     );
   }
 
-  const quantity = validateQuantity(input.quantity);
+  const quantity = validateQuantity(input.quantity, makeError);
   const admin = createAdminClient();
 
   const { data, error } = await admin.rpc(

@@ -20,6 +20,7 @@ import { InventoryLocationFormDialog } from "@/components/models/inventory-locat
 import { InventoryLocationConfirmDialog } from "@/components/models/inventory-location-confirm-dialog";
 
 import {
+  IconSVG,
   PageContainer,
   PageHeader,
 } from "@/components/widgets/layouts/page-kit";
@@ -107,20 +108,11 @@ export default function StockLocationsManagmentPage() {
         type="button"
         onClick={openCreateForm}
         disabled={isSubmitting}
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4"
-          aria-hidden="true"
-        >
+        <IconSVG>
           <path d="M12 5v14M5 12h14" />
-        </svg>
+        </IconSVG>
         Add location
       </button>
     </Can>

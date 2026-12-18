@@ -699,3 +699,85 @@ export const LOCATION_TYPES: { value: LocationType; label: string }[] = [
   { value: "BRANCH", label: "Branch" },
   { value: "OTHER", label: "Other" },
 ];
+
+export const HELAPOZ_PERMISSIONS = {
+  // Dashboard
+  DASHBOARD_VIEW: "dashboard.view",
+
+  // Products
+  PRODUCTS_VIEW: "products.view",
+  PRODUCTS_CREATE: "products.create",
+  PRODUCTS_UPDATE: "products.update",
+  PRODUCTS_STATUS_UPDATE: "product.status.update",
+  
+  PRODUCTS_VARIANTS_MANAGE: "products.variants.manage",
+  PRODUCTS_BRANDS_MANAGE: "products.brands.manage",
+  PRODUCTS_PRICING_VIEW: "products.pricing.view",
+  PRODUCTS_PRICING_MANAGE: "products.pricing.manage",
+
+  // Product Categories
+  PRODUCTS_CATEGORIES_VIEW: "products.categories.view",
+  PRODUCTS_CATEGORIES_ADD: "products.categories.add",
+  PRODUCTS_CATEGORIES_UPDATE: "products.categories.update",
+  PRODUCTS_CATEGORIES_UPDATE_STATUS: "products.categories.update.status",
+
+  // Product Brands
+  PRODUCTS_BRANDS_VIEW: "products.brands.view",
+  PRODUCTS_BRANDS_ADD: "products.brands.add",
+  PRODUCTS_BRANDS_UPDATE: "products.brands.update",
+  PRODUCTS_BRANDS_UPDATE_STATUS: "products.brands.update.status",
+
+  // Sales
+  SALES_VIEW: "sales.view",
+  SALES_CREATE: "sales.create",
+  SALES_CANCEL: "sales.cancel",
+  SALES_DISCOUNT_APPLY: "sales.discount.apply",
+
+  // Inventory
+  INVENTORY_VIEW: "inventory.view",
+  INVENTORY_ADJUST: "inventory.adjust",
+  INVENTORY_REPORTS_VIEW: "inventory.reports.view",
+  INVENTORY_ISSUE_VIEW: "inventory.issue.view",
+  INVENTORY_ISSUE_MANAGE: "inventory.issue.manage",
+  INVENTORY_TRANSFERS_MANAGE: "inventory.transfers.manage",
+  INVENTORY_RECEIVE: "inventory.receive",
+  INVENTORY_LOCATIONS_VIEW: "inventory.locations.view",
+  INVENTORY_LOCATIONS_STATUS: "inventory.locations.status",
+  INVENTORY_OPENING_MANAGE: "inventory.opening.manage",
+  INVENTORY_ADJUSTMENTS_VIEW: "inventory.adjustments.view",
+  INVENTORY_ADJUSTMENTS_MANAGE: "inventory.adjustments.manage",
+  INVENTORY_ADJUSTMENTS_POST: "inventory.adjustments.post",
+  INVENTORY_ADJUSTMENTS_CANCEL: "inventory.adjustments.cancel",
+  INVENTORY_LOCATIONS_CREATE: "inventory.locations.create",
+  INVENTORY_LOCATIONS_PURCHASE_HISTORY_VIEW: "inventory.locations.view.purchase.history",
+  INVENTORY_LOCATIONS_UPDATE: "inventory.locations.update",
+  INVENTORY_LOCATIONS_MAKE_DEFAULT_SHOP: "inventory.locations.make.default.shop",
+  INVENTORY_OPENING_VIEW: "inventory.opening.view",
+  INVENTORY_RECEIPTS_VIEW: "inventory.receipts.view",
+  INVENTORY_RECEIPTS_ADD: "inventory.receipts.add",
+  INVENTORY_TRANSFERS_VIEW: "inventory.transfers.view",
+  INVENTORY_TRANSFERS_CREATE: "inventory.transfers.create",
+  INVENTORY_TRANSFERS_ADD_PRODUCT: "inventory.transfers.add_product",
+  INVENTORY_TRANSFERS_SHIP: "inventory.transfers.ship",
+  INVENTORY_TRANSFERS_CANCEL: "inventory.transfers.cancel",
+  INVENTORY_TRANSFERS_RECEIVE: "inventory.transfers.receive",
+
+  // Reports
+  REPORTS_VIEW: "reports.view",
+  REPORTS_FINANCIAL_VIEW: "reports.financial.view",
+
+  // Staff
+  STAFF_VIEW: "staff.view",
+  STAFF_CREATE: "staff.create",
+  STAFF_STATUS_MANAGE: "staff.status.manage",
+  STAFF_PERMISSIONS_VIEW: "staff.permissions.view",
+  STAFF_PERMISSIONS_MANAGE: "staff.permissions.manage",
+  STAFF_REMOVE: "staff.remove",
+  STAFF_PASSWORD_RESET: "staff.password.reset",
+
+  // Staff Profile
+  STAFF_PROFILE_UPDATE: "staff.profile.update",
+
+  // System Invoices
+  SYSTEM_INVOICES_VIEW: "system.invoices.view",
+} as const;

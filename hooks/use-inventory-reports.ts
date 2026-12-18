@@ -2,14 +2,17 @@
 "use client";
 
 import { PAGE_SIZE } from "@/lib/constants/helper-constants";
-import { ApiResponse, MovementFilters, Pagination, ReportFilters, ReportOptions, StockBalanceRow, StockMovementRow } from "@/lib/types/helper.type";
-import { getErrorMessage } from "@/lib/utils/helper-functions";
 import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+  ApiResponse,
+  MovementFilters,
+  Pagination,
+  ReportFilters,
+  ReportOptions,
+  StockBalanceRow,
+  StockMovementRow,
+} from "@/lib/types/helper.type";
+import { getErrorMessage } from "@/lib/utils/helper-functions";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const EMPTY_OPTIONS: ReportOptions = {
@@ -18,11 +21,7 @@ const EMPTY_OPTIONS: ReportOptions = {
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isValidPagination(value: unknown): value is Pagination {
@@ -46,9 +45,7 @@ async function fetchReport<T>(
     method: "GET",
     cache: "no-store",
     signal,
-    headers: {
-      Accept: "application/json",
-    },
+    headers: { Accept: "application/json" },
   });
 
   let result: ApiResponse<T>;
@@ -60,17 +57,13 @@ async function fetchReport<T>(
   }
 
   if (!response.ok || !result.success || result.data == null) {
-    throw new Error(
-      result.message || "Unable to retrieve inventory report.",
-    );
+    throw new Error(result.message || "Unable to retrieve inventory report.");
   }
 
   return result.data;
 }
 
-function buildQuery(
-  filters: Record<string, string | number>,
-) {
+function buildQuery(filters: Record<string, string | number>) {
   const params = new URLSearchParams();
 
   Object.entries(filters).forEach(([key, value]) => {
@@ -87,50 +80,48 @@ function isAbortError(error: unknown) {
 }
 
 export function useInventoryReports() {
-  const [options, setOptions] =
-    useState<ReportOptions>(EMPTY_OPTIONS);
+  const [options, setOptions] = useState<ReportOptions>(EMPTY_OPTIONS);
 
-  const [balances, setBalances] =
-    useState<StockBalanceRow[]>([]);
+  const [balances, setBalances] = useState<StockBalanceRow[]>([]);
+  const [balancePagination, setBalancePagination] = useState<Pagination>({
+    total: 0,
+    limit: PAGE_SIZE,
+    offset: 0,
+  });
 
-  const [balancePagination, setBalancePagination] =
-    useState<Pagination>({
-      total: 0,
-      limit: PAGE_SIZE,
-      offset: 0,
-    });
+  const [movements, setMovements] = useState<StockMovementRow[]>([]);
+  const [movementPagination, setMovementPagination] = useState<Pagination>({
+    total: 0,
+    limit: PAGE_SIZE,
+    offset: 0,
+  });
 
-  const [movements, setMovements] =
-    useState<StockMovementRow[]>([]);
+  const [balanceFilters, setBalanceFilters] = useState<ReportFilters>({
+    locationId: "",
+    search: "",
+    page: 1,
+  });
 
-  const [movementPagination, setMovementPagination] =
-    useState<Pagination>({
-      total: 0,
-      limit: PAGE_SIZE,
-      offset: 0,
-    });
-
-  const [balanceFilters, setBalanceFilters] =
-    useState<ReportFilters>({
-      locationId: "",
-      search: "",
-      page: 1,
-    });
-
-  const [movementFilters, setMovementFilters] =
-    useState<MovementFilters>({
-      locationId: "",
-      search: "",
-      page: 1,
-      movementType: "",
-      variantId: "",
-      fromDate: "",
-      toDate: "",
-    });
+  const [movementFilters, setMovementFilters] = useState<MovementFilters>({
+    locationId: "",
+    search: "",
+    page: 1,
+    movementType: "",
+    variantId: "",
+    fromDate: "",
+    toDate: "",
+  });
 
   const [loadingOptions, setLoadingOptions] = useState(true);
-  const [loadingBalances, setLoadingBalances] = useState(false);
-  const [loadingMovements, setLoadingMovements] = useState(false);
+  const [loadingBalances, setLoadingBalances] = useState(true);
+  const [loadingMovements, setLoadingMovements] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  const initialRequestsFinished = useRef({
+    options: false,
+    balances: false,
+    movements: false,
+  });
 
   const optionsController = useRef<AbortController | null>(null);
   const balanceController = useRef<AbortController | null>(null);
@@ -139,6 +130,19 @@ export function useInventoryReports() {
   const optionsRequestId = useRef(0);
   const balanceRequestId = useRef(0);
   const movementRequestId = useRef(0);
+
+  const finishInitialRequest = useCallback(
+    (key: keyof typeof initialRequestsFinished.current) => {
+      initialRequestsFinished.current[key] = true;
+
+      const finished = initialRequestsFinished.current;
+
+      if (finished.options && finished.balances && finished.movements) {
+        setInitialLoading(false);
+      }
+    },
+    [],
+  );
 
   const loadOptions = useCallback(async (): Promise<boolean> => {
     const requestId = ++optionsRequestId.current;
@@ -161,9 +165,7 @@ export function useInventoryReports() {
         throw new Error("Invalid report options received.");
       }
 
-      if (requestId !== optionsRequestId.current) {
-        return true;
-      }
+      if (requestId !== optionsRequestId.current) return true;
 
       setOptions(result);
       return true;
@@ -171,9 +173,7 @@ export function useInventoryReports() {
       if (isAbortError(error)) return false;
 
       if (requestId === optionsRequestId.current) {
-        toast.error(
-          getErrorMessage(error, "Unable to load report options."),
-        );
+        toast.error(getErrorMessage(error, "Unable to load report options."));
       }
 
       return false;
@@ -181,9 +181,10 @@ export function useInventoryReports() {
       if (requestId === optionsRequestId.current) {
         setLoadingOptions(false);
         optionsController.current = null;
+        finishInitialRequest("options");
       }
     }
-  }, []);
+  }, [finishInitialRequest]);
 
   const loadBalances = useCallback(async (): Promise<boolean> => {
     const requestId = ++balanceRequestId.current;
@@ -192,6 +193,8 @@ export function useInventoryReports() {
 
     const controller = new AbortController();
     balanceController.current = controller;
+
+    setLoadingBalances(true);
 
     try {
       const query = buildQuery({
@@ -211,19 +214,13 @@ export function useInventoryReports() {
         controller.signal,
       );
 
-      if (
-        !Array.isArray(result.balances) ||
-        !isValidPagination(result)
-      ) {
+      if (!Array.isArray(result.balances) || !isValidPagination(result)) {
         throw new Error("Invalid stock balance report received.");
       }
 
-      if (requestId !== balanceRequestId.current) {
-        return true;
-      }
+      if (requestId !== balanceRequestId.current) return true;
 
       setBalances(result.balances);
-
       setBalancePagination({
         total: result.total,
         limit: result.limit,
@@ -235,9 +232,7 @@ export function useInventoryReports() {
       if (isAbortError(error)) return false;
 
       if (requestId === balanceRequestId.current) {
-        toast.error(
-          getErrorMessage(error, "Unable to load stock balances."),
-        );
+        toast.error(getErrorMessage(error, "Unable to load stock balances."));
       }
 
       return false;
@@ -245,9 +240,10 @@ export function useInventoryReports() {
       if (requestId === balanceRequestId.current) {
         setLoadingBalances(false);
         balanceController.current = null;
+        finishInitialRequest("balances");
       }
     }
-  }, [balanceFilters]);
+  }, [balanceFilters, finishInitialRequest]);
 
   const loadMovements = useCallback(async (): Promise<boolean> => {
     const requestId = ++movementRequestId.current;
@@ -256,6 +252,8 @@ export function useInventoryReports() {
 
     const controller = new AbortController();
     movementController.current = controller;
+
+    setLoadingMovements(true);
 
     try {
       const query = buildQuery({
@@ -279,19 +277,13 @@ export function useInventoryReports() {
         controller.signal,
       );
 
-      if (
-        !Array.isArray(result.movements) ||
-        !isValidPagination(result)
-      ) {
+      if (!Array.isArray(result.movements) || !isValidPagination(result)) {
         throw new Error("Invalid stock movement report received.");
       }
 
-      if (requestId !== movementRequestId.current) {
-        return true;
-      }
+      if (requestId !== movementRequestId.current) return true;
 
       setMovements(result.movements);
-
       setMovementPagination({
         total: result.total,
         limit: result.limit,
@@ -303,9 +295,7 @@ export function useInventoryReports() {
       if (isAbortError(error)) return false;
 
       if (requestId === movementRequestId.current) {
-        toast.error(
-          getErrorMessage(error, "Unable to load stock movements."),
-        );
+        toast.error(getErrorMessage(error, "Unable to load stock movements."));
       }
 
       return false;
@@ -313,22 +303,20 @@ export function useInventoryReports() {
       if (requestId === movementRequestId.current) {
         setLoadingMovements(false);
         movementController.current = null;
+        finishInitialRequest("movements");
       }
     }
-  }, [movementFilters]);
+  }, [movementFilters, finishInitialRequest]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadOptions();
   }, [loadOptions]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadBalances();
   }, [loadBalances]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMovements();
   }, [loadMovements]);
 
@@ -375,9 +363,7 @@ export function useInventoryReports() {
 
     const success = results.every(Boolean);
 
-    if (success) {
-      toast.success("Inventory reports refreshed.");
-    }
+    if (success) toast.success("Inventory reports refreshed.");
 
     return success;
   }, [loadOptions, loadBalances, loadMovements]);
@@ -402,5 +388,7 @@ export function useInventoryReports() {
     loadingOptions,
     loadOptions,
     refreshAll,
+
+    initialLoading,
   };
 }

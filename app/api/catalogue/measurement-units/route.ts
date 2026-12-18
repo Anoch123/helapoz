@@ -8,7 +8,6 @@ import {
 import { handleRouteError, NO_STORE_HEADERS } from "@/lib/utils/api-error-handler";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
 
-
 export async function GET() {
   try {
     await requireShopPermission("products.view");

@@ -22,7 +22,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { CatalogueMeasurementUnit, CatalogueOption, ProductFormValues, ProductVariantAttribute, ProductVariantFormValue, ProductVariantUnit } from "@/lib/types/helper.type";
+import type {
+  CatalogueMeasurementUnit,
+  CatalogueOption,
+  ProductFormValues,
+  ProductVariantAttribute,
+  ProductVariantFormValue,
+  ProductVariantUnit,
+} from "@/lib/types/helper.type";
 
 type CatalogueProductsFormModalProps = {
   open: boolean;
@@ -918,36 +925,37 @@ export default function CatalogueProductsFormModal({
                 />
 
                 <div className="space-y-2">
-  <label
-    htmlFor="discount-type"
-    className="text-sm font-medium"
-  >
-    Discount Type
-  </label>
+                  <label
+                    htmlFor="discount-type"
+                    className="text-sm font-medium"
+                  >
+                    Discount Type
+                  </label>
 
-  <select
-    id="discount-type"
-    value={form.discount_type}
-    onChange={(event) =>
-      onFieldChange(
-        "discount_type",
-        event.target.value as ProductFormValues["discount_type"],
-      )
-    }
-    disabled={disabled}
-    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-  >
-    <option value="">No discount</option>
-    <option value="PERCENTAGE">Percentage (%)</option>
-    <option value="FIXED">Fixed amount</option>
-  </select>
+                  <select
+                    id="discount-type"
+                    value={form.discount_type}
+                    onChange={(event) =>
+                      onFieldChange(
+                        "discount_type",
+                        event.target
+                          .value as ProductFormValues["discount_type"],
+                      )
+                    }
+                    disabled={disabled}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">No discount</option>
+                    <option value="PERCENTAGE">Percentage (%)</option>
+                    <option value="FIXED">Fixed amount</option>
+                  </select>
 
-  {errors.discount_type && (
-    <p className="text-xs text-destructive">
-      {errors.discount_type}
-    </p>
-  )}
-</div>
+                  {errors.discount_type && (
+                    <p className="text-xs text-destructive">
+                      {errors.discount_type}
+                    </p>
+                  )}
+                </div>
 
                 <Field
                   id="discount-value"

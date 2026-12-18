@@ -1,7 +1,11 @@
-
 "use client";
 
 import { StockReceiptUnit, StockReceiptVariant } from "@/lib/types/helper.type";
+
+import {
+  formatStock,
+  getConvertedQuantity,
+} from "@/lib/utils/helper-functions";
 
 type StockReceiptSummaryProps = {
   selectedVariant: StockReceiptVariant | undefined;
@@ -13,19 +17,6 @@ type StockReceiptSummaryProps = {
   stockAfterReceipt: number | null;
 };
 
-function formatStock(value: string | number) {
-  const parsed = Number(value);
-
-  if (!Number.isFinite(parsed)) {
-    return "0";
-  }
-
-  return parsed.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4,
-  });
-}
-
 export function StockReceiptSummary({
   selectedVariant,
   selectedUnit,
@@ -35,6 +26,11 @@ export function StockReceiptSummary({
   quantityIsValid,
   stockAfterReceipt,
 }: StockReceiptSummaryProps) {
+  const convertedQuantity =
+    selectedUnit && quantityIsValid
+      ? getConvertedQuantity(quantity, selectedUnit.conversionFactor)
+      : null;
+
   return (
     <div className="rounded-xl border bg-card p-5">
       <h2 className="text-sm font-semibold">Stock overview</h2>
@@ -42,9 +38,7 @@ export function StockReceiptSummary({
       {selectedVariant ? (
         <div className="mt-4 space-y-4">
           <div>
-            <p className="font-medium">
-              {selectedVariant.itemName}
-            </p>
+            <p className="font-medium">{selectedVariant.itemName}</p>
 
             <p className="text-sm text-muted-foreground">
               {selectedVariant.variantName}
@@ -98,24 +92,19 @@ export function StockReceiptSummary({
 
             {selectedUnit &&
               !selectedUnit.isBase &&
-              quantityIsValid && (
+              convertedQuantity !== null && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   Adding {formatStock(quantity)} {selectedUnit.symbol}
                   {" = "}
-                  {formatStock(
-                    Number(quantity) *
-                      Number(selectedUnit.conversionFactor),
-                  )}{" "}
-                  {baseUnit?.symbol ?? "base units"}
+                  {formatStock(convertedQuantity)}{" "}
+                  {baseUnit ? baseUnit.symbol : "base units"}
                 </p>
               )}
           </div>
         </div>
       ) : (
         <div className="mt-4 rounded-lg border border-dashed px-4 py-8 text-center">
-          <p className="text-sm font-medium">
-            Nothing selected yet
-          </p>
+          <p className="text-sm font-medium">Nothing selected yet</p>
 
           <p className="mt-1 text-xs text-muted-foreground">
             Pick a product to see its current stock here.

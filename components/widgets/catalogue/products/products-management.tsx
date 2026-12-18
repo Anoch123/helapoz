@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Package, Plus } from "lucide-react";
@@ -19,13 +18,10 @@ import { useMeasurementUnits } from "@/hooks/use-measurement-units";
 import { ProductsFilters } from "./products-filters";
 import { ProductsList } from "./products-list";
 
-import {
-  PageContainer,
-  PageHeader,
-  Panel,
-} from "../../layouts/page-kit";
+import { PageContainer, PageHeader, Panel } from "../../layouts/page-kit";
 
 import { useCatalogueProductsFilters } from "@/hooks/use-catalogue-products-filters";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 export function ProductsManagement() {
   const filters = useCatalogueProductsFilters();
@@ -44,15 +40,11 @@ export function ProductsManagement() {
     status: filters.status,
   });
 
-  const {
-    categories,
-  } = useCatalogueCategories({
+  const { categories } = useCatalogueCategories({
     status: "ACTIVE",
   });
 
-  const {
-    brands,
-  } = useCatalogueBrands({
+  const { brands } = useCatalogueBrands({
     status: "ACTIVE",
   });
 
@@ -74,10 +66,11 @@ export function ProductsManagement() {
   });
 
   const addButton = (
-    <Can permissions="products.create">
+    <Can permissions={HELAPOZ_PERMISSIONS.PRODUCTS_CREATE}>
       <Button
         onClick={productForm.openCreate}
         disabled={measurementUnitsLoading}
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
       >
         <Plus className="mr-2 size-4" />
         Add Product

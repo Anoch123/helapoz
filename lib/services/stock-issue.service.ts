@@ -3,7 +3,13 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
-import { isValidUuid } from "@/lib/utils/helper-functions";
+import {
+  validateQuantity,
+  validateConversionFactor,
+  multiplyDecimals,
+  isValidUuid,
+  QUANTITY_REGEX,
+} from "@/lib/utils/helper-functions";
 
 type StockIssueInput = {
   variantId: string;
@@ -36,10 +42,6 @@ export class StockIssueError extends Error {
   }
 }
 
-const QUANTITY_REGEX = /^\d{1,14}(\.\d{1,4})?$/;
-
-// NUMERIC(18,4): maximum 14 integer digits and 4 decimal places.
-
 function handleDatabaseError(error: DatabaseError): never {
   if (error.code === "23505") {
     throw new StockIssueError(
@@ -66,65 +68,12 @@ function handleDatabaseError(error: DatabaseError): never {
   );
 }
 
-function validateQuantity(value: string | number): string {
-  const quantity = String(value).trim();
-
-  if (!QUANTITY_REGEX.test(quantity)) {
-    throw new StockIssueError(
-      "Quantity must have up to 14 integer digits and 4 decimal places.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  if (!/[1-9]/.test(quantity)) {
-    throw new StockIssueError(
-      "Quantity must be greater than zero.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  return quantity;
+function makeError(message: string): StockIssueError {
+  return new StockIssueError(message, 400, "INVALID_QUANTITY");
 }
 
-function validateConversionFactor(value: string): string {
-  const factor = value.trim();
-
-  if (!QUANTITY_REGEX.test(factor) || !/[1-9]/.test(factor)) {
-    throw new StockIssueError(
-      "Invalid unit conversion factor.",
-      400,
-      "INVALID_CONVERSION_FACTOR",
-    );
-  }
-
-  return factor;
-}
-
-function multiplyDecimals(first: string, second: string): string {
-  const toParts = (value: string) => {
-    const [integer = "0", fraction = ""] = value.split(".");
-
-    return {
-      digits: BigInt(`${integer}${fraction}`),
-      scale: fraction.length,
-    };
-  };
-
-  const a = toParts(first);
-  const b = toParts(second);
-
-  const result = a.digits * b.digits;
-  const scale = a.scale + b.scale;
-
-  if (scale === 0) return result.toString();
-
-  const padded = result.toString().padStart(scale + 1, "0");
-  const integer = padded.slice(0, -scale);
-  const fraction = padded.slice(-scale).replace(/0+$/, "");
-
-  return fraction ? `${integer}.${fraction}` : integer;
+function makeConversionError(message: string): StockIssueError {
+  return new StockIssueError(message, 400, "INVALID_CONVERSION_FACTOR");
 }
 
 async function getActiveInventoryLocation(
@@ -235,7 +184,7 @@ export async function createStockIssue(input: StockIssueInput) {
     );
   }
 
-  const enteredQuantity = validateQuantity(input.quantity);
+  const enteredQuantity = validateQuantity(input.quantity, makeError);
 
   const location = await getActiveInventoryLocation(
     admin,
@@ -303,6 +252,7 @@ export async function createStockIssue(input: StockIssueInput) {
 
   const conversionFactor = validateConversionFactor(
     String(variantUnit.conversion_factor),
+    makeConversionError,
   );
 
   const { data: measurementUnit, error: unitError } = await admin

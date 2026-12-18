@@ -1,6 +1,6 @@
 
 import { ProductsManagement } from "@/components/widgets/catalogue/products/products-management";
-import { BASICSYSTEMDATA } from "@/lib/constants/helper-constants";
+import { BASICSYSTEMDATA, HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -22,7 +22,7 @@ export const metadata = {
 async function ManageProductsContent() {
   await connection();
 
-  await requireShopPermission("products.view");
+  await requireShopPermission(HELAPOZ_PERMISSIONS.PRODUCTS_VIEW);
 
   return <ProductsManagement />;
 }

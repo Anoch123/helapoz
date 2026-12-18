@@ -2,7 +2,11 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
-import { isValidUuid } from "@/lib/utils/helper-functions";
+import {
+  validateQuantitySigned,
+  validateNotes,
+  isValidUuid,
+} from "@/lib/utils/helper-functions";
 
 type AdjustmentItemInput = {
   variantId: string;
@@ -61,39 +65,12 @@ function handleDatabaseError(error: { message?: string; code?: string }) {
   );
 }
 
-function validateQuantityDelta(value: string | number): string {
-  const quantity = String(value).trim();
-
-  if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(quantity)) {
-    throw new StockAdjustmentError("Enter a valid adjustment quantity.");
-  }
-
-  const unsigned = quantity.replace(/^-/, "");
-  const [integer = "0", fraction = ""] = unsigned.split(".");
-
-  if (!/[1-9]/.test(unsigned)) {
-    throw new StockAdjustmentError("Adjustment quantity cannot be zero.");
-  }
-
-  if (fraction.length > 4) {
-    throw new StockAdjustmentError(
-      "Adjustment quantity cannot have more than 4 decimal places.",
-    );
-  }
-
-  if (integer.replace(/^0+/, "").length > 14) {
-    throw new StockAdjustmentError("Adjustment quantity is too large.");
-  }
-
-  return quantity;
+function makeError(message: string): StockAdjustmentError {
+  return new StockAdjustmentError(message, 400, "INVALID_QUANTITY");
 }
 
-function validateNotes(notes?: string | null) {
-  if (notes && notes.length > 1000) {
-    throw new StockAdjustmentError("Notes cannot exceed 1000 characters.");
-  }
-
-  return notes?.trim() || null;
+function makeNotesError(message: string): StockAdjustmentError {
+  return new StockAdjustmentError(message, 400, "INVALID_NOTES");
 }
 
 async function getActiveInventoryLocation(
@@ -254,7 +231,7 @@ export async function createStockAdjustment(input: CreateAdjustmentInput) {
     );
   }
 
-  const notes = validateNotes(input.notes);
+  const notes = validateNotes(input.notes, makeNotesError);
 
   const location = await getActiveInventoryLocation(
     admin,
@@ -451,8 +428,8 @@ export async function addStockAdjustmentItem(
     throw new StockAdjustmentError("Invalid adjustment or variant ID.");
   }
 
-  const quantityDelta = validateQuantityDelta(input.quantityDelta);
-  const notes = validateNotes(input.notes);
+  const quantityDelta = validateQuantitySigned(input.quantityDelta, makeError);
+  const notes = validateNotes(input.notes, makeNotesError);
 
   const admin = createAdminClient();
 
@@ -486,8 +463,8 @@ export async function updateStockAdjustmentItem(
     throw new StockAdjustmentError("Invalid adjustment or item ID.");
   }
 
-  const quantityDelta = validateQuantityDelta(input.quantityDelta);
-  const notes = validateNotes(input.notes);
+  const quantityDelta = validateQuantitySigned(input.quantityDelta, makeError);
+  const notes = validateNotes(input.notes, makeNotesError);
 
   const admin = createAdminClient();
 

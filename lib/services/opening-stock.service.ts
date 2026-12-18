@@ -2,6 +2,11 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import {
+  validateQuantity,
+  multiplyDecimals,
+  isValidUuid,
+} from "@/lib/utils/helper-functions";
 
 export class OpeningStockError extends Error {
   constructor(
@@ -21,9 +26,6 @@ type CreateOpeningStockInput = {
   idempotencyKey: string;
   notes?: string | null;
 };
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function handleDatabaseError(error: {
   code?: string;
@@ -46,64 +48,13 @@ function handleDatabaseError(error: {
 }
 
 function validateUuid(value: string, field: string): void {
-  if (!UUID_REGEX.test(value)) {
+  if (!isValidUuid(value)) {
     throw new OpeningStockError(`Invalid ${field}.`, 400, "VALIDATION_ERROR");
   }
 }
 
-/**
- * Multiplies two non-negative decimal strings without floating-point
- * arithmetic. This preserves the precision of PostgreSQL numeric values.
- */
-function multiplyDecimals(first: string, second: string): string {
-  const parseDecimal = (value: string) => {
-    const [integerPart, fractionPart = ""] = value.split(".");
-
-    return {
-      digits: `${integerPart}${fractionPart}`.replace(/^0+(?=\d)/, ""),
-      scale: fractionPart.length,
-    };
-  };
-
-  const a = parseDecimal(first);
-  const b = parseDecimal(second);
-
-  const product = (
-    BigInt(a.digits || "0") * BigInt(b.digits || "0")
-  ).toString();
-
-  const scale = a.scale + b.scale;
-
-  if (scale === 0) return product;
-
-  const padded = product.padStart(scale + 1, "0");
-  const integerPart = padded.slice(0, -scale);
-  const fractionPart = padded.slice(-scale).replace(/0+$/, "");
-
-  return fractionPart ? `${integerPart}.${fractionPart}` : integerPart;
-}
-
-function validateQuantity(value: string | number): string {
-  const quantity = String(value).trim();
-
-  // NUMERIC(18,4): maximum 14 integer digits and 4 decimals.
-  if (!/^\d{1,14}(\.\d{1,4})?$/.test(quantity)) {
-    throw new OpeningStockError(
-      "Quantity must have up to 14 integer digits and 4 decimal places.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  if (!/[1-9]/.test(quantity)) {
-    throw new OpeningStockError(
-      "Opening stock quantity must be greater than zero.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  return quantity;
+function makeError(message: string): OpeningStockError {
+  return new OpeningStockError(message, 400, "INVALID_QUANTITY");
 }
 
 async function getActiveInventoryLocation(
@@ -190,7 +141,7 @@ export async function createOpeningStock(input: CreateOpeningStockInput) {
     );
   }
 
-  const enteredQuantity = validateQuantity(input.quantity);
+  const enteredQuantity = validateQuantity(input.quantity, makeError);
   const admin = createAdminClient();
 
   const location = await getActiveInventoryLocation(

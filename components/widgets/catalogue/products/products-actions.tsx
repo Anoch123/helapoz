@@ -1,13 +1,9 @@
-
-import {
-  Archive,
-  Loader2,
-  Pencil,
-  RotateCcw,
-} from "lucide-react";
+import { Archive, Loader2, Pencil, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { CatalogueProducts } from "@/lib/types/helper.type";
+import { Can } from "../../auth/access-control";
+import { HELAPOZ_PERMISSIONS } from "@/lib/constants/helper-constants";
 
 type ProductsActionsProps = {
   products: CatalogueProducts;
@@ -30,39 +26,43 @@ export function ProductsActions({
 
   return (
     <div className="flex justify-end gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        title={isLoadingProduct ? "Loading product..." : "Edit product"}
-        aria-label={`Edit ${products.name}`}
-        onClick={() => onEdit(products)}
-        disabled={isBusy || isLoadingProduct || loadingProductId !== null}
-      >
-        {isLoadingProduct ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Pencil className="size-4" />
-        )}
-      </Button>
+      <Can permissions={HELAPOZ_PERMISSIONS.PRODUCTS_UPDATE}>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          title={isLoadingProduct ? "Loading product..." : "Edit product"}
+          aria-label={`Edit ${products.name}`}
+          onClick={() => onEdit(products)}
+          disabled={isBusy || isLoadingProduct || loadingProductId !== null}
+        >
+          {isLoadingProduct ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Pencil className="size-4" />
+          )}
+        </Button>
+      </Can>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        title={isActive ? "Archive product" : "Reactivate product"}
-        aria-label={`${isActive ? "Archive" : "Reactivate"} ${products.name}`}
-        onClick={() => onToggleStatus(products)}
-        disabled={isBusy || isLoadingProduct}
-      >
-        {isBusy ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : isActive ? (
-          <Archive className="size-4" />
-        ) : (
-          <RotateCcw className="size-4" />
-        )}
-      </Button>
+      <Can permissions={HELAPOZ_PERMISSIONS.PRODUCTS_STATUS_UPDATE}>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          title={isActive ? "Archive product" : "Reactivate product"}
+          aria-label={`${isActive ? "Archive" : "Reactivate"} ${products.name}`}
+          onClick={() => onToggleStatus(products)}
+          disabled={isBusy || isLoadingProduct}
+        >
+          {isBusy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : isActive ? (
+            <Archive className="size-4" />
+          ) : (
+            <RotateCcw className="size-4" />
+          )}
+        </Button>
+      </Can>
     </div>
   );
 }

@@ -405,3 +405,234 @@ export function getProductName(row: {
 export function getUnitLabel(row: { unit: StockBalanceRow["unit"] }) {
   return row.unit?.symbol || row.unit?.code || "";
 }
+
+/**
+ * Shared validation functions for inventory services
+ * Accept custom error factories to maintain service-specific error types
+ */
+
+export const QUANTITY_REGEX = /^\d{1,14}(\.\d{1,4})?$/;
+export const QUANTITY_REGEX_SIGNED = /^-?\d{1,14}(\.\d{1,4})?$/;
+const MAX_NOTES_LENGTH = 1000;
+const MAX_REFERENCE_TYPE_LENGTH = 100;
+const MAX_DECIMAL_PLACES = 4;
+const MAX_INTEGER_DIGITS = 14;
+
+export function validateQuantity(
+  value: string | number,
+  makeError: (message: string) => Error,
+): string {
+  const quantity = String(value).trim();
+
+  if (!QUANTITY_REGEX.test(quantity)) {
+    throw makeError(
+      "Quantity must have up to 14 integer digits and 4 decimal places.",
+    );
+  }
+
+  if (!/[1-9]/.test(quantity)) {
+    throw makeError("Quantity must be greater than zero.");
+  }
+
+  return quantity;
+}
+
+export function validateQuantitySigned(
+  value: string | number,
+  makeError: (message: string) => Error,
+): string {
+  const quantity = String(value).trim();
+
+  if (!QUANTITY_REGEX_SIGNED.test(quantity)) {
+    throw makeError("Enter a valid signed quantity.");
+  }
+
+  const unsigned = quantity.replace(/^-/, "");
+  const [integer = "0", fraction = ""] = unsigned.split(".");
+
+  if (!/[1-9]/.test(unsigned)) {
+    throw makeError("Quantity cannot be zero.");
+  }
+
+  if (fraction.length > MAX_DECIMAL_PLACES) {
+    throw makeError(
+      `Quantity cannot have more than ${MAX_DECIMAL_PLACES} decimal places.`,
+    );
+  }
+
+  if (integer.replace(/^0+/, "").length > MAX_INTEGER_DIGITS) {
+    throw makeError("Quantity is too large.");
+  }
+
+  return quantity;
+}
+
+export function validateNotes(
+  notes?: string | null,
+  makeError?: (message: string) => Error,
+): string | null {
+  if (notes === undefined || notes === null) {
+    return null;
+  }
+
+  if (typeof notes !== "string") {
+    throw makeError?.("Notes must be a string.") ?? new Error("Notes must be a string.");
+  }
+
+  if (notes.length > MAX_NOTES_LENGTH) {
+    throw makeError?.(`Notes cannot exceed ${MAX_NOTES_LENGTH} characters.`) ??
+      new Error(`Notes cannot exceed ${MAX_NOTES_LENGTH} characters.`);
+  }
+
+  return notes.trim() || null;
+}
+
+export function validateReferenceType(
+  value?: string | null,
+  makeError?: (message: string) => Error,
+): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  if (typeof value !== "string" || value.trim().length > MAX_REFERENCE_TYPE_LENGTH) {
+    throw makeError?.(`Reference type cannot exceed ${MAX_REFERENCE_TYPE_LENGTH} characters.`) ??
+      new Error(`Reference type cannot exceed ${MAX_REFERENCE_TYPE_LENGTH} characters.`);
+  }
+
+  return value.trim() || null;
+}
+
+export function validateReferenceId(
+  value?: string | null,
+  makeError?: (message: string) => Error,
+): string | null {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    throw makeError?.("Invalid reference ID.") ?? new Error("Invalid reference ID.");
+  }
+
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  if (!isValidUuid(trimmed)) {
+    throw makeError?.("Invalid reference ID format.") ?? new Error("Invalid reference ID format.");
+  }
+
+  return trimmed;
+}
+
+export function validateConversionFactor(
+  value: unknown,
+  makeError: (message: string) => Error,
+): string {
+  const factor = String(value).trim();
+
+  if (!QUANTITY_REGEX.test(factor) || !/[1-9]/.test(factor)) {
+    throw makeError("Invalid conversion factor.");
+  }
+
+  return factor;
+}
+
+export function validateDate(
+  value: string,
+  field: string,
+  makeError: (message: string, code: string) => Error,
+): void {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw makeError(`Invalid ${field}. Use YYYY-MM-DD.`, "INVALID_DATE");
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw makeError(`Invalid ${field}.`, "INVALID_DATE");
+  }
+}
+
+export function validateLocationIds(
+  sourceLocationId: string,
+  destinationLocationId: string,
+  makeError: (message: string) => Error,
+): void {
+  if (!isValidUuid(sourceLocationId) || !isValidUuid(destinationLocationId)) {
+    throw makeError("Invalid source or destination inventory location.");
+  }
+
+  if (sourceLocationId === destinationLocationId) {
+    throw makeError("Source and destination locations must be different.");
+  }
+}
+
+export function validateUuid(
+  value: string,
+  field: string,
+  makeError: (message: string, code: string) => Error,
+): void {
+  if (!isValidUuid(value)) {
+    throw makeError(`Invalid ${field}.`, "INVALID_FILTER");
+  }
+}
+
+/**
+ * Multiplies two non-negative decimal strings without floating-point
+ * arithmetic. Preserves precision of PostgreSQL numeric values.
+ */
+export function multiplyDecimals(first: string, second: string): string {
+  const parseDecimal = (value: string) => {
+    const [integerPart, fractionPart = ""] = value.split(".");
+
+    return {
+      digits: BigInt(`${integerPart}${fractionPart}`.replace(/^0+(?=\d)/, "") || "0"),
+      scale: fractionPart.length,
+    };
+  };
+
+  const a = parseDecimal(first);
+  const b = parseDecimal(second);
+
+  const product = a.digits * b.digits;
+  const scale = a.scale + b.scale;
+
+  if (scale === 0) return product.toString();
+
+  const padded = product.toString().padStart(scale + 1, "0");
+  const integerPart = padded.slice(0, -scale);
+  const fractionPart = padded.slice(-scale).replace(/0+$/, "");
+
+  return fractionPart ? `${integerPart}.${fractionPart}` : integerPart;
+}
+
+export function formatStock(value: string | number) {
+  const parsed = Number(value);
+
+  if (!Number.isFinite(parsed)) {
+    return "0";
+  }
+
+  return parsed.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4,
+  });
+}
+
+export function getConvertedQuantity(
+  quantity: string,
+  conversionFactor: string | number,
+) {
+  try {
+    return multiplyDecimals(
+      quantity,
+      String(conversionFactor),
+    );
+  } catch {
+    return null;
+  }
+}

@@ -3,7 +3,10 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "./require-shop-permission.service";
-import { isValidUuid } from "@/lib/utils/helper-functions";
+import {
+  validateDate,
+  validateUuid,
+} from "@/lib/utils/helper-functions";
 
 export class InventoryReportError extends Error {
   status: number;
@@ -63,29 +66,6 @@ function escapeSearch(value: string) {
   return value.replace(/[,%()]/g, "");
 }
 
-function validateUuid(value: string, field: string) {
-  if (!isValidUuid(value)) {
-    throw new InventoryReportError(
-      `Invalid ${field}.`,
-      400,
-      "INVALID_REPORT_FILTER",
-    );
-  }
-}
-
-function validateDate(value: string, field: string) {
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    Number.isNaN(Date.parse(`${value}T00:00:00.000Z`))
-  ) {
-    throw new InventoryReportError(
-      `Invalid ${field}. Use YYYY-MM-DD format.`,
-      400,
-      "INVALID_REPORT_DATE",
-    );
-  }
-}
-
 function handleDatabaseError(error: {
   message?: string;
   code?: string;
@@ -95,6 +75,14 @@ function handleDatabaseError(error: {
     500,
     error.code || "DATABASE_ERROR",
   );
+}
+
+function makeDateError(message: string): InventoryReportError {
+  return new InventoryReportError(message, 400, "INVALID_DATE");
+}
+
+function makeFilterError(message: string): InventoryReportError {
+  return new InventoryReportError(message, 400, "INVALID_REPORT_FILTER");
 }
 
 /**
@@ -281,7 +269,7 @@ export async function getStockBalanceReport(
   const { limit, offset } = normalizePagination(filters);
 
   if (filters.locationId) {
-    validateUuid(filters.locationId, "location ID");
+    validateUuid(filters.locationId, "location ID", makeFilterError);
   }
 
   let matchingVariantIds: string[] | null = null;
@@ -390,11 +378,11 @@ export async function getStockMovementReport(
   const { limit, offset } = normalizePagination(filters);
 
   if (filters.locationId) {
-    validateUuid(filters.locationId, "location ID");
+    validateUuid(filters.locationId, "location ID", makeFilterError);
   }
 
   if (filters.variantId) {
-    validateUuid(filters.variantId, "variant ID");
+    validateUuid(filters.variantId, "variant ID", makeFilterError);
   }
 
   if (filters.movementType) {
@@ -412,11 +400,11 @@ export async function getStockMovementReport(
   }
 
   if (filters.fromDate) {
-    validateDate(filters.fromDate, "start date");
+    validateDate(filters.fromDate, "start date", makeDateError);
   }
 
   if (filters.toDate) {
-    validateDate(filters.toDate, "end date");
+    validateDate(filters.toDate, "end date", makeDateError);
   }
 
   if (

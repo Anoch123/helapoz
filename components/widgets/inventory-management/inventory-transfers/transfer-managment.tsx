@@ -167,7 +167,7 @@ export default function StockTransferManagmentPage() {
         type="button"
         onClick={() => setShowCreateDialog(true)}
         disabled={!activeLocationId}
-        className={primaryButton}
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
       >
         <IconSVG>
           <path d="M12 5v14M5 12h14" />

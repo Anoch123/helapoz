@@ -1,11 +1,14 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { ChartNoAxesCombined, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import type { ReportTab, StockBalanceRow, StockMovementRow } from "@/lib/types/helper.type";
+import type {
+  ReportTab,
+  StockBalanceRow,
+  StockMovementRow,
+} from "@/lib/types/helper.type";
 
 import { useInventoryReports } from "@/hooks/use-inventory-reports";
 
@@ -15,6 +18,8 @@ import { StockMovementsSection } from "@/components/widgets/inventory-management
 
 import { BalanceDetailsModal } from "@/components/models/balance-details-modal";
 import { MovementDetailsModal } from "@/components/models/movement-details-modal";
+import { PageContainer, PageHeader } from "../../layouts/page-kit";
+import { PageSkeleton } from "../../layouts/page-skeleton";
 
 export function StockReportsManagmentPage() {
   const [activeTab, setActiveTab] = useState<ReportTab>("BALANCES");
@@ -27,22 +32,20 @@ export function StockReportsManagmentPage() {
 
   const {
     options,
-
     balances,
     balancePagination,
     balanceFilters,
     updateBalanceFilters,
     loadingBalances,
-
     movements,
     movementPagination,
     movementFilters,
     updateMovementFilters,
     loadingMovements,
-
     loadingOptions,
     refreshAll,
-  } = useInventoryReports();
+    initialLoading,
+  } = useInventoryReports()
 
   // Validate movement report date range.
   const invalidDateRange =
@@ -75,38 +78,32 @@ export function StockReportsManagmentPage() {
     void refreshAll();
   };
 
-  const isRefreshing =
-    loadingOptions || loadingBalances || loadingMovements;
+  const isRefreshing = loadingOptions || loadingBalances || loadingMovements;
+
+  if (initialLoading) {
+  return <PageSkeleton />;
+}
+
+  const refreshButton = (
+    <button
+      type="button"
+      onClick={handleRefresh}
+      disabled={isRefreshing}
+      className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
+    >
+      <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
+      Refresh
+    </button>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Page heading */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Inventory Reports
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            View stock balances and track inventory movements across your
-            locations.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`size-4 ${
-              isRefreshing ? "animate-spin" : ""
-            }`}
-          />
-          Refresh
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        icon={ChartNoAxesCombined}
+        title="Inventory Reports"
+        description="View stock balances and track inventory movements across your locations."
+        actions={refreshButton}
+      />
 
       {/* Report tabs */}
       <ReportTabs
@@ -157,6 +154,6 @@ export function StockReportsManagmentPage() {
           onClose={() => setSelectedMovement(null)}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -3,6 +3,16 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireShopPermission } from "@/lib/services/require-shop-permission.service";
+import {
+  validateQuantity,
+  validateNotes,
+  validateReferenceType,
+  validateReferenceId,
+  validateConversionFactor,
+  multiplyDecimals,
+  isValidUuid,
+  QUANTITY_REGEX,
+} from "@/lib/utils/helper-functions";
 
 export class StockReceiptError extends Error {
   constructor(
@@ -25,11 +35,6 @@ type CreateStockReceiptInput = {
   notes?: string | null;
 };
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const QUANTITY_REGEX = /^\d{1,14}(\.\d{1,4})?$/;
-
 function handleDatabaseError(error: {
   code?: string;
   message?: string;
@@ -51,7 +56,7 @@ function handleDatabaseError(error: {
 }
 
 function validateUuid(value: string, field: string): void {
-  if (typeof value !== "string" || !UUID_REGEX.test(value)) {
+  if (typeof value !== "string" || !isValidUuid(value)) {
     throw new StockReceiptError(
       `Invalid ${field}.`,
       400,
@@ -60,141 +65,20 @@ function validateUuid(value: string, field: string): void {
   }
 }
 
-function validateQuantity(value: string | number): string {
-  const quantity = String(value).trim();
-
-  if (!QUANTITY_REGEX.test(quantity)) {
-    throw new StockReceiptError(
-      "Quantity must have up to 14 integer digits and 4 decimal places.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  if (!/[1-9]/.test(quantity)) {
-    throw new StockReceiptError(
-      "Receipt quantity must be greater than zero.",
-      400,
-      "INVALID_QUANTITY",
-    );
-  }
-
-  return quantity;
+function makeError(message: string): StockReceiptError {
+  return new StockReceiptError(message, 400, "INVALID_QUANTITY");
 }
 
-function validateNotes(value?: string | null): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  if (typeof value !== "string" || value.trim().length > 1000) {
-    throw new StockReceiptError(
-      "Notes cannot exceed 1000 characters.",
-      400,
-      "INVALID_NOTES",
-    );
-  }
-
-  return value.trim() || null;
+function makeConversionError(message: string): StockReceiptError {
+  return new StockReceiptError(message, 400, "INVALID_CONVERSION_FACTOR");
 }
 
-function validateReferenceType(
-  value?: string | null,
-): string | null {
-  if (value === undefined || value === null) {
-    return null;
-  }
-
-  if (
-    typeof value !== "string" ||
-    value.trim().length > 100
-  ) {
-    throw new StockReceiptError(
-      "Reference type cannot exceed 100 characters.",
-      400,
-      "INVALID_REFERENCE_TYPE",
-    );
-  }
-
-  return value.trim() || null;
+function makeNotesError(message: string): StockReceiptError {
+  return new StockReceiptError(message, 400, "INVALID_NOTES");
 }
 
-function validateReferenceId(
-  value?: string | null,
-): string | null {
-  if (value === undefined || value === null || value === "") {
-    return null;
-  }
-
-  if (typeof value !== "string") {
-    throw new StockReceiptError(
-      "Invalid reference ID.",
-      400,
-      "VALIDATION_ERROR",
-    );
-  }
-
-  const trimmed = value.trim();
-
-  if (!trimmed) {
-    return null;
-  }
-
-  validateUuid(trimmed, "reference ID");
-
-  return trimmed;
-}
-
-function validateConversionFactor(value: unknown): string {
-  const conversionFactor = String(value).trim();
-
-  if (
-    !QUANTITY_REGEX.test(conversionFactor) ||
-    !/[1-9]/.test(conversionFactor)
-  ) {
-    throw new StockReceiptError(
-      "The selected unit has an invalid conversion factor.",
-      400,
-      "INVALID_CONVERSION_FACTOR",
-    );
-  }
-
-  return conversionFactor;
-}
-
-function multiplyDecimals(first: string, second: string): string {
-  const parseDecimal = (value: string) => {
-    const [integerPart, fractionPart = ""] = value.split(".");
-
-    return {
-      digits: `${integerPart}${fractionPart}`.replace(
-        /^0+(?=\d)/,
-        "",
-      ),
-      scale: fractionPart.length,
-    };
-  };
-
-  const a = parseDecimal(first);
-  const b = parseDecimal(second);
-
-  const product = (
-    BigInt(a.digits || "0") * BigInt(b.digits || "0")
-  ).toString();
-
-  const scale = a.scale + b.scale;
-
-  if (scale === 0) {
-    return product;
-  }
-
-  const padded = product.padStart(scale + 1, "0");
-  const integerPart = padded.slice(0, -scale);
-  const fractionPart = padded.slice(-scale).replace(/0+$/, "");
-
-  return fractionPart
-    ? `${integerPart}.${fractionPart}`
-    : integerPart;
+function makeRefError(message: string): StockReceiptError {
+  return new StockReceiptError(message, 400, "VALIDATION_ERROR");
 }
 
 async function getActiveInventoryLocation(
@@ -300,13 +184,13 @@ export async function createStockReceipt(
   }
 
   const validatedReferenceType =
-    validateReferenceType(referenceType);
+    validateReferenceType(referenceType, makeRefError);
 
   const validatedReferenceId =
-    validateReferenceId(referenceId);
+    validateReferenceId(referenceId, makeRefError);
 
-  const enteredQuantity = validateQuantity(input.quantity);
-  const validatedNotes = validateNotes(notes);
+  const enteredQuantity = validateQuantity(input.quantity, makeError);
+  const validatedNotes = validateNotes(notes, makeNotesError);
 
   const admin = createAdminClient();
 
@@ -411,6 +295,7 @@ export async function createStockReceipt(
 
   const conversionFactor = validateConversionFactor(
     variantUnit.conversion_factor,
+    makeConversionError,
   );
 
   // Convert the received quantity into the variant's base unit.
